@@ -101,6 +101,9 @@ export async function pollSubmissionWithComplexity(
 
   let consecutiveErrors = 0;
   const maxConsecutiveErrors = 4;
+  // Total time spent waiting on 429 answers before treating them as errors.
+  const MAX_RATE_LIMITED_WAIT_MS = 120_000;
+  let rateLimitedWaitMs = 0;
   let latestSubmission = null;
   let executionResolved = false;
 
@@ -114,6 +117,18 @@ export async function pollSubmissionWithComplexity(
       latestSubmission = await executionApi.getSubmission(submissionId);
       consecutiveErrors = 0; // reset error counter on success
     } catch (err) {
+      // Rate limited (429): the submission is still being judged. Wait as long
+      // as the server asks instead of giving up after a few quick retries
+      // (many students can share one campus IP). Bounded in total.
+      if (err?.status === 429 && rateLimitedWaitMs < MAX_RATE_LIMITED_WAIT_MS) {
+        const retryAfterMs = Math.min(
+          15_000,
+          Math.max(1_000, Number(err.details?.retryAfterSeconds) * 1000 || 2_000),
+        );
+        rateLimitedWaitMs += retryAfterMs;
+        await new Promise((r) => setTimeout(r, retryAfterMs));
+        continue;
+      }
       consecutiveErrors++;
       if (consecutiveErrors >= maxConsecutiveErrors) {
         throw new Error(
