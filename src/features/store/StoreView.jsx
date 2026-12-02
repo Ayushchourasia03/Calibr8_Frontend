@@ -11,30 +11,39 @@ export function StoreView() {
     previewSkinId,
     setPreviewSkinId,
     buyOrApplySkin,
+    applyStats,
+    showToast,
   } = useCalibr8();
 
+  // Ownership, the applied theme and the balance come from the backend.
   useEffect(() => {
     let active = true;
     async function loadThemes() {
       if (!tokenStorage.get()) return;
       try {
         const res = await themesApi.getAll();
-        if (active && res?.themes && res.coins !== undefined) {
-          setState((s) => ({
-            ...s,
-            coins: res.coins,
-            ownedSkins: res.themes.filter((t) => t.owned).map((t) => t.slug),
-          }));
+        if (!active || !Array.isArray(res?.themes)) return;
+        const applied = res.themes.find((t) => t.applied)?.slug;
+        setState((s) => ({
+          ...s,
+          ownedSkins: [
+            ...new Set(["default", ...res.themes.filter((t) => t.owned).map((t) => t.slug)]),
+          ],
+          ...(applied && SKINS[applied] ? { skin: applied, theme: applied } : {}),
+        }));
+        if (res.coins !== undefined) applyStats({ coins: res.coins });
+      } catch (err) {
+        // Keep the locally known themes; buying still checks on the server.
+        if (active && err?.status !== 401) {
+          showToast("Couldn't refresh the store. Showing your saved themes.");
         }
-      } catch {
-        // Use local skin state
       }
     }
     loadThemes();
     return () => {
       active = false;
     };
-  }, [setState]);
+  }, [setState, applyStats, showToast]);
 
   const ownedSkins = state.ownedSkins || ["default"];
   const currentSkin = state.skin || "default";

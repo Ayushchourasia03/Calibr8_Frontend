@@ -30,6 +30,7 @@ export const authApi = {
 
     const res = await request("/auth/register", {
       method: "POST",
+      skipAuth: true,
       body: JSON.stringify({ name: cleanName, email: cleanEmail, password }),
     });
 
@@ -52,6 +53,7 @@ export const authApi = {
 
     const res = await request("/auth/login", {
       method: "POST",
+      skipAuth: true,
       body: JSON.stringify({ email: cleanEmail, password }),
     });
 
@@ -82,7 +84,8 @@ export const authApi = {
   },
 
   /**
-   * Change current account password.
+   * Change current account password. Other sessions are signed out and the
+   * backend returns a replacement token for this one.
    * POST /api/auth/change-password (Protected: Bearer <token>)
    */
   changePassword: async ({ currentPassword, newPassword, oldPassword }) => {
@@ -94,13 +97,17 @@ export const authApi = {
       throw new Error("New password must be at least 8 characters long.");
     }
 
-    return await request("/auth/change-password", {
+    const res = await request("/auth/change-password", {
       method: "POST",
       body: JSON.stringify({
         currentPassword: finalCurrent,
         newPassword,
       }),
     });
+    if (res?.token) {
+      tokenStorage.set(res.token);
+    }
+    return res;
   },
 
   /**
@@ -116,6 +123,34 @@ export const authApi = {
       tokenStorage.remove();
     }
     return { success: true, message: "Logged out successfully." };
+  },
+
+  /**
+   * End every session of the account, including this one.
+   * POST /api/auth/logout-all (Protected: Bearer <token>)
+   */
+  logoutAll: async () => {
+    try {
+      return await request("/auth/logout-all", { method: "POST" });
+    } finally {
+      tokenStorage.remove();
+    }
+  },
+
+  /**
+   * Permanently delete the account.
+   * DELETE /api/users/me (Protected) Body: { password, confirm: "DELETE" }
+   */
+  deleteAccount: async ({ password }) => {
+    if (!password) {
+      throw new Error("Enter your password to delete your account.");
+    }
+    const res = await request("/users/me", {
+      method: "DELETE",
+      body: JSON.stringify({ password, confirm: "DELETE" }),
+    });
+    tokenStorage.remove();
+    return res;
   },
 };
 

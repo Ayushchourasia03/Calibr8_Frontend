@@ -3,14 +3,7 @@ import { useCalibr8 } from "../../context/Calibr8Context";
 import { DIFFICULTY_LABELS } from "../../data/constants";
 import { problemsApi } from "./problemsApi";
 import { Skeleton } from "../../components/common/Skeleton";
-
-const difficultyIndex = (difficulty) => {
-  const normalized = String(difficulty || "").toLowerCase();
-  const index = DIFFICULTY_LABELS.findIndex(
-    (label) => label.toLowerCase() === (normalized === "mid" ? "medium" : normalized)
-  );
-  return index < 0 ? 0 : index;
-};
+import { difficultyIndex } from "../../utils/difficulty";
 
 export function ProblemsView() {
   const { state, setView, openProblemInSolver } = useCalibr8();
@@ -24,9 +17,12 @@ export function ProblemsView() {
   const [selectedStatus, setSelectedStatus] = useState("");
   const [selectedSort, setSelectedSort] = useState("id");
   const [page, setPage] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const PAGE_SIZE = 25;
   const userLevels = useMemo(() => state.levels || {}, [state.levels]);
+  // Solve status depends on who is signed in: reload when that changes.
+  const sessionKey = state.user?.id || (state.user?.guest ? "guest" : "anonymous");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -38,6 +34,7 @@ export function ProblemsView() {
           throw new Error("The problems API returned an invalid catalog.");
         }
         setProblems(response.data);
+        setLoadError("");
       })
       .catch((error) => {
         if (error.name !== "AbortError") {
@@ -49,7 +46,13 @@ export function ProblemsView() {
       });
 
     return () => controller.abort();
-  }, []);
+  }, [sessionKey, reloadKey]);
+
+  const retryLoad = () => {
+    setLoading(true);
+    setLoadError("");
+    setReloadKey((value) => value + 1);
+  };
 
   const catalog = useMemo(
     () =>
@@ -324,7 +327,12 @@ export function ProblemsView() {
                   ))
                 ) : loadError ? (
                   <tr>
-                    <td colSpan={7} role="alert">{loadError}</td>
+                    <td colSpan={7} role="alert">
+                      {loadError}{" "}
+                      <button type="button" className="btn ghost" onClick={retryLoad}>
+                        Retry
+                      </button>
+                    </td>
                   </tr>
                 ) : rows.length > 0 ? (
                   rows.map((c) => (

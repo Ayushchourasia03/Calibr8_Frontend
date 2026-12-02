@@ -3,6 +3,12 @@ import { useCalibr8 } from "../../context/Calibr8Context";
 import { VOCABULARY_WORDS } from "../../data/vocabularyData";
 import { todayKey, ymd, ShieldBadge } from "../../utils/tierUtils";
 import { DIFFICULTY_LABELS } from "../../data/constants";
+import { difficultyIndex, difficultyLabel } from "../../utils/difficulty";
+import { tokenStorage } from "../../services/apiClient";
+import { usersApi } from "../profile/usersApi";
+import { problemsApi } from "../problems/problemsApi";
+import { dailyProblemApi } from "./dailyProblemApi";
+import { Skeleton } from "../../components/common/Skeleton";
 
 export function TodayView() {
   const {
@@ -13,9 +19,105 @@ export function TodayView() {
     setModalData,
     tierInfo,
     setCurrentQ,
-    createQuestion,
     showToast,
+    loadDaily,
   } = useCalibr8();
+
+  const signedIn = Boolean(state.user && !state.user.guest && tokenStorage.get());
+  const sessionKey = state.user?.id || (state.user?.guest ? "guest" : "anonymous");
+
+  // Today's daily problem, plus completion and streak when signed in.
+  const [dailyLoading, setDailyLoading] = useState(() => !state.daily);
+  const [dailyError, setDailyError] = useState("");
+  const [dailyReload, setDailyReload] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadDaily({ signal: controller.signal })
+      .then(() => setDailyError(""))
+      .catch((err) => {
+        if (err?.name !== "AbortError") {
+          setDailyError(err.message || "Couldn't load today's question.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setDailyLoading(false);
+      });
+    return () => controller.abort();
+  }, [loadDaily, sessionKey, dailyReload]);
+
+  const retryDaily = () => {
+    setDailyLoading(true);
+    setDailyError("");
+    setDailyReload((value) => value + 1);
+  };
+
+  // Calendar data: accepted submissions per day and the days the daily
+  // question was completed. Either request may fail without blocking the page.
+  useEffect(() => {
+    if (!signedIn) return undefined;
+    let active = true;
+    Promise.allSettled([
+      usersApi.getActivity(),
+      dailyProblemApi.getHistory({ limit: 31 }),
+    ]).then(([activityResult, historyResult]) => {
+      if (!active) return;
+      const activity =
+        activityResult.status === "fulfilled" ? activityResult.value?.activity : null;
+      const history =
+        historyResult.status === "fulfilled" ? historyResult.value?.history : null;
+      setState((s) => ({
+        ...s,
+        ...(activity && typeof activity === "object" ? { activity } : {}),
+        ...(Array.isArray(history)
+          ? {
+              dd: Object.fromEntries(
+                history.filter((day) => day.completed).map((day) => [day.istDate, true]),
+              ),
+            }
+          : {}),
+      }));
+    });
+    return () => {
+      active = false;
+    };
+  }, [signedIn, sessionKey, setState]);
+
+  // Stretch question: once the daily is done, offer an unsolved problem one
+  // step harder than today's (any unsolved one if none fits).
+  const dailySlug = state.daily?.slug;
+  const dailyDifficulty = state.daily?.difficulty;
+  const needsStretch = Boolean(state.dailyDone && dailySlug && !state.stretch);
+  useEffect(() => {
+    if (!needsStretch) return undefined;
+    const controller = new AbortController();
+    problemsApi
+      .getAll({ status: signedIn ? "todo" : undefined, signal: controller.signal })
+      .then((response) => {
+        const candidates = (response?.data || []).filter(
+          (problem) => problem.slug !== dailySlug && !problem.isSolved,
+        );
+        if (candidates.length === 0) return;
+        const target = Math.min(2, difficultyIndex(dailyDifficulty) + 1);
+        const pick =
+          candidates.find((problem) => difficultyIndex(problem.difficulty) === target) ||
+          candidates.find((problem) => difficultyIndex(problem.difficulty) >= target - 1) ||
+          candidates[0];
+        setState((s) => ({
+          ...s,
+          stretch: {
+            ...pick,
+            key: pick.slug,
+            topic: pick.topic || "Practice",
+            pts: pick.points,
+            stretch: true,
+          },
+        }));
+      })
+      .catch(() => {
+        // No stretch pick: the card links to the catalogue instead.
+      });
+    return () => controller.abort();
+  }, [needsStretch, dailySlug, dailyDifficulty, signedIn, setState]);
 
   // FIXED: live clock in user timezone
   const [now, setNow] = useState(() => new Date());
@@ -120,16 +222,20 @@ export function TodayView() {
     });
   }, [now, st, state.dailyDone]);
 
-  const dailyQ = state.daily || createQuestion(false);
-  const stretchQ = state.stretch || createQuestion(true);
+  // Only real backend problems are opened in the solver; without one the
+  // cards point to the catalogue instead of a placeholder that cannot load.
+  const dailyQ = state.daily;
+  const stretchQ = state.stretch;
 
   const handleOpenDaily = () => {
+    if (!dailyQ) return;
     setCurrentQ(dailyQ);
     setState((s) => ({ ...s, att: null }));
     setView("solve");
   };
 
   const handleOpenStretch = () => {
+    if (!stretchQ) return;
     setCurrentQ(stretchQ);
     setState((s) => ({ ...s, att: null }));
     setView("solve");
@@ -166,31 +272,63 @@ export function TodayView() {
               <p className="ok">
                 <b>Done for today ✓</b>
               </p>
-              <h3>Stretch: {stretchQ.title}</h3>
-              <p className="mu">
-                Appears after the daily question. Solve one and the next appears. Failing costs nothing.
-              </p>
-              <button className="btn" id="st" onClick={handleOpenStretch}>
-                Take it
-              </button>
+              {stretchQ ? (
+                <>
+                  <h3>Stretch: {stretchQ.title}</h3>
+                  <p className="mu">
+                    Appears after the daily question. Solve one and the next appears. Failing costs nothing.
+                  </p>
+                  <button className="btn" id="st" onClick={handleOpenStretch}>
+                    Take it
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="mu">Keep going with any problem from the catalogue.</p>
+                  <button className="btn" onClick={() => setView("problems")}>
+                    Browse problems
+                  </button>
+                </>
+              )}
             </>
-          ) : (
+          ) : dailyQ ? (
             <>
               <p>
                 <b style={{ fontSize: "20px" }}>{dailyQ.title}</b>
               </p>
               <p>
                 <span className="tag">{dailyQ.topic}</span>{" "}
-                <span className="tag">
-                  {DIFFICULTY_LABELS[dailyQ.difficulty ?? dailyQ.l ?? 1]}
-                </span>
+                <span className="tag">{difficultyLabel(dailyQ.difficulty, 1)}</span>
               </p>
               <p className="mu">
-                Chosen for your {dailyQ.topic} rating, about a 70% chance you can solve it. Daily and stretch questions are always strict: fullscreen, no paste, no help. Worth {dailyQ.pts} points, {dailyQ.pts * 1.5} in strict mode.
+                Everyone gets the same question today. Daily and stretch questions are always strict: fullscreen, no paste, no help. Worth {dailyQ.pts} points
+                {dailyQ.rewardCoins ? `, plus ${dailyQ.rewardCoins} coins and a streak day` : ""}.
               </p>
               <button className="btn" id="go" onClick={handleOpenDaily}>
                 Open question
               </button>
+            </>
+          ) : dailyLoading ? (
+            <>
+              <Skeleton width="70%" height="22px" />
+              <div style={{ margin: "10px 0" }}>
+                <Skeleton width="45%" height="18px" />
+              </div>
+              <Skeleton width="100%" height="40px" />
+            </>
+          ) : (
+            <>
+              <p className="mu" role="alert">
+                {dailyError || "Today's question isn't available yet."}
+              </p>
+              <div className="row">
+                <button className="btn" onClick={retryDaily}>
+                  Retry
+                </button>
+                <button className="btn ghost" onClick={() => setView("problems")}>
+                  Browse problems
+                </button>
+              </div>
             </>
           )}
         </section>

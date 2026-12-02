@@ -76,9 +76,12 @@ export function clearActiveSubmission(problemKey) {
  * @param {Function} [options.onExecutionComplete] - Callback when verdict is reached
  * @param {Function} [options.onComplexityUpdate] - Callback when complexity resolves
  * @param {AbortSignal} [options.signal] - Abort signal to cancel polling on unmount
- * @param {number} [options.executionIntervalMs=1000] - Fast interval during execution
+ * @param {number} [options.executionIntervalMs=1000] - Interval for the first polls
+ * @param {number} [options.slowExecutionIntervalMs=2000] - Interval once judging runs long
  * @param {number} [options.complexityIntervalMs=2000] - Slower interval for trailing complexity
- * @param {number} [options.maxExecutionAttempts=30] - Max polling cycles for code execution (~30s)
+ * @param {number} [options.maxExecutionWaitMs=240000] - Give up waiting for a verdict after this
+ *   long. The backend may queue a submission for up to 30 s and then judge it
+ *   for up to its 120 s evaluation budget, so this must exceed both.
  * @param {number} [options.maxComplexityAttempts=15] - Max polling cycles for complexity (~30s)
  * @returns {Promise<Object>} Final complete submission result
  */
@@ -90,8 +93,9 @@ export async function pollSubmissionWithComplexity(
     onComplexityUpdate,
     signal,
     executionIntervalMs = 1000,
+    slowExecutionIntervalMs = 2000,
     complexityIntervalMs = 2000,
-    maxExecutionAttempts = 30,
+    maxExecutionWaitMs = 240_000,
     maxComplexityAttempts = 15,
   } = {},
 ) {
@@ -106,17 +110,30 @@ export async function pollSubmissionWithComplexity(
   let rateLimitedWaitMs = 0;
   let latestSubmission = null;
   let executionResolved = false;
+  const startedAt = Date.now();
 
   // Phase 1: Execution Polling (Waiting for Verdict)
-  for (let attempt = 0; attempt < maxExecutionAttempts; attempt++) {
+  for (let attempt = 0; Date.now() - startedAt < maxExecutionWaitMs; attempt++) {
     if (signal?.aborted) {
       throw new Error("Polling cancelled.");
     }
 
     try {
-      latestSubmission = await executionApi.getSubmission(submissionId);
+      latestSubmission = await executionApi.getSubmission(submissionId, { signal });
       consecutiveErrors = 0; // reset error counter on success
     } catch (err) {
+      if (signal?.aborted) {
+        throw new Error("Polling cancelled.", { cause: err });
+      }
+      // Gone (expired, other account) or signed out: retrying cannot help.
+      if (err?.status === 404 || err?.status === 401) {
+        throw new Error(
+          err.status === 404
+            ? "This submission is no longer available. Please submit again."
+            : err.message || "Please sign in again to see your result.",
+          { cause: err },
+        );
+      }
       // Rate limited (429): the submission is still being judged. Wait as long
       // as the server asks instead of giving up after a few quick retries
       // (many students can share one campus IP). Bounded in total.
@@ -153,21 +170,23 @@ export async function pollSubmissionWithComplexity(
       break;
     }
 
-    await new Promise((r) => setTimeout(r, executionIntervalMs));
+    await new Promise((r) =>
+      setTimeout(r, attempt < 15 ? executionIntervalMs : slowExecutionIntervalMs),
+    );
   }
 
   if (!executionResolved && !latestSubmission?.isTerminal) {
-    throw new Error("Execution timed out waiting for submission verdict.");
+    throw new Error(
+      "Judging is taking longer than usual. Your submission is still being processed; check back in a moment.",
+    );
   }
 
-  // Phase 2: Trailing Asynchronous Complexity Polling
-  // If complexity is still pending or missing, continue polling at a slower interval
-  const complexityState = latestSubmission.complexity?.status;
-  const needsComplexityPolling =
-    !latestSubmission.complexity ||
-    complexityState === ComplexityStatus.PENDING;
-
-  if (needsComplexityPolling) {
+  // Phase 2: Trailing details polling.
+  // The backend saves the verdict row first, then caches the per-case results,
+  // rewards and (for accepted code only) complexity once they are computed, so
+  // the first terminal poll can arrive without them. Poll briefly until they
+  // land; a submission that already has them needs no further requests.
+  if (!submissionDetailsSettled(latestSubmission)) {
     consecutiveErrors = 0;
     for (let cAttempt = 0; cAttempt < maxComplexityAttempts; cAttempt++) {
       if (signal?.aborted) break;
@@ -176,7 +195,7 @@ export async function pollSubmissionWithComplexity(
       if (signal?.aborted) break;
 
       try {
-        latestSubmission = await executionApi.getSubmission(submissionId);
+        latestSubmission = await executionApi.getSubmission(submissionId, { signal });
       } catch {
         consecutiveErrors++;
         if (consecutiveErrors >= maxConsecutiveErrors) break;
@@ -188,14 +207,27 @@ export async function pollSubmissionWithComplexity(
         onComplexityUpdate(currentComplexity);
       }
 
-      if (
-        currentComplexity &&
-        currentComplexity.status !== ComplexityStatus.PENDING
-      ) {
-        break; // Complexity analysis has settled
-      }
+      if (submissionDetailsSettled(latestSubmission)) break;
     }
   }
 
   return latestSubmission;
+}
+
+/**
+ * True once a terminal submission carries its final details (results,
+ * rewards, complexity) or can never get them.
+ * @param {Object} submission - normalized submission
+ */
+export function submissionDetailsSettled(submission) {
+  if (!submission?.isTerminal) return false;
+  if (["ERROR", "CANCELLED", "INTERNAL_ERROR"].includes(submission.status)) return true;
+  // The backend caches results, rewards and complexity in one write, so any
+  // of them being present means the details are final.
+  return (
+    (submission.cases?.length ?? 0) > 0 ||
+    Boolean(submission.reward) ||
+    Boolean(submission.firstFailure) ||
+    Boolean(submission.complexity && submission.complexity.status !== ComplexityStatus.PENDING)
+  );
 }

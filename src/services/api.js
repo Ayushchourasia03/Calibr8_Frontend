@@ -14,6 +14,8 @@ import { socialApi } from "../features/profile/socialApi";
 import { studyApi } from "../features/library/studyApi";
 import { themesApi } from "../features/store/themesApi";
 import { rankingsApi } from "../features/rankings/rankingsApi";
+import { dailyProblemApi } from "../features/today/dailyProblemApi";
+import { coinsApi } from "../features/store/coinsApi";
 import { systemApi } from "./systemApi";
 
 export { tokenStorage, apiConfig, request };
@@ -27,6 +29,8 @@ export { socialApi } from "../features/profile/socialApi";
 export { studyApi } from "../features/library/studyApi";
 export { themesApi } from "../features/store/themesApi";
 export { rankingsApi } from "../features/rankings/rankingsApi";
+export { dailyProblemApi } from "../features/today/dailyProblemApi";
+export { coinsApi } from "../features/store/coinsApi";
 export { systemApi } from "./systemApi";
 
 export const api = {
@@ -41,6 +45,8 @@ export const api = {
   study: studyApi,
   themes: themesApi,
   rankings: rankingsApi,
+  dailyProblem: dailyProblemApi,
+  coins: coinsApi,
   system: systemApi,
 };
 

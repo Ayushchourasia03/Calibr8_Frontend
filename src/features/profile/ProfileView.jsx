@@ -89,12 +89,15 @@ export function ProfileView() {
       ? state.user.email?.split("@")[0]
       : "You");
 
+  // `prof` is the editable draft: seeded from the backend profile when it
+  // loads and after each save, so it must win over the saved values or the
+  // inputs could not be edited.
   const P = {
-    country: state.user?.country ?? state.prof?.country ?? "",
-    state: state.user?.state ?? state.prof?.state ?? "",
-    college: state.user?.college ?? state.prof?.college ?? "",
-    branch: state.user?.branch ?? state.prof?.branch ?? "",
-    year: state.user?.batch ?? state.prof?.year ?? "",
+    country: state.prof?.country ?? state.user?.country ?? "",
+    state: state.prof?.state ?? state.user?.state ?? "",
+    college: state.prof?.college ?? state.user?.college ?? "",
+    branch: state.prof?.branch ?? state.user?.branch ?? "",
+    year: state.prof?.year ?? state.user?.batch ?? "",
   };
 
   const n = useMemo(() => new Date(), []);
@@ -272,12 +275,21 @@ export function ProfileView() {
       if (!response?.success || !response.user) {
         throw new Error("The profile save response was invalid.");
       }
+      // Re-seed the draft from what the backend stored (it trims values).
+      const saved = response.user;
       setState((current) => ({
         ...current,
-        user: response.user,
-        prof: P,
-        name: response.user.name || name,
-        college: response.user.college || P.college,
+        user: saved,
+        prof: {
+          ...current.prof,
+          country: saved.country ?? "",
+          state: saved.state ?? "",
+          college: saved.college ?? "",
+          branch: saved.branch ?? "",
+          year: saved.batch ?? "",
+        },
+        name: saved.name || name,
+        college: saved.college || P.college,
       }));
       setProfileStatus({ type: "success", message: "Profile saved to your account." });
     } catch (err) {

@@ -23,6 +23,7 @@ export function OnboardingModal() {
     setModalData,
     setView,
     showToast,
+    startSession,
   } = useCalibr8();
 
   const isOpen = activeModal === "onboarding";
@@ -129,17 +130,16 @@ export function OnboardingModal() {
     setLoading(true);
     try {
       let isNewUser;
+      const loginCoins = (res) => {
+        const coins = Number(res?.rewards?.coinsEarnedToday) || 0;
+        return coins > 0 ? ` +${coins} coin${coins === 1 ? "" : "s"} for today's login.` : "";
+      };
       if (authMode === "login") {
         const res = await authApi.login({ email: cleanEmail, password });
-        isNewUser = res.isNewUser ?? false;
-        if (res?.user) {
-          setState((s) => ({
-            ...s,
-            user: res.user,
-            started: res.user.onboarded || s.started,
-          }));
-        }
-        showToast("Signed in successfully.");
+        // Accounts that never finished calibration resume it after login.
+        isNewUser = Boolean(res.isNewUser) || res.user?.onboarded === false;
+        if (res?.user) startSession(res);
+        showToast(`Signed in successfully.${loginCoins(res)}`);
       } else {
         const res = await authApi.register({
           name: name.trim(),
@@ -148,13 +148,10 @@ export function OnboardingModal() {
         });
         isNewUser = res.isNewUser ?? true;
         if (res?.user) {
-          setState((s) => ({
-            ...s,
-            user: res.user,
-            started: false,
-          }));
+          startSession(res);
+          setState((s) => ({ ...s, started: false }));
         }
-        showToast("Account created successfully.");
+        showToast(`Account created successfully.${loginCoins(res)}`);
       }
       setError("");
       if (!isNewUser) {

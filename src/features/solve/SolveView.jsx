@@ -14,6 +14,8 @@ import {
 } from "./executionApi";
 import { DIFFICULTY_LABELS } from "../../data/constants";
 import { Skeleton } from "../../components/common/Skeleton";
+import { difficultyIndex, pointsForDifficulty } from "../../utils/difficulty";
+import { tokenStorage } from "../../services/apiClient";
 
 const canonicalLanguage = (language) => {
   const normalized = String(language || "")
@@ -37,7 +39,19 @@ export function SolveView() {
     setModalData,
     showToast,
     api,
+    applyStats,
+    loadDaily,
+    setAuthModalOpen,
   } = useCalibr8();
+
+  // Run and Submit use the shared, metered judge: the backend requires an
+  // account. Ask guests to sign in instead of sending a request that fails.
+  const requireAccount = useCallback(() => {
+    if (tokenStorage.get() && state.user && !state.user.guest) return true;
+    showToast("Sign in to run and submit code.");
+    setAuthModalOpen(true);
+    return false;
+  }, [setAuthModalOpen, showToast, state.user]);
 
   const [supportedLanguages, setSupportedLanguages] = useState([]);
   const [languageLoadError, setLanguageLoadError] = useState("");
@@ -65,6 +79,9 @@ export function SolveView() {
 
   // Abort controller ref to cancel in-flight polling on unmount or question switch
   const pollingAbortRef = useRef(null);
+  // Recovery polling runs from an effect keyed on the problem only; it reads
+  // the latest submission-outcome handler (defined below) through this ref.
+  const applyOutcomeRef = useRef(null);
 
   const problemKey = currentQ?.slug || currentQ?.key || currentQ?.id;
 
@@ -187,6 +204,7 @@ export function SolveView() {
           if (!isMounted) return;
           setExecutionResults(finalSub);
           clearActiveSubmission(problemKey);
+          applyOutcomeRef.current?.(finalSub);
         })
         .catch((err) => {
           if (isMounted && !abortController.signal.aborted) {
@@ -296,6 +314,62 @@ export function SolveView() {
     setExecutionLoading(false);
   };
 
+  /**
+   * Applies a settled submission: header stats from the backend reward,
+   * daily-problem completion (only when the backend confirms it), stretch
+   * progress and the local solved marker.
+   */
+  const applySubmissionOutcome = useCallback(
+    (sub) => {
+      const accepted =
+        sub?.status === "ACCEPTED" &&
+        sub.totalCount > 0 &&
+        sub.passedCount === sub.totalCount;
+      if (!accepted) return;
+
+      const reward = sub.reward;
+      if (reward?.stats) applyStats(reward.stats);
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      }
+
+      const solvedSlug = sub.problem?.slug || currentQ?.slug;
+      const dailyGranted = Boolean(sub.dailyProblemReward?.granted);
+      const solvedTodaysDaily =
+        dailyGranted || Boolean(solvedSlug && solvedSlug === state.daily?.slug);
+      const wasStretch = Boolean(currentQ?.stretch);
+
+      setState((s) => ({
+        ...s,
+        solves: reward?.awarded ? (s.solves || 0) + 1 : s.solves,
+        best: problemKey
+          ? {
+              ...s.best,
+              [problemKey]: Math.max(s.best?.[problemKey] || 0, reward?.points || 0),
+            }
+          : s.best,
+        solved: solvedSlug ? { ...s.solved, [solvedSlug]: true } : s.solved,
+        dailyDone: solvedTodaysDaily ? true : s.dailyDone,
+        stretchN: wasStretch ? (s.stretchN || 0) + 1 : s.stretchN,
+        // Solving the stretch question makes room for the next one.
+        stretch: wasStretch ? null : s.stretch,
+        att: null,
+      }));
+
+      if (dailyGranted) {
+        showToast(
+          `Daily question done! +${sub.dailyProblemReward.coins || 0} coins, streak extended.`,
+        );
+        loadDaily().catch(() => {});
+      }
+    },
+    [applyStats, currentQ, loadDaily, problemKey, setState, showToast, state.daily?.slug],
+  );
+
+  useEffect(() => {
+    applyOutcomeRef.current = applySubmissionOutcome;
+  }, [applySubmissionOutcome]);
+
   // 3. Run Handler (PRD Section 3.1 & 5.1)
   const handleRun = useCallback(async () => {
     if (executionLoading) return; // Prevent duplicate execution requests
@@ -305,12 +379,13 @@ export function SolveView() {
       showToast("Write a solution before running it.");
       return;
     }
+    if (!requireAccount()) return;
 
     // Preserve code snapshot associated with this execution
     setActiveCodeSnapshot(code);
     setExecutionMode("run");
     setExecutionLoading(true);
-    setExecutionStage("Waiting in queue");
+    setExecutionStage("Running sample test cases");
     setExecutionResults(null);
     setExecutionError("");
 
@@ -323,7 +398,7 @@ export function SolveView() {
         problemId: currentQ.id || currentQ.key,
         language: selectedLang,
         code,
-        wait: true,
+        signal: abortController.signal,
       });
 
       // If backend returned immediate terminal result
@@ -366,7 +441,7 @@ export function SolveView() {
         setExecutionLoading(false);
       }
     }
-  }, [executionLoading, attempt?.code, currentQ, selectedLang, showToast]);
+  }, [executionLoading, attempt?.code, currentQ, selectedLang, showToast, requireAccount]);
 
   // 4. Submit Handler (PRD Section 3.2 & 5.2)
   const handleSubmit = useCallback(async () => {
@@ -377,6 +452,7 @@ export function SolveView() {
       showToast("Please write a complete solution before submitting.");
       return;
     }
+    if (!requireAccount()) return;
 
     setActiveCodeSnapshot(code);
     setExecutionMode("submit");
@@ -401,6 +477,7 @@ export function SolveView() {
         code,
         idempotencyKey,
         wait: false,
+        signal: abortController.signal,
       });
 
       const submissionId = initialResponse?.id;
@@ -428,38 +505,6 @@ export function SolveView() {
         onExecutionComplete: (sub) => {
           setExecutionResults(sub);
           clearActiveSubmission(problemKey);
-
-          // Handle rewards & stats if accepted
-          const isAccepted =
-            String(sub.verdict || sub.status).toUpperCase() === "ACCEPTED" &&
-            sub.totalCount > 0 &&
-            sub.passedCount === sub.totalCount;
-
-          if (isAccepted && sub.reward?.stats) {
-            const reward = sub.reward;
-            if (document.fullscreenElement) {
-              document.exitFullscreen?.().catch(() => {});
-            }
-            setState((s) => ({
-              ...s,
-              headerStats: reward.stats,
-              coins: reward.stats.coins,
-              score: reward.stats.scoreUnits,
-              rating: reward.stats.rating,
-              streak: reward.stats.streak,
-              solves: reward.awarded ? (s.solves || 0) + 1 : s.solves,
-              best: {
-                ...s.best,
-                [currentQ.key]: Math.max(
-                  s.best?.[currentQ.key] || 0,
-                  reward.points || 0,
-                ),
-              },
-              dailyDone: !currentQ.stretch ? true : s.dailyDone,
-              stretchN: currentQ.stretch ? (s.stretchN || 0) + 1 : s.stretchN,
-              att: null,
-            }));
-          }
         },
         onComplexityUpdate: (complexity) => {
           setExecutionResults((prev) =>
@@ -470,6 +515,7 @@ export function SolveView() {
 
       setExecutionResults(finalResult);
       clearActiveSubmission(problemKey);
+      applySubmissionOutcome(finalResult);
     } catch (err) {
       if (!abortController.signal.aborted) {
         setExecutionError(err.message || "Unable to submit this solution.");
@@ -487,7 +533,8 @@ export function SolveView() {
     selectedLang,
     problemKey,
     showToast,
-    setState,
+    requireAccount,
+    applySubmissionOutcome,
   ]);
 
   const handleUnlock = () => {
@@ -503,23 +550,15 @@ export function SolveView() {
     showToast("Question unlocked!");
   };
 
-  const handleQuizSubmit = async () => {
-    if (currentQ.slug) {
-      try {
-        await api.study.submitQuiz(currentQ.slug, {
-          quiz_1: quizAnswer === "O(n)" ? 1 : 0,
-        });
-      } catch {
-        // Fallback
-      }
-    }
-
+  // Practice check only: there is no backend endpoint for this quiz (the
+  // study quiz API grades study topics, not problems) and coins are granted
+  // by the backend alone, so nothing is sent or credited here.
+  const handleQuizSubmit = () => {
     if (quizAnswer === "O(n)") {
       setQuizResult({
         correct: true,
         text: "Correct! The linear O(n) solution is optimal.",
       });
-      setState((s) => ({ ...s, coins: s.coins + 15 }));
     } else {
       setQuizResult({
         correct: false,
@@ -596,13 +635,14 @@ export function SolveView() {
           >
             <h1>{currentQ?.title || "Problem Solving Arena"}</h1>
             <span
-              className={`dc d${["E", "M", "H"][currentQ?.difficulty || 0]}`}
+              className={`dc d${["E", "M", "H"][difficultyIndex(currentQ?.difficulty)]}`}
             >
-              {DIFFICULTY_LABELS[currentQ?.difficulty || 0]}
+              {DIFFICULTY_LABELS[difficultyIndex(currentQ?.difficulty)]}
             </span>
           </div>
           <div className="mu" style={{ marginTop: "4px" }}>
-            Topic: <b>{currentQ?.topic || "General"}</b> • {currentQ?.pts || 25}{" "}
+            Topic: <b>{currentQ?.topic || currentQ?.tags?.[0] || "General"}</b> •{" "}
+            {currentQ?.pts ?? pointsForDifficulty(currentQ?.difficulty)}{" "}
             Base Pts • Expected Time: {currentQ?.expTime || "O(n)"}
             {state.videos?.[currentQ?.topic] ? (
               <span className="ok" style={{ marginLeft: "10px" }}>
@@ -1055,8 +1095,8 @@ export function SolveView() {
                           color: isAcceptedVerdict ? "#2ED47A" : "var(--bad)",
                         }}
                       >
-                        {executionResults.verdict ||
-                          executionResults.status ||
+                        {executionResults.verdictLabel ||
+                          executionResults.verdict ||
                           "Completed"}
                       </h3>
                     </div>

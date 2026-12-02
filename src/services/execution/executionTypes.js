@@ -20,9 +20,71 @@ export const Verdict = {
   RUNTIME_ERROR: "RUNTIME_ERROR",
   TIME_LIMIT_EXCEEDED: "TIME_LIMIT_EXCEEDED",
   MEMORY_LIMIT_EXCEEDED: "MEMORY_LIMIT_EXCEEDED",
+  OUTPUT_LIMIT_EXCEEDED: "OUTPUT_LIMIT_EXCEEDED",
   COMPILATION_ERROR: "COMPILATION_ERROR",
   INTERNAL_ERROR: "INTERNAL_ERROR",
+  ERROR: "ERROR",
 };
+
+/**
+ * Canonical status key. The backend answers Run with display strings
+ * ("Wrong Answer", "Time Limit Exceeded") and Submit with enum values
+ * ("WRONG_ANSWER"); both map to the same key here.
+ * @param {string} status
+ * @returns {string}
+ */
+export function canonicalStatus(status) {
+  return String(status || "UNKNOWN")
+    .trim()
+    .toUpperCase()
+    .replace(/[\s-]+/g, "_");
+}
+
+const TERMINAL_STATUSES = new Set([
+  "ACCEPTED",
+  "WRONG_ANSWER",
+  "RUNTIME_ERROR",
+  "TIME_LIMIT_EXCEEDED",
+  "MEMORY_LIMIT_EXCEEDED",
+  "OUTPUT_LIMIT_EXCEEDED",
+  "COMPILATION_ERROR",
+  "INTERNAL_ERROR",
+  "ERROR",
+  "CANCELLED",
+  "COMPLETED",
+]);
+
+const VERDICT_LABELS = {
+  ACCEPTED: "Accepted",
+  WRONG_ANSWER: "Wrong Answer",
+  RUNTIME_ERROR: "Runtime Error",
+  TIME_LIMIT_EXCEEDED: "Time Limit Exceeded",
+  MEMORY_LIMIT_EXCEEDED: "Memory Limit Exceeded",
+  OUTPUT_LIMIT_EXCEEDED: "Output Limit Exceeded",
+  COMPILATION_ERROR: "Compilation Error",
+  INTERNAL_ERROR: "Internal Error",
+  ERROR: "Judging failed",
+  CANCELLED: "Cancelled",
+  QUEUED: "Queued",
+  PROCESSING: "Judging",
+  COMPLETED: "Completed",
+};
+
+/**
+ * Human-readable verdict, e.g. "WRONG_ANSWER" -> "Wrong Answer".
+ * @param {string} status
+ * @returns {string}
+ */
+export function formatVerdict(status) {
+  const key = canonicalStatus(status);
+  if (VERDICT_LABELS[key]) return VERDICT_LABELS[key];
+  return key
+    .toLowerCase()
+    .split("_")
+    .filter(Boolean)
+    .map((word) => word[0].toUpperCase() + word.slice(1))
+    .join(" ");
+}
 
 export const ComplexityStatus = {
   PENDING: "pending",
@@ -38,7 +100,7 @@ export const ComplexityStatus = {
  * @returns {string}
  */
 export function getStatusDisplay(status) {
-  const norm = String(status || "").toUpperCase();
+  const norm = canonicalStatus(status);
   switch (norm) {
     case "QUEUED":
       return "Waiting in queue";
@@ -55,8 +117,12 @@ export function getStatusDisplay(status) {
     case "FAILED":
     case "RUNTIME_ERROR":
       return "Execution failed";
+    case "ERROR":
+      return "Judging failed";
+    case "UNKNOWN":
+      return "In progress";
     default:
-      return status || "In progress";
+      return formatVerdict(norm);
   }
 }
 
@@ -180,23 +246,13 @@ export function normalizeSubmission(rawSubmission) {
   if (!rawSubmission) return null;
 
   const data = rawSubmission.submission || rawSubmission;
-  const rawStatus = (data.status || data.verdict || "UNKNOWN").toUpperCase();
-  const isTerminal = [
-    "ACCEPTED",
-    "WRONG_ANSWER",
-    "RUNTIME_ERROR",
-    "TIME_LIMIT_EXCEEDED",
-    "MEMORY_LIMIT_EXCEEDED",
-    "COMPILATION_ERROR",
-    "INTERNAL_ERROR",
-    "COMPLETED",
-  ].includes(rawStatus);
+  const rawStatus = canonicalStatus(data.status || data.verdict);
+  const isTerminal = TERMINAL_STATUSES.has(rawStatus);
 
   const rawCases = data.cases || data.results || [];
   const normalizedCases = rawCases.map((tc, idx) => {
     const isHidden = tc.isVisible === false;
-    const passed =
-      tc.passed ?? (String(tc.status || "").toLowerCase() === "accepted");
+    const passed = tc.passed ?? canonicalStatus(tc.status) === "ACCEPTED";
 
     return {
       index: tc.index ?? tc.testIndex ?? idx,
@@ -222,22 +278,34 @@ export function normalizeSubmission(rawSubmission) {
     data.totalCount ??
     normalizedCases.length;
 
+  // Run answers carry per-case timings only: report the slowest case.
+  const maxOf = (key) => {
+    const values = normalizedCases
+      .map((c) => Number(c[key]))
+      .filter((value) => Number.isFinite(value));
+    return values.length ? Math.max(...values) : null;
+  };
+  const timeValue = data.time ?? data.timeMs ?? maxOf("timeMs");
+  const memoryValue = data.memory ?? data.memoryKb ?? maxOf("memoryKb");
+
   return {
     id: data.id || data.submissionId || null,
     problemId: data.problemId || null,
     language: data.language || "python",
     status: rawStatus,
-    verdict: data.verdict || rawStatus,
+    verdict: rawStatus,
+    verdictLabel: formatVerdict(rawStatus),
     isTerminal,
     passedCount,
     totalCount,
-    time: formatRuntime(data.time ?? data.timeMs),
-    rawTimeMs: data.timeMs ?? (typeof data.time === "number" ? data.time : null),
-    memory: formatMemory(data.memory ?? data.memoryKb),
-    rawMemoryKb: data.memoryKb ?? (typeof data.memory === "number" ? data.memory : null),
+    time: formatRuntime(timeValue),
+    rawTimeMs: data.timeMs ?? (typeof timeValue === "number" ? timeValue : null),
+    memory: formatMemory(memoryValue),
+    rawMemoryKb: data.memoryKb ?? (typeof memoryValue === "number" ? memoryValue : null),
     tierReached: data.tierReached || null,
     reward: data.reward || null,
     rewardError: Boolean(data.rewardError),
+    dailyProblemReward: data.dailyProblemReward || null,
     cases: normalizedCases,
     complexity: data.complexity ? normalizeComplexity(data.complexity) : null,
     createdAt: data.createdAt || new Date().toISOString(),

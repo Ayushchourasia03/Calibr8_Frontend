@@ -23,10 +23,23 @@ export const problemsApi = {
    * Get problem details & starter templates by slug or problem number.
    * GET /api/problems/:slug
    */
-  getBySlug: async (slugOrNumber) => {
+  getBySlug: async (slugOrNumber, { signal } = {}) => {
     return await request(`/problems/${encodeURIComponent(slugOrNumber)}`, {
       method: "GET",
+      signal,
     });
+  },
+
+  /**
+   * Starter template(s) for a problem; all languages when none is given.
+   * GET /api/problems/:slug/starter?language=
+   */
+  getStarter: async (slugOrNumber, language) => {
+    const query = language ? `?language=${encodeURIComponent(language)}` : "";
+    return await request(
+      `/problems/${encodeURIComponent(slugOrNumber)}/starter${query}`,
+      { method: "GET" },
+    );
   },
 };
 

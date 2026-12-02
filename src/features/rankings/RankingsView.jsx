@@ -111,8 +111,12 @@ export function RankingsView() {
     };
   }, [scope, scopeFilters, retry]);
 
-  const userId = profile.id;
-  const myIndex = rows.findIndex((row) => row.id === userId);
+  // Leaderboard rows carry no user ids: the backend flags the caller's own
+  // row with isCurrentUser instead.
+  const signedIn = Boolean(profile.id && !profile.guest);
+  const myIndex = rows.findIndex((row) => row.isCurrentUser === true);
+  // Rows carry raw score units (points x 10); show points like the header.
+  const pointsOf = (row) => Math.floor((Number(row.score) || 0) / 10).toLocaleString();
   const podiumOrder = [
     { rank: 2, data: rows[1], medal: "🥈", className: "p2" },
     { rank: 1, data: rows[0], medal: "👑", className: "p1" },
@@ -197,7 +201,7 @@ export function RankingsView() {
               const tier = getRank(row);
               const background = AVG[(row.name?.length + index || 0) % AVG.length];
               return (
-                <div key={row.id} className={`pc ${item.className}`}>
+                <div key={row.rank ?? item.rank} className={`pc ${item.className}`}>
                   <div className="medal">{item.medal}</div>
                   <span className="av" style={{ background }}>
                     {getAvatar(row)}
@@ -207,7 +211,7 @@ export function RankingsView() {
                     {tier.full}
                   </span>
                   <p className="mu">
-                    {Number(row.score || 0).toLocaleString()} points
+                    {pointsOf(row)} points
                   </p>
                   <div className="stepb">{item.rank}</div>
                 </div>
@@ -215,7 +219,7 @@ export function RankingsView() {
             })}
           </div>
 
-          {userId && (
+          {signedIn && (
             <div className="card" style={{ margin: "12px 0" }}>
               {myIndex >= 0 ? (
                 <b>You are #{myIndex + 1} in this ranking.</b>
@@ -244,9 +248,9 @@ export function RankingsView() {
                 {rows.map((row, index) => {
                   const tier = getRank(row);
                   const background = AVG[(row.name?.length + index || 0) % AVG.length];
-                  const isMe = row.id === userId;
+                  const isMe = row.isCurrentUser === true;
                   return (
-                    <tr key={row.id} className={isMe ? "me" : ""}>
+                    <tr key={row.rank ?? index} className={isMe ? "me" : ""}>
                       <td>{index + 1}</td>
                       <td>
                         <span
@@ -264,7 +268,7 @@ export function RankingsView() {
                         </span>
                       </td>
                       <td>{Number(row.rating || 0).toLocaleString()}</td>
-                      <td>{Number(row.score || 0).toLocaleString()}</td>
+                      <td>{pointsOf(row)}</td>
                       <td>🔥 {Number(row.streak || 0)}</td>
                       <td>
                         {row.strictPercent == null ? "-" : `${row.strictPercent}%`}

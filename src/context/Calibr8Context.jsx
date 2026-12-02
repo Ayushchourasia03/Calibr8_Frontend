@@ -1,10 +1,90 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { getTierInfo } from "../utils/tierUtils";
 import { api, tokenStorage } from "../services/api";
+import { SESSION_EXPIRED_EVENT } from "../services/apiClient";
+import { linkErrorMessage } from "../features/profile/socialApi";
 import { SKINS } from "../data/themesData";
+import { pointsForDifficulty } from "../utils/difficulty";
 
 const STORAGE_KEY = "calibr8-v1";
+
+// Sessions last JWT_EXPIRES_IN (1 day by default). Refresh when less than
+// this much is left: on start-up with a wider window, while open with a
+// narrower one checked periodically.
+const REFRESH_ON_START_WITHIN_MS = 12 * 60 * 60 * 1000;
+const REFRESH_WHILE_OPEN_WITHIN_MS = 2 * 60 * 60 * 1000;
+const REFRESH_CHECK_INTERVAL_MS = 10 * 60 * 1000;
+
+// Account-specific fields: cleared on sign-out so the next person using this
+// browser never sees the previous account's data.
+const SIGNED_OUT_STATE = {
+  user: null,
+  headerStats: null,
+  coins: 0,
+  score: 0,
+  rating: 0,
+  streak: 0,
+  longest: 0,
+  activity: {},
+  dd: {},
+  daily: null,
+  dailyDone: false,
+  stretch: null,
+  solved: {},
+  ownedSkins: ["default"],
+  skin: "default",
+  theme: "default",
+  prof: {},
+  name: "",
+  college: "",
+};
+
+/** Expiry (ms since epoch) of the stored token, or null when unknown. */
+function storedTokenExpiry() {
+  const token = tokenStorage.get();
+  if (!token) return null;
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const { exp } = JSON.parse(atob(payload));
+    return typeof exp === "number" ? exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+function tokenExpiresWithin(ms) {
+  const expiry = storedTokenExpiry();
+  return expiry !== null && expiry > Date.now() && expiry - Date.now() < ms;
+}
+
+/** State fields derived from the backend's header stats. */
+function statsPatch(current, stats) {
+  if (!stats) return {};
+  return {
+    headerStats: { ...(current.headerStats || {}), ...stats },
+    rating: stats.rating ?? current.rating,
+    score: stats.scoreUnits ?? current.score,
+    streak: stats.streak ?? current.streak,
+    longest: stats.longestStreak ?? current.longest,
+    coins: stats.coins ?? current.coins,
+  };
+}
+
+/** Daily problem response -> the question shape the views use. */
+function toDailyQuestion(response) {
+  const problem = response?.problem;
+  if (!problem?.slug) return null;
+  return {
+    ...problem,
+    key: problem.slug,
+    topic: problem.tags?.[0] || "Practice",
+    pts: pointsForDifficulty(problem.difficulty),
+    rewardCoins: response.reward?.coins ?? null,
+    istDate: response.istDate,
+    isDaily: true,
+  };
+}
 
 const VIEW_PATHS = {
   landing: "/welcome",
@@ -84,15 +164,19 @@ export function Calibr8Provider({ children }) {
           parsed.daily = null;
           parsed.stretch = null;
         }
+        // Saved data of an account whose token is gone (signed out or
+        // expired) must not carry over to whoever uses this browser next.
+        const staleAccount = !hasToken && parsed.user && !parsed.user.guest;
         return {
           ...initial,
           ...parsed,
+          ...(staleAccount ? SIGNED_OUT_STATE : {}),
           view:
             hasToken || parsed.user?.guest
               ? viewFromPath(window.location.pathname)
               : "landing",
           user: hasToken || parsed.user?.guest ? parsed.user : null,
-          headerStats: hasToken ? null : (parsed.headerStats ?? null),
+          headerStats: hasToken || staleAccount ? null : (parsed.headerStats ?? null),
         };
       }
     } catch {
@@ -110,9 +194,11 @@ export function Calibr8Provider({ children }) {
   const [previewSkinId, setPreviewSkinId] = useState(null);
   const [backendConnected, setBackendConnected] = useState(false);
 
+  const toastTimerRef = useRef(null);
   const showToast = useCallback((m) => {
     setToastMessage(m);
-    setTimeout(() => setToastMessage(null), 3200);
+    clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMessage(null), 3200);
   }, []);
 
   useEffect(() => {
@@ -123,44 +209,194 @@ export function Calibr8Provider({ children }) {
     }
   }, [state]);
 
-  // Sync user from backend - single source of truth for coins/score/streak
+  /**
+   * Applies any auth response ({ user, stats }) from login, register, /me or
+   * refresh: the backend is the single source of truth for coins, score,
+   * rating and streak.
+   */
+  const applySession = useCallback((res) => {
+    if (!res?.user && !res?.stats) return;
+    setState((s) => ({
+      ...s,
+      ...(res.user
+        ? {
+            user: res.user,
+            name: res.user.name || s.name,
+            started: res.user.onboarded || s.started,
+          }
+        : {}),
+      ...statsPatch(s, res.stats),
+    }));
+  }, []);
+
+  /** Applies header stats returned by rewards, purchases, etc. */
+  const applyStats = useCallback((stats) => {
+    if (!stats) return;
+    setState((s) => ({ ...s, ...statsPatch(s, stats) }));
+  }, []);
+
+  /** Re-reads the signed-in user and header stats. */
+  const refreshUser = useCallback(async () => {
+    const result = await api.auth.getMe();
+    applySession(result);
+    return result;
+  }, [applySession]);
+
+  /** Owned and active themes live on the backend; mirror them locally. */
+  const syncThemes = useCallback(async () => {
+    if (!tokenStorage.get()) return;
+    try {
+      const res = await api.themes.getMe();
+      if (!res?.success) return;
+      setState((s) => {
+        const active = SKINS[res.activeTheme] ? res.activeTheme : s.skin;
+        return {
+          ...s,
+          ownedSkins: [...new Set(["default", ...(res.ownedThemes || [])])],
+          skin: active,
+          theme: active,
+          ...statsPatch(s, { coins: res.coins }),
+        };
+      });
+    } catch {
+      // Keep the locally known themes; the store reloads them on open.
+    }
+  }, []);
+
+  /**
+   * Loads today's daily problem (and, when signed in, completion + streak).
+   * Throws on failure so views can show their own error state.
+   */
+  const loadDaily = useCallback(async ({ signal } = {}) => {
+    const res = await api.dailyProblem.getToday({ signal });
+    const daily = toDailyQuestion(res);
+    const signedIn = Boolean(tokenStorage.get());
+    setState((s) => {
+      const finishedToday = Boolean(res?.completed);
+      const dailyChanged = s.daily?.slug !== daily?.slug;
+      return {
+        ...s,
+        daily,
+        dailyDone: finishedToday,
+        dayStamp: Math.floor(Date.now() / 864e5),
+        // A new day's problem invalidates yesterday's stretch pick.
+        stretch: dailyChanged ? null : s.stretch,
+        ...(signedIn
+          ? statsPatch(s, { streak: res?.streak, longestStreak: res?.longestStreak })
+          : {}),
+      };
+    });
+    return res;
+  }, []);
+
+  // A request made with our token came back 401: the session is over
+  // (expired, revoked, or signed out elsewhere). Sign out gracefully.
+  const loggingOutRef = useRef(false);
+  const userRef = useRef(state.user);
   useEffect(() => {
-    let mounted = true;
+    userRef.current = state.user;
+  }, [state.user]);
+  useEffect(() => {
+    const onSessionExpired = () => {
+      const user = userRef.current;
+      if (loggingOutRef.current || !user || user.guest) return;
+      setState((s) => ({ ...s, ...SIGNED_OUT_STATE, view: "landing" }));
+      setCurrentQ(null);
+      showToast("Your session has ended. Please sign in again.");
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+  }, [showToast]);
+
+  // Keep an open tab signed in: rotate the token before it expires.
+  useEffect(() => {
+    let refreshing = false;
+    const id = setInterval(async () => {
+      if (refreshing || !tokenExpiresWithin(REFRESH_WHILE_OPEN_WITHIN_MS)) return;
+      refreshing = true;
+      try {
+        applySession(await api.auth.refresh());
+      } catch {
+        // A 401 signs out through the session-expired handler.
+      } finally {
+        refreshing = false;
+      }
+    }, REFRESH_CHECK_INTERVAL_MS);
+    return () => clearInterval(id);
+  }, [applySession]);
+
+  // Restore the session from the backend - single source of truth for
+  // coins/score/streak - then finish any OAuth redirect.
+  const initRanRef = useRef(false);
+  useEffect(() => {
+    if (initRanRef.current) return;
+    initRanRef.current = true;
+
+    async function completeOAuthRedirect() {
+      const params = new URLSearchParams(window.location.search);
+      const linkCode = params.get("link_code");
+      const linkError = params.get("link_error");
+      const provider = (params.get("provider") || "github").toLowerCase();
+      if (!linkCode && !linkError) return;
+
+      // One-time values: remove them from the address bar and history.
+      window.history.replaceState({}, "", window.location.pathname);
+      setState((s) => ({ ...s, view: "me" }));
+
+      if (linkError) {
+        showToast(linkErrorMessage(linkError));
+        return;
+      }
+      if (!tokenStorage.get()) {
+        showToast("Sign in, then connect your account again.");
+        return;
+      }
+      try {
+        await api.social.complete(provider, linkCode);
+        await refreshUser();
+        const label = provider === "github" ? "GitHub" : provider;
+        showToast(`${label} connected successfully.`);
+      } catch (err) {
+        showToast(err.message || "Could not finish linking your account.");
+      }
+    }
+
     async function init() {
       try {
         const health = await api.system.health();
-        if (mounted && health.status === "ok") setBackendConnected(true);
+        setBackendConnected(health?.status === "ok");
       } catch {
         setBackendConnected(false);
       }
 
-      const token = tokenStorage.get();
-      if (!token) return;
-      try {
-        const res = await api.auth.getMe();
-        if (mounted && res?.success && res.user) {
-          setState((s) => ({
-            ...s,
-            user: res.user,
-            headerStats: res.stats || null,
-            name: res.user.name || s.name,
-            rating: res.stats?.rating ?? res.user.rating ?? s.rating,
-            score: res.stats?.scoreUnits ?? res.user.score ?? s.score,
-            streak: res.stats?.streak ?? res.user.streak ?? s.streak,
-            coins: res.stats?.coins ?? res.user.coins ?? s.coins,
-            started: res.user.onboarded || s.started,
-          }));
+      if (tokenStorage.get()) {
+        try {
+          let res = await api.auth.getMe();
+          if (tokenExpiresWithin(REFRESH_ON_START_WITHIN_MS)) {
+            try {
+              res = await api.auth.refresh();
+            } catch {
+              // Keep the current token until it actually expires.
+            }
+          }
+          if (res?.success && res.user) {
+            applySession(res);
+            void syncThemes();
+          }
+        } catch (err) {
+          // 401 is handled by the session-expired listener. Anything else
+          // (server down, network) keeps the session and the saved data.
+          if (err?.status !== 401) {
+            setBackendConnected(false);
+            showToast("Can't reach the server right now. Showing your saved data.");
+          }
         }
-      } catch {
-        tokenStorage.remove();
-        if (mounted) setState((s) => ({ ...s, user: null, view: "landing" }));
       }
+
+      await completeOAuthRedirect();
     }
     init();
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  }, [applySession, refreshUser, showToast, syncThemes]);
 
   const setView = (view) => {
     if (state.att?.mode === "strict" && state.att?.active) {
@@ -189,23 +425,32 @@ export function Calibr8Provider({ children }) {
     setState((current) => ({ ...current, att: null, view: "solve" }));
   };
 
+  /** Call after a successful login or register (OnboardingModal, demo login). */
+  const startSession = useCallback(
+    (result) => {
+      applySession(result);
+      void syncThemes();
+    },
+    [applySession, syncThemes],
+  );
+
   const login = async (credentials) => {
     const result = await api.auth.login(credentials);
-    const user = result?.user;
-    if (user) {
-      setState((current) => ({
-        ...current,
-        user,
-        name: user.name || current.name,
-        view: "home",
-      }));
+    if (result?.user) {
+      startSession(result);
+      setState((current) => ({ ...current, view: "home" }));
     }
     return result;
   };
 
   const logout = async () => {
-    await api.auth.logout();
-    setState((current) => ({ ...current, user: null, headerStats: null, view: "landing" }));
+    loggingOutRef.current = true;
+    try {
+      await api.auth.logout();
+    } finally {
+      loggingOutRef.current = false;
+    }
+    setState((current) => ({ ...current, ...SIGNED_OUT_STATE, view: "landing" }));
     setCurrentQ(null);
   };
 
@@ -221,17 +466,26 @@ export function Calibr8Provider({ children }) {
   const buyOrApplySkin = async (skinId) => {
     const skin = SKINS[skinId];
     if (!skin) return false;
+    const markOwned = (current) => [...new Set([...(current.ownedSkins || []), skinId])];
     try {
       if (state.ownedSkins?.includes(skinId)) {
         if (tokenStorage.get()) await api.themes.applyTheme(skinId);
       } else {
         if (tokenStorage.get()) {
-          const result = await api.themes.buyTheme(skinId);
-          setState((current) => ({
-            ...current,
-            coins: result.coins ?? current.coins,
-            ownedSkins: [...new Set([...(current.ownedSkins || []), skinId])],
-          }));
+          try {
+            // Buying also applies the theme on the backend.
+            const result = await api.themes.buyTheme(skinId);
+            setState((current) => ({
+              ...current,
+              ...statsPatch(current, result.stats || { coins: result.coins }),
+              ownedSkins: markOwned(current),
+            }));
+          } catch (error) {
+            // Bought on another device: the local list was stale. Apply it.
+            if (error?.code !== "ALREADY_OWNED") throw error;
+            setState((current) => ({ ...current, ownedSkins: markOwned(current) }));
+            await api.themes.applyTheme(skinId);
+          }
         } else if ((state.coins || 0) < skin.price) {
           showToast("You need more coins to buy this theme.");
           return false;
@@ -287,14 +541,15 @@ export function Calibr8Provider({ children }) {
         openProblemInSolver,
         login,
         logout,
+        startSession,
+        applySession,
+        applyStats,
+        loadDaily,
+        syncThemes,
         exploreDemo,
         buyOrApplySkin,
         user: state.user,
-        refreshUser: async () => {
-          const result = await api.auth.getMe();
-          if (result?.user) setState((current) => ({ ...current, user: result.user }));
-          return result;
-        },
+        refreshUser,
         toggleThemeMode,
         getTopicRating,
         tierInfo: getTierInfo(state.rating),

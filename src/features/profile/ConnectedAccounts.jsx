@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { socialApi } from "./socialApi";
+import { useState } from "react";
+import { socialApi, SUPPORTED_SOCIAL_PROVIDERS } from "./socialApi";
 import { useCalibr8 } from "../../context/Calibr8Context";
 
 const GithubIcon = () => (
@@ -66,49 +66,18 @@ function Stat({ label, value }) {
   );
 }
 
+// The OAuth redirect back to the app (?link_code=... or ?link_error=...) is
+// completed by Calibr8Context on start-up, whichever page it lands on.
 export function ConnectedAccounts({ onRequireAuth }) {
   const { user, refreshUser } = useCalibr8();
   const [busy, setBusy] = useState(null); // provider id currently working
-  const [status, setStatus] = useState(() => {
-    const linkError = new URLSearchParams(window.location.search).get(
-      "link_error",
-    );
-    return linkError
-      ? { type: "error", message: linkError }
-      : { type: "", message: "" };
-  });
+  const [status, setStatus] = useState({ type: "", message: "" });
 
   const accounts = user?.socialAccounts || [];
   const byProvider = Object.fromEntries(accounts.map((a) => [a.provider, a]));
 
-  // Handle redirect back from OAuth: /?linked=github or /?link_error=...
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const linked = params.get("linked");
-    const linkError = params.get("link_error");
-    if (!linked && !linkError) return;
-
-    window.history.replaceState({}, "", window.location.pathname);
-
-    if (linkError) return;
-
-    Promise.resolve(refreshUser?.())
-      .then(() =>
-        setStatus({
-          type: "success",
-          message: `${linked} connected successfully.`,
-        }),
-      )
-      .catch(() =>
-        setStatus({
-          type: "error",
-          message: "Linked, but failed to refresh your profile.",
-        }),
-      );
-  }, [refreshUser]);
-
   const handleConnect = async (provider) => {
-    if (!user) {
+    if (!user || user.guest) {
       onRequireAuth?.();
       return;
     }
@@ -172,6 +141,7 @@ export function ConnectedAccounts({ onRequireAuth }) {
         {PROVIDERS.map(({ id, label, Icon, blurb }) => {
           const account = byProvider[id];
           const isBusy = busy === id;
+          const isSupported = SUPPORTED_SOCIAL_PROVIDERS.includes(id);
 
           return (
             <div
@@ -260,12 +230,16 @@ export function ConnectedAccounts({ onRequireAuth }) {
                   <p className="text-xs text-slate-400">{blurb}</p>
                   <button
                     onClick={() => handleConnect(id)}
-                    disabled={isBusy}
+                    disabled={isBusy || !isSupported}
                     className="w-full rounded-full border border-cyan-400/40 bg-cyan-500/15 py-2 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/25 disabled:opacity-50"
                   >
-                    {isBusy ? "Redirecting..." : `Connect ${label}`}
+                    {!isSupported
+                      ? `${label} linking coming soon`
+                      : isBusy
+                        ? "Redirecting..."
+                        : `Connect ${label}`}
                   </button>
-                  {!user && (
+                  {isSupported && (!user || user.guest) && (
                     <p className="text-[10px] text-slate-500">
                       Sign in first to link accounts.
                     </p>
