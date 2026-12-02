@@ -2657,6 +2657,12 @@ body:has(.land)::before,
   color: #0f172a;
   max-height: 90vh;
   overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.onboard-modal-card::-webkit-scrollbar {
+  display: none;
 }
 
 .modal-close-circle {
@@ -2833,6 +2839,28 @@ body:has(.land)::before,
   padding: 0 10px;
   font-size: 12px;
   color: #94a3b8;
+}
+
+/* Continue with Google / GitHub */
+.onboard-oauth-group {
+  display: grid;
+  gap: 8px;
+}
+
+.onboard-oauth-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.onboard-oauth-btn svg {
+  flex-shrink: 0;
+}
+
+.onboard-oauth-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 /* Step 2 topics */

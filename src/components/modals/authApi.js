@@ -4,7 +4,100 @@
  */
 import { request, tokenStorage } from "../../services/apiClient";
 
+/** Providers offered as "Continue with ..." on the sign-in modal. */
+export const OAUTH_PROVIDERS = [
+  { id: "google", label: "Google" },
+  { id: "github", label: "GitHub" },
+];
+
+// The verifier proves that the tab finishing a "Continue with ..." sign-in is
+// the tab that started it. sessionStorage is per tab and survives the round
+// trip through the provider's page.
+const OAUTH_VERIFIER_KEY = "calibr8:oauth-verifier";
+
+const OAUTH_ERROR_MESSAGES = {
+  CANCELLED: "Sign-in was cancelled.",
+  EXPIRED: "The sign-in request expired. Please try again.",
+  UNKNOWN_PROVIDER: "That sign-in option isn't supported.",
+  CONFIGURATION: "This sign-in option isn't set up on the server yet.",
+  AUTH_FAILED: "The provider didn't confirm your account. Please try again.",
+  SERVER_ERROR: "Something went wrong while signing in. Please try again.",
+};
+
+/** Readable message for a ?auth_error=<CODE> redirect. */
+export function oauthErrorMessage(code) {
+  return OAUTH_ERROR_MESSAGES[code] || "Sign-in failed. Please try again.";
+}
+
+function base64url(bytes) {
+  let binary = "";
+  bytes.forEach((b) => {
+    binary += String.fromCharCode(b);
+  });
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
 export const authApi = {
+  /**
+   * Start "Continue with Google / GitHub". Returns the provider URL to
+   * navigate to; the provider sends the browser back with ?auth_code.
+   * POST /api/auth/oauth/:provider/start  Body: { challenge }
+   */
+  startOAuth: async (provider) => {
+    if (!window.crypto?.subtle) {
+      throw new Error("This sign-in option needs a secure (https) connection.");
+    }
+    const verifier = base64url(window.crypto.getRandomValues(new Uint8Array(32)));
+    const digest = await window.crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(verifier),
+    );
+
+    const res = await request(`/auth/oauth/${encodeURIComponent(provider)}/start`, {
+      method: "POST",
+      skipAuth: true,
+      body: JSON.stringify({ challenge: base64url(new Uint8Array(digest)) }),
+    });
+    if (!res?.url) {
+      throw new Error("Could not start sign-in. Please try again.");
+    }
+
+    try {
+      sessionStorage.setItem(OAUTH_VERIFIER_KEY, verifier);
+    } catch {
+      throw new Error("Your browser blocked session storage, which this sign-in option needs.");
+    }
+    return res.url;
+  },
+
+  /**
+   * Finish "Continue with Google / GitHub" with the ?auth_code from the
+   * redirect. Responds like login (isNewUser is true for a new account).
+   * POST /api/auth/oauth/complete  Body: { code, verifier }
+   */
+  completeOAuth: async (code) => {
+    let verifier = null;
+    try {
+      verifier = sessionStorage.getItem(OAUTH_VERIFIER_KEY);
+      sessionStorage.removeItem(OAUTH_VERIFIER_KEY);
+    } catch {
+      // Treated as a missing verifier below.
+    }
+    if (!verifier) {
+      throw new Error("This sign-in was started in another tab or has expired. Please try again.");
+    }
+
+    const res = await request("/auth/oauth/complete", {
+      method: "POST",
+      skipAuth: true,
+      body: JSON.stringify({ code, verifier }),
+    });
+    if (res?.token) {
+      tokenStorage.set(res.token);
+    }
+    return res;
+  },
+
   /**
    * Register a new user account.
    * POST /api/auth/register

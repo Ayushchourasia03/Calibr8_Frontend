@@ -4,6 +4,7 @@ import { getTierInfo } from "../utils/tierUtils";
 import { api, tokenStorage } from "../services/api";
 import { SESSION_EXPIRED_EVENT } from "../services/apiClient";
 import { linkErrorMessage } from "../features/profile/socialApi";
+import { oauthErrorMessage } from "../components/modals/authApi";
 import { SKINS } from "../data/themesData";
 import { pointsForDifficulty } from "../utils/difficulty";
 
@@ -332,8 +333,51 @@ export function Calibr8Provider({ children }) {
     if (initRanRef.current) return;
     initRanRef.current = true;
 
+    // "Continue with Google / GitHub" lands here with ?auth_code or ?auth_error.
+    async function completeOAuthSignIn(params) {
+      const authCode = params.get("auth_code");
+      const authError = params.get("auth_error");
+      if (!authCode && !authError) return false;
+
+      // One-time values: remove them from the address bar and history.
+      window.history.replaceState({}, "", window.location.pathname);
+
+      const reopenSignIn = (message) => {
+        setModalData({ step: 0, authMode: "login", authError: message });
+        setActiveModal("onboarding");
+      };
+      if (authError) {
+        reopenSignIn(oauthErrorMessage(authError));
+        return true;
+      }
+
+      try {
+        const res = await api.auth.completeOAuth(authCode);
+        applySession(res);
+        void syncThemes();
+        const coins = Number(res?.rewards?.coinsEarnedToday) || 0;
+        const coinNote =
+          coins > 0 ? ` +${coins} coin${coins === 1 ? "" : "s"} for today's login.` : "";
+        showToast(
+          `${res?.isNewUser ? "Account created successfully." : "Signed in successfully."}${coinNote}`,
+        );
+        // New accounts (and ones that never finished calibration) pick their levels next.
+        if (res?.isNewUser || res?.user?.onboarded === false) {
+          setState((s) => ({ ...s, started: false }));
+          setModalData({ step: 1, authMode: "login" });
+          setActiveModal("onboarding");
+        } else {
+          setState((s) => ({ ...s, view: "home" }));
+        }
+      } catch (err) {
+        reopenSignIn(err.message || "Sign-in failed. Please try again.");
+      }
+      return true;
+    }
+
     async function completeOAuthRedirect() {
       const params = new URLSearchParams(window.location.search);
+      if (await completeOAuthSignIn(params)) return;
       const linkCode = params.get("link_code");
       const linkError = params.get("link_error");
       const provider = (params.get("provider") || "github").toLowerCase();
