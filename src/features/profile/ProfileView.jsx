@@ -5,6 +5,7 @@ import { DIFFICULTY_LABELS } from "../../data/constants";
 import { usersApi } from "./usersApi";
 import { tokenStorage } from "../../services/apiClient";
 import { ConnectedAccounts } from "./ConnectedAccounts";
+import { SessionsCard } from "./SessionsCard";
 import { Skeleton } from "../../components/common/Skeleton";
 
 const AVATARS = [
@@ -487,6 +488,8 @@ export function ProfileView() {
         </div>
 
         <ConnectedAccounts onRequireAuth={() => setAuthModalOpen(true)} />
+
+        {state.user && !state.user.guest && <SessionsCard />}
 
         {/* Tier Graph Card */}
         <div className="card">

@@ -10,12 +10,42 @@
  * - No mock files or fallback intercepts; sends real HTTP requests
  */
 
-import { apiConfig, tokenStorage, resolveUrl } from "./apiConfig.js";
+import { apiConfig, tokenStorage, resolveUrl, readTokenClaims } from "./apiConfig.js";
 
 export { apiConfig, tokenStorage, resolveUrl };
 
 /** Fired on `window` when a request made with a token is rejected with 401. */
 export const SESSION_EXPIRED_EVENT = "calibr8:session-expired";
+
+// Internal option: this request is already a retry after a token rotation.
+const RETRIED_AFTER_ROTATION = Symbol("retriedAfterRotation");
+
+const SESSION_LOCK_NAME = "calibr8-session-refresh";
+let localSessionLock = Promise.resolve();
+
+/**
+ * Runs `fn` while holding the session lock, shared by every tab of the app
+ * (Web Locks; one tab only where those are unavailable). Renewing the token
+ * holds it, and /auth/refresh revokes the old token, so a request rejected
+ * with 401 waits for it before deciding the session has ended.
+ * @template T
+ * @param {() => Promise<T>} fn
+ * @returns {Promise<T>}
+ */
+export function withSessionLock(fn) {
+  if (typeof navigator !== "undefined" && navigator.locks?.request) {
+    return navigator.locks.request(SESSION_LOCK_NAME, fn);
+  }
+  const run = localSessionLock.then(fn, fn);
+  localSessionLock = run.catch(() => {});
+  return run;
+}
+
+/** True when both tokens belong to the same account. */
+function sameAccount(tokenA, tokenB) {
+  const a = readTokenClaims(tokenA)?.id;
+  return a != null && a === readTokenClaims(tokenB)?.id;
+}
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
@@ -62,13 +92,17 @@ export function isAbortError(error) {
  *   Standard Fetch options, plus:
  *   - timeoutMs: abort after this many ms (default 30 s, 0 disables)
  *   - skipAuth: never attach the stored token (login / register)
+ *   - renewsSession: this request renews the token, under the session lock
+ *     (/auth/refresh); on 401 it must not wait for that lock
  * @returns {Promise<T>} Parsed response data
  */
 export async function request(endpoint, options = {}) {
   const {
     timeoutMs = DEFAULT_TIMEOUT_MS,
     skipAuth = false,
+    renewsSession = false,
     signal: callerSignal,
+    [RETRIED_AFTER_ROTATION]: retriedAfterRotation = false,
     ...fetchOptions
   } = options;
 
@@ -167,15 +201,30 @@ export async function request(endpoint, options = {}) {
     const isJsonBody = data && typeof data === "object";
 
     if (response.status === 401 && sentToken) {
-      tokenStorage.remove();
-      try {
-        window.dispatchEvent(
-          new CustomEvent(SESSION_EXPIRED_EVENT, {
-            detail: { code: isJsonBody ? data.code : undefined },
-          }),
-        );
-      } catch {
-        // CustomEvent unavailable: the next getMe() call still signs out.
+      const sentValue = (headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      // A renewal under way in this or another tab has revoked the token this
+      // request carried: let it finish and store the new token first.
+      const currentToken = renewsSession
+        ? tokenStorage.get()
+        : await withSessionLock(async () => tokenStorage.get());
+      if (currentToken && currentToken !== sentValue) {
+        // The token was replaced while this request was in flight. The newer
+        // token is not the one that was rejected, so keep the session: retry
+        // once with it when it is the same account's.
+        if (!retriedAfterRotation && sameAccount(sentValue, currentToken)) {
+          return request(endpoint, { ...options, [RETRIED_AFTER_ROTATION]: true });
+        }
+      } else {
+        tokenStorage.remove();
+        try {
+          window.dispatchEvent(
+            new CustomEvent(SESSION_EXPIRED_EVENT, {
+              detail: { code: isJsonBody ? data.code : undefined },
+            }),
+          );
+        } catch {
+          // CustomEvent unavailable: the next getMe() call still signs out.
+        }
       }
     }
 

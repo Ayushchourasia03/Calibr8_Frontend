@@ -10,8 +10,27 @@
 export const STORAGE_KEYS = {
   TOKEN: "calibr8_token",
   LEGACY_TOKEN: "token",
+  // When this browser received the stored token (its own clock), so token age
+  // doesn't depend on the device clock agreeing with the server's.
+  TOKEN_RECEIVED_AT: "calibr8_token_received_at",
   BACKEND_URL: "calibr8_backend_url",
 };
+
+/**
+ * Decoded payload of a JWT, without verifying it (the backend does that).
+ * @param {string|null|undefined} token
+ * @returns {object|null}
+ */
+export function readTokenClaims(token) {
+  if (typeof token !== "string") return null;
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(atob(payload));
+    return claims && typeof claims === "object" ? claims : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Token management helper for JWT authentication.
@@ -42,6 +61,7 @@ export const tokenStorage = {
       if (token) {
         localStorage.setItem(STORAGE_KEYS.TOKEN, token);
         localStorage.setItem(STORAGE_KEYS.LEGACY_TOKEN, token);
+        localStorage.setItem(STORAGE_KEYS.TOKEN_RECEIVED_AT, String(Date.now()));
       } else {
         tokenStorage.remove();
       }
@@ -57,8 +77,23 @@ export const tokenStorage = {
     try {
       localStorage.removeItem(STORAGE_KEYS.TOKEN);
       localStorage.removeItem(STORAGE_KEYS.LEGACY_TOKEN);
+      localStorage.removeItem(STORAGE_KEYS.TOKEN_RECEIVED_AT);
     } catch (e) {
       console.error("[Calibr8] Failed to remove auth token:", e);
+    }
+  },
+
+  /**
+   * When this browser received the stored token (ms since epoch), or null for
+   * a token saved before this was recorded.
+   * @returns {number|null}
+   */
+  receivedAt: () => {
+    try {
+      const value = Number(localStorage.getItem(STORAGE_KEYS.TOKEN_RECEIVED_AT));
+      return Number.isFinite(value) && value > 0 ? value : null;
+    } catch {
+      return null;
     }
   },
 };

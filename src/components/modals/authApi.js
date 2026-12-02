@@ -169,7 +169,7 @@ export const authApi = {
    * POST /api/auth/refresh (Protected: Bearer <token>)
    */
   refresh: async () => {
-    const res = await request("/auth/refresh", { method: "POST" });
+    const res = await request("/auth/refresh", { method: "POST", renewsSession: true });
     if (res?.token) {
       tokenStorage.set(res.token);
     }
@@ -219,15 +219,15 @@ export const authApi = {
   },
 
   /**
-   * End every session of the account, including this one.
+   * End every session of the account, including this one. On failure the
+   * token is kept (a 401 already clears it), so the user can try again rather
+   * than being signed out here while other devices stay signed in.
    * POST /api/auth/logout-all (Protected: Bearer <token>)
    */
   logoutAll: async () => {
-    try {
-      return await request("/auth/logout-all", { method: "POST" });
-    } finally {
-      tokenStorage.remove();
-    }
+    const res = await request("/auth/logout-all", { method: "POST" });
+    tokenStorage.remove();
+    return res;
   },
 
   /**

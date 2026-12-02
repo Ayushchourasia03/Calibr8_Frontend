@@ -2,7 +2,8 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { getTierInfo } from "../utils/tierUtils";
 import { api, tokenStorage } from "../services/api";
-import { SESSION_EXPIRED_EVENT } from "../services/apiClient";
+import { SESSION_EXPIRED_EVENT, withSessionLock } from "../services/apiClient";
+import { readTokenClaims } from "../services/apiConfig";
 import { linkErrorMessage } from "../features/profile/socialApi";
 import { oauthErrorMessage } from "../components/modals/authApi";
 import { SKINS } from "../data/themesData";
@@ -10,10 +11,12 @@ import { pointsForDifficulty } from "../utils/difficulty";
 
 const STORAGE_KEY = "calibr8-v1";
 
-// Sessions last JWT_EXPIRES_IN (1 day by default). Refresh when less than
-// this much is left: on start-up with a wider window, while open with a
-// narrower one checked periodically.
-const REFRESH_ON_START_WITHIN_MS = 12 * 60 * 60 * 1000;
+// Tokens last JWT_EXPIRES_IN (1 day by default) and /auth/refresh issues a new
+// one, up to SESSION_MAX_AGE_DAYS after sign-in. Opening the app, or coming
+// back to its tab, renews a token older than REFRESH_AFTER_MS, so a user is
+// signed out only after a full token lifetime away. A tab left open renews
+// when less than REFRESH_WHILE_OPEN_WITHIN_MS is left, checked periodically.
+const REFRESH_AFTER_MS = 60 * 60 * 1000;
 const REFRESH_WHILE_OPEN_WITHIN_MS = 2 * 60 * 60 * 1000;
 const REFRESH_CHECK_INTERVAL_MS = 10 * 60 * 1000;
 
@@ -41,22 +44,49 @@ const SIGNED_OUT_STATE = {
   college: "",
 };
 
-/** Expiry (ms since epoch) of the stored token, or null when unknown. */
-function storedTokenExpiry() {
-  const token = tokenStorage.get();
-  if (!token) return null;
-  try {
-    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const { exp } = JSON.parse(atob(payload));
-    return typeof exp === "number" ? exp * 1000 : null;
-  } catch {
-    return null;
-  }
+/**
+ * Age and time left (ms) of the stored token, or null when there is none or it
+ * can't be read. Age counts from when this browser received the token, so a
+ * device clock that disagrees with the server's doesn't matter; a token saved
+ * before that was recorded falls back to its issue time.
+ */
+function storedTokenTimes() {
+  const claims = readTokenClaims(tokenStorage.get());
+  if (typeof claims?.iat !== "number" || typeof claims?.exp !== "number") return null;
+  const lifetimeMs = (claims.exp - claims.iat) * 1000;
+  const receivedAt = tokenStorage.receivedAt() ?? claims.iat * 1000;
+  const ageMs = Math.max(0, Date.now() - receivedAt);
+  return { ageMs, remainingMs: lifetimeMs - ageMs };
 }
 
 function tokenExpiresWithin(ms) {
-  const expiry = storedTokenExpiry();
-  return expiry !== null && expiry > Date.now() && expiry - Date.now() < ms;
+  const times = storedTokenTimes();
+  return times !== null && times.remainingMs > 0 && times.remainingMs < ms;
+}
+
+function tokenOlderThan(ms) {
+  const times = storedTokenTimes();
+  return times !== null && times.remainingMs > 0 && times.ageMs > ms;
+}
+
+let refreshInFlight = false;
+
+/**
+ * Renews the session token when `shouldRefresh()` holds, and returns the
+ * /auth/refresh response (null when nothing was renewed).
+ *
+ * Tabs share one stored token and /auth/refresh revokes the old one, so tabs
+ * take turns through the session lock and re-check once they hold it: a tab
+ * that waited finds the token another tab just renewed and leaves it alone.
+ */
+async function refreshSessionIf(shouldRefresh) {
+  if (refreshInFlight || !shouldRefresh()) return null;
+  refreshInFlight = true;
+  try {
+    return await withSessionLock(async () => (shouldRefresh() ? api.auth.refresh() : null));
+  } finally {
+    refreshInFlight = false;
+  }
 }
 
 /** State fields derived from the backend's header stats. */
@@ -309,21 +339,32 @@ export function Calibr8Provider({ children }) {
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
   }, [showToast]);
 
-  // Keep an open tab signed in: rotate the token before it expires.
+  // Keep an open tab signed in: rotate the token before it expires, and renew
+  // it when the user comes back to the tab, as opening the app does.
   useEffect(() => {
-    let refreshing = false;
-    const id = setInterval(async () => {
-      if (refreshing || !tokenExpiresWithin(REFRESH_WHILE_OPEN_WITHIN_MS)) return;
-      refreshing = true;
+    const renew = async (shouldRefresh) => {
       try {
-        applySession(await api.auth.refresh());
+        const res = await refreshSessionIf(shouldRefresh);
+        if (res) applySession(res);
       } catch {
-        // A 401 signs out through the session-expired handler.
-      } finally {
-        refreshing = false;
+        // A 401 signs out through the session-expired handler; otherwise keep
+        // the current token and try again later.
       }
-    }, REFRESH_CHECK_INTERVAL_MS);
-    return () => clearInterval(id);
+    };
+    const id = setInterval(
+      () => renew(() => tokenExpiresWithin(REFRESH_WHILE_OPEN_WITHIN_MS)),
+      REFRESH_CHECK_INTERVAL_MS,
+    );
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        void renew(() => tokenOlderThan(REFRESH_AFTER_MS));
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [applySession]);
 
   // Restore the session from the backend - single source of truth for
@@ -416,12 +457,11 @@ export function Calibr8Provider({ children }) {
       if (tokenStorage.get()) {
         try {
           let res = await api.auth.getMe();
-          if (tokenExpiresWithin(REFRESH_ON_START_WITHIN_MS)) {
-            try {
-              res = await api.auth.refresh();
-            } catch {
-              // Keep the current token until it actually expires.
-            }
+          try {
+            res = (await refreshSessionIf(() => tokenOlderThan(REFRESH_AFTER_MS))) ?? res;
+          } catch {
+            // A 401 signs out through the session-expired handler; otherwise
+            // keep the current token until it actually expires.
           }
           if (res?.success && res.user) {
             applySession(res);
@@ -496,6 +536,32 @@ export function Calibr8Provider({ children }) {
     }
     setState((current) => ({ ...current, ...SIGNED_OUT_STATE, view: "landing" }));
     setCurrentQ(null);
+  };
+
+  /**
+   * Ends every session of the account, on all devices including this one.
+   * Throws when the backend could not do it; the user stays signed in here so
+   * they can try again.
+   */
+  const logoutEverywhere = async () => {
+    loggingOutRef.current = true;
+    let alreadyEnded = false;
+    try {
+      await api.auth.logoutAll();
+    } catch (err) {
+      // 401: this session had already ended, so it could not end the others.
+      if (err?.status !== 401) throw err;
+      alreadyEnded = true;
+    } finally {
+      loggingOutRef.current = false;
+    }
+    setState((current) => ({ ...current, ...SIGNED_OUT_STATE, view: "landing" }));
+    setCurrentQ(null);
+    showToast(
+      alreadyEnded
+        ? "Your session had already ended. Sign in again to log out your other devices."
+        : "You've been logged out on all devices.",
+    );
   };
 
   const exploreDemo = () => {
@@ -585,6 +651,7 @@ export function Calibr8Provider({ children }) {
         openProblemInSolver,
         login,
         logout,
+        logoutEverywhere,
         startSession,
         applySession,
         applyStats,
