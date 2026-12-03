@@ -1,0 +1,90 @@
+import { Fragment } from 'react';
+import { Flame, Gift, Shield, Snowflake } from 'lucide-react';
+import { TIERS } from '@/config';
+import { tierProgress } from '@/lib/scoring';
+import { fmt } from '@/lib/utils';
+import { Banner, Button, Card, Coin, List, Modal, Stat, Table, Tag, TierBadge, TierTrack } from '@/components/ui';
+import { WeekStrip } from '@/components/layout/WeekStrip';
+
+/** Details for the four top-bar stat chips. kind: score | tier | coins | streak */
+export function StatDetailsModal({ kind, me, onClose }) {
+  if (!kind || !me) return null;
+  const tp = tierProgress(me.rating);
+  const content = {
+    score: {
+      title: 'Score',
+      body: (
+        <>
+          <p className="text-muted">Lifetime points from solved questions. Score decides your rank and is <strong className="text-fg">never spent</strong>.</p>
+          <div className="mt-4 grid grid-cols-3 gap-4">
+            <Stat label="Lifetime" value={fmt(me.score)} />
+            <Stat label="This week" value={`+${me.scoreWeek}`} />
+            <Stat label="Strict share" value={`${Math.round(me.strictShare * 100)}%`} />
+          </div>
+          <h3 className="mt-6 text-[17px]">How a solve is scored</h3>
+          <div className="rounded-md border border-line bg-code px-4 py-3 font-mono text-[13px] leading-loose text-code-fg">
+            score = problem_score × tier_share × mode − hints
+            <br />
+            <span className="text-muted">tier_share 0.30 · 0.65 · 1.00 &nbsp; mode 1.0× relaxed · 1.5× strict</span>
+          </div>
+          <p className="mt-3 text-[13px] text-muted">Improving an old result credits only the difference.</p>
+        </>
+      ),
+      footer: <><Button variant="ghost" to="/rankings" onClick={onClose}>See rankings</Button><Button to="/profile" onClick={onClose}>Score history</Button></>,
+    },
+    tier: {
+      title: 'Tier',
+      body: (
+        <>
+          <div className="flex flex-wrap items-center gap-3"><TierBadge tier={tp.tier.name} /><span className="text-muted">Overall rating <b className="text-fg tabular-nums">{fmt(me.rating)}</b></span></div>
+          <div className="mt-4"><TierTrack current={tp.tier.name} progress={tp.progress} /></div>
+          {tp.next && <p className="mt-3 text-[13px] text-muted">{tp.toNext} rating to {tp.next.name}. Your tier comes from your overall rating, which grows when you solve questions at the right level.</p>}
+          <List className="mt-3">
+            {TIERS.map((t) => (
+              <Fragment key={t.name}>
+                <TierBadge tier={t.name} />
+                <span className="grow text-right text-[13px] text-muted">{t.label}</span>
+                {t.name === tp.tier.name && <Tag tone="accent">You</Tag>}
+              </Fragment>
+            ))}
+          </List>
+          {me.demotionShieldDays > 0 && (
+            <Banner icon={Shield} className="mt-4"><strong>Demotion shield active for {me.demotionShieldDays} more days.</strong> One bad week will not drop you back. Every rank-up also gives <b>3 free dry runs</b>.</Banner>
+          )}
+        </>
+      ),
+      footer: <Button to="/today" onClick={onClose}>Practise today</Button>,
+    },
+    coins: {
+      title: 'Coins',
+      body: (
+        <>
+          <p className="text-muted">Coins are earned with every solve and spent in the Store. They can never buy score or rating.</p>
+          <div className="my-4 flex items-center gap-3"><Coin size={34} /><span className="font-display text-[34px] font-bold tabular-nums">{fmt(me.coins)}</span></div>
+          <Table compact head={['Recent', ['Coins', 'right']]}>
+            {[['Daily question, strict', 15], ['Streak milestone: 10 days', 50], ['Dry run, sample input', -20], ['Stretch question', 8]].map(([w, c]) => (
+              <tr key={w}><td>{w}</td><td className={c > 0 ? 'text-right text-success' : 'text-right text-danger'}>{c > 0 ? `+${c}` : `−${-c}`}</td></tr>
+            ))}
+          </Table>
+        </>
+      ),
+      footer: <><Button variant="ghost" to="/store?tab=history" onClick={onClose}>Full history</Button><Button to="/store" onClick={onClose}>Open Store</Button></>,
+    },
+    streak: {
+      title: 'Streak',
+      body: (
+        <>
+          <div className="flex flex-wrap items-center gap-3"><Flame size={28} className="text-[#ff8a3d]" aria-hidden="true" /><span className="font-display text-[34px] font-bold">{me.streak} days</span><Tag>Longest: {me.longestStreak}</Tag></div>
+          <p className="mt-1 text-muted">A streak counts consecutive days with the daily question completed.</p>
+          <div className="mt-4"><WeekStrip /></div>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            <Card pad="sm"><div className="flex items-center gap-2 font-semibold"><Snowflake size={16} aria-hidden="true" />{me.freezes} freezes left</div><p className="mt-1 text-[13px] text-muted">A freeze protects one missed day automatically.</p></Card>
+            <Card pad="sm"><div className="flex items-center gap-2 font-semibold"><Gift size={16} aria-hidden="true" />Next milestone: 15 days</div><p className="mt-1 text-[13px] text-muted">3 days to go. Reward: 75 coins.</p></Card>
+          </div>
+        </>
+      ),
+      footer: <Button to="/today" onClick={onClose}>Do today's question</Button>,
+    },
+  }[kind];
+  return <Modal open title={content.title} onClose={onClose} footer={content.footer}>{content.body}</Modal>;
+}

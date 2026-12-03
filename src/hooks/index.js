@@ -1,0 +1,91 @@
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+
+export function useMediaQuery(query) {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = matchMedia(query);
+      m.addEventListener('change', cb);
+      return () => m.removeEventListener('change', cb);
+    },
+    () => matchMedia(query).matches,
+    () => false,
+  );
+}
+
+export function usePageVisibility() {
+  return useSyncExternalStore(
+    (cb) => {
+      document.addEventListener('visibilitychange', cb);
+      return () => document.removeEventListener('visibilitychange', cb);
+    },
+    () => document.visibilityState === 'visible',
+    () => true,
+  );
+}
+
+/** Fullscreen state plus enter/exit. enter() must be called from a user gesture. */
+export function useFullscreen() {
+  const [active, setActive] = useState(() => !!document.fullscreenElement);
+  useEffect(() => {
+    const on = () => setActive(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', on);
+    return () => document.removeEventListener('fullscreenchange', on);
+  }, []);
+  const enter = useCallback(async (el = document.documentElement) => {
+    try {
+      await el.requestFullscreen?.({ navigationUI: 'hide' });
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+  const exit = useCallback(() => document.fullscreenElement && document.exitFullscreen?.(), []);
+  return { active, enter, exit, supported: !!document.documentElement.requestFullscreen };
+}
+
+/** useHotkey('mod+enter', handler). mod = Ctrl on Windows/Linux, Cmd on macOS. */
+export function useHotkey(combo, handler, { enabled = true, allowInInputs = false } = {}) {
+  const ref = useRef(handler);
+  ref.current = handler;
+  useEffect(() => {
+    if (!enabled) return;
+    const parts = combo.toLowerCase().split('+');
+    const key = parts.pop();
+    const onKey = (e) => {
+      const t = e.target;
+      if (!allowInInputs && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
+      const mod = e.ctrlKey || e.metaKey;
+      if (parts.includes('mod') !== mod) return;
+      if (parts.includes('alt') !== e.altKey) return;
+      if (parts.includes('shift') !== e.shiftKey) return;
+      if (e.key.toLowerCase() !== key) return;
+      e.preventDefault();
+      ref.current(e);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [combo, enabled, allowInInputs]);
+}
+
+export function useInterval(fn, ms) {
+  const ref = useRef(fn);
+  ref.current = fn;
+  useEffect(() => {
+    if (ms == null) return;
+    const id = setInterval(() => ref.current(), ms);
+    return () => clearInterval(id);
+  }, [ms]);
+}
+
+/** Seconds elapsed since mount (or since `start`). */
+export function useElapsed(start) {
+  const [now, setNow] = useState(() => Date.now());
+  const t0 = useRef(start ?? Date.now());
+  useInterval(() => setNow(Date.now()), 1000);
+  return Math.floor((now - t0.current) / 1000);
+}
+
+export function useCountdown(seconds) {
+  const elapsed = useElapsed();
+  return Math.max(0, seconds - elapsed);
+}

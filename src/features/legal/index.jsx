@@ -1,0 +1,52 @@
+import { Check, Search, X } from 'lucide-react';
+import { Banner, Button, Card, PageHeader } from '@/components/ui';
+
+const Wrap = ({ children }) => <div className="mx-auto max-w-[860px] px-6 pt-10 pb-6">{children}</div>;
+
+export function PrivacyPage() {
+  return (
+    <Wrap>
+      <PageHeader title="Privacy" lead="Plain language first. Draft, pending legal review." />
+      <Banner tone="warn" className="mb-6">Calibr8 will obtain qualified legal advice on India's data protection law and on users who are minors before launch.</Banner>
+      <div className="flex flex-col gap-4">
+        <Card><h2 className="text-xl">What we collect</h2><ul className="m-0 space-y-1 pl-5"><li>Account: name, email, optional college email for verification.</li><li>Practice: submissions, results, ratings, notes and reflections.</li><li>Payments are handled by the payment gateway. We never store card numbers.</li></ul></Card>
+        <Card id="strict">
+          <h2 className="text-xl">Strict-mode data</h2>
+          <p>Strict mode and the integrity system collect behavioural signals, only for fairness checks and rating:</p>
+          <div className="grid gap-4 md:grid-cols-2">
+            <ul className="m-0 space-y-2 p-0">{['Paste attempts and large insertions (counts and sizes)', 'Tab leaves and fullscreen exits (with durations)', 'Typing timing summaries per 5 seconds'].map((t) => <li key={t} className="flex gap-2.5"><Check size={16} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />{t}</li>)}</ul>
+            <ul className="m-0 space-y-2 p-0">{['Never your code as telemetry', 'Never which keys you pressed', 'Never sold to anyone'].map((t) => <li key={t} className="flex gap-2.5"><X size={16} className="mt-0.5 shrink-0 text-danger" aria-hidden="true" />{t}</li>)}</ul>
+          </div>
+          <p className="mt-3 mb-0 text-[13px] text-muted">Signals are kept for a limited time, and you are asked for consent before your first strict attempt. No single signal decides an outcome, and every outcome is reversible.</p>
+        </Card>
+        <Card><h2 className="text-xl">Your choices</h2><p className="m-0">Make your profile public or private, export your data, or delete your account from Settings.</p></Card>
+      </div>
+    </Wrap>
+  );
+}
+
+export function TermsPage() {
+  return (
+    <Wrap>
+      <PageHeader title="Terms" lead="The short version of how Calibr8 works. Draft, pending legal review." />
+      <div className="flex flex-col gap-4">
+        <Card><h2 className="text-xl">Fair play</h2><p className="m-0">Solve questions yourself. Strict-mode results are checked automatically; a held bonus can be released by passing a quick check.</p></Card>
+        <Card><h2 className="text-xl">Money and coins</h2><p className="m-0">Money can buy coins and cosmetics only. It never buys score or rating. Coins have no cash value.</p></Card>
+        <Card><h2 className="text-xl">Content</h2><p className="m-0">All problems, videos and themes are original. Company tracks are labelled “style of” and imply no affiliation.</p></Card>
+      </div>
+    </Wrap>
+  );
+}
+
+export function NotFoundPage() {
+  return (
+    <div className="grid min-h-[calc(100vh-90px)] place-items-center px-4 text-center">
+      <div className="max-w-[520px]">
+        <div className="mx-auto mb-4 grid size-[76px] place-items-center rounded-[24px] bg-grad text-white shadow-btn"><Search size={34} aria-hidden="true" /></div>
+        <h1 className="text-7xl font-light text-grad">404</h1>
+        <p className="text-[17px] text-muted">This page wandered off. Your streak is safe.</p>
+        <div className="mt-6 flex justify-center gap-2"><Button to="/today">Go to Today</Button><Button variant="ghost" to="/problems">Browse problems</Button></div>
+      </div>
+    </div>
+  );
+}

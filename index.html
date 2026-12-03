@@ -1,25 +1,25 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
   <head>
-    <meta charset="utf-8" />
+    <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Calibr8 — Calibrate Your Growth</title>
-    <meta
-      name="description"
-      content="Deliberate daily coding practice, skill rank calibration, and interview prep with adaptive topics and verified ranks."
-    />
-    <meta property="og:title" content="Calibr8 — Calibrate Your Growth" />
-    <meta
-      property="og:description"
-      content="Deliberate daily coding practice, skill rank calibration, and interview prep with adaptive topics and verified ranks."
-    />
+    <meta name="description" content="Calibr8: the right question, in the right amount, every day." />
+    <meta name="color-scheme" content="dark light" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=Orbitron:wght@500;700&family=Barlow+Condensed:wght@600;700;800&family=Newsreader:wght@400;500;600&family=Archivo+Black&family=Bangers&family=Fredoka:wght@400;600;700&family=Cinzel:wght@600;700&display=swap"
-      rel="stylesheet"
-    />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..800&family=JetBrains+Mono:wght@400..600&display=swap" rel="stylesheet" />
+    <title>Calibr8</title>
+    <script>
+      // Apply the saved theme before first paint (no flash). Falls back to the system setting.
+      try {
+        var t = localStorage.getItem('calibr8.theme');
+        var s = localStorage.getItem('calibr8.skin');
+        var d = document.documentElement;
+        d.dataset.theme = t || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        if (s && s !== 'default') d.dataset.skin = s;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

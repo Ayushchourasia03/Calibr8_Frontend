@@ -1,0 +1,73 @@
+import { useId, useRef } from 'react';
+import { cn } from '@/lib/utils';
+
+/**
+ * Accessible tabs (WAI-ARIA tabs pattern, arrow keys move focus and selection).
+ * tabs: [{ id, label, icon?, content }] — controlled via value/onChange, or uncontrolled with defaultValue.
+ */
+export function Tabs({ tabs, value, onChange, variant = 'pill', className, panelClassName, label }) {
+  const base = useId();
+  const refs = useRef([]);
+  const current = value ?? tabs[0]?.id;
+  const idx = Math.max(0, tabs.findIndex((t) => t.id === current));
+
+  const onKey = (e) => {
+    const n = tabs.length;
+    const move = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    let next = null;
+    if (move) next = (idx + move + n) % n;
+    if (e.key === 'Home') next = 0;
+    if (e.key === 'End') next = n - 1;
+    if (next == null) return;
+    e.preventDefault();
+    onChange(tabs[next].id);
+    refs.current[next]?.focus();
+  };
+
+  return (
+    <div className={className}>
+      <div
+        role="tablist"
+        aria-label={label}
+        onKeyDown={onKey}
+        className={cn(
+          'flex max-w-full flex-wrap gap-1',
+          variant === 'pill' ? 'w-fit rounded-pill border border-line bg-fill p-1' : 'w-full border-b border-line',
+        )}
+      >
+        {tabs.map((t, i) => {
+          const on = i === idx;
+          const I = t.icon;
+          return (
+            <button
+              key={t.id}
+              ref={(el) => (refs.current[i] = el)}
+              role="tab"
+              id={`${base}-t-${t.id}`}
+              aria-selected={on}
+              aria-controls={`${base}-p-${t.id}`}
+              tabIndex={on ? 0 : -1}
+              onClick={() => onChange(t.id)}
+              className={cn(
+                'inline-flex cursor-pointer items-center gap-1.5 text-[13.5px] font-semibold whitespace-nowrap transition',
+                variant === 'pill'
+                  ? cn('h-[34px] rounded-pill px-3.5', on ? 'bg-card-solid text-fg shadow-[0_2px_10px_-4px_rgba(0,0,0,.5)] ring-1 ring-line-strong' : 'text-muted hover:text-fg')
+                  : cn('-mb-px h-11 border-b-2 px-3.5', on ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'),
+              )}
+            >
+              {I && <I size={15} aria-hidden="true" />}
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+      {tabs.map((t, i) =>
+        i === idx ? (
+          <div key={t.id} role="tabpanel" id={`${base}-p-${t.id}`} aria-labelledby={`${base}-t-${t.id}`} tabIndex={0} className={cn('mt-4 animate-fade focus-visible:outline-none', panelClassName)}>
+            {t.content}
+          </div>
+        ) : null,
+      )}
+    </div>
+  );
+}
