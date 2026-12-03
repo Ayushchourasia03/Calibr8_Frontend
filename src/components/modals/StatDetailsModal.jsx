@@ -1,6 +1,8 @@
 import { Fragment } from 'react';
 import { Flame, Gift, Shield, Snowflake } from 'lucide-react';
 import { TIERS } from '@/config';
+import { USE_MOCKS } from '@/api/client';
+import { useStore } from '@/api/hooks';
 import { tierProgress } from '@/lib/scoring';
 import { fmt } from '@/lib/utils';
 import { Banner, Button, Card, Coin, List, Modal, Stat, Table, Tag, TierBadge, TierTrack } from '@/components/ui';
@@ -18,16 +20,29 @@ export function StatDetailsModal({ kind, me, onClose }) {
           <p className="text-muted">Lifetime points from solved questions. Score decides your rank and is <strong className="text-fg">never spent</strong>.</p>
           <div className="mt-4 grid grid-cols-3 gap-4">
             <Stat label="Lifetime" value={fmt(me.score)} />
-            <Stat label="This week" value={`+${me.scoreWeek}`} />
+            {me.scoreWeek != null ? <Stat label="This week" value={`+${me.scoreWeek}`} /> : <Stat label="Rating" value={fmt(me.rating)} />}
             <Stat label="Strict share" value={`${Math.round(me.strictShare * 100)}%`} />
           </div>
           <h3 className="mt-6 text-[17px]">How a solve is scored</h3>
-          <div className="rounded-md border border-line bg-code px-4 py-3 font-mono text-[13px] leading-loose text-code-fg">
-            score = problem_score × tier_share × mode − hints
-            <br />
-            <span className="text-muted">tier_share 0.30 · 0.65 · 1.00 &nbsp; mode 1.0× relaxed · 1.5× strict</span>
-          </div>
-          <p className="mt-3 text-[13px] text-muted">Improving an old result credits only the difference.</p>
+          {USE_MOCKS ? (
+            <>
+              <div className="rounded-md border border-line bg-code px-4 py-3 font-mono text-[13px] leading-loose text-code-fg">
+                score = problem_score × tier_share × mode − hints
+                <br />
+                <span className="text-muted">tier_share 0.30 · 0.65 · 1.00 &nbsp; mode 1.0× relaxed · 1.5× strict</span>
+              </div>
+              <p className="mt-3 text-[13px] text-muted">Improving an old result credits only the difference.</p>
+            </>
+          ) : (
+            <>
+              <div className="rounded-md border border-line bg-code px-4 py-3 font-mono text-[13px] leading-loose text-code-fg">
+                Easy 10 · Medium 25 · Hard 50 points
+                <br />
+                <span className="text-muted">when all three tiers pass, on your first solve of a problem</span>
+              </div>
+              <p className="mt-3 text-[13px] text-muted">Solving a problem again later does not add points. Rating rises with each first solve, more for harder problems.</p>
+            </>
+          )}
         </>
       ),
       footer: <><Button variant="ghost" to="/rankings" onClick={onClose}>See rankings</Button><Button to="/profile" onClick={onClose}>Score history</Button></>,
@@ -59,13 +74,9 @@ export function StatDetailsModal({ kind, me, onClose }) {
       title: 'Coins',
       body: (
         <>
-          <p className="text-muted">Coins are earned with every solve and spent in the Store. They can never buy score or rating.</p>
+          <p className="text-muted">{USE_MOCKS ? 'Coins are earned with every solve and spent in the Store.' : 'You earn +1 coin for your first visit each day and +2 for solving the daily problem. Spend them on themes in the Store.'} They can never buy score or rating.</p>
           <div className="my-4 flex items-center gap-3"><Coin size={34} /><span className="font-display text-[34px] font-bold tabular-nums">{fmt(me.coins)}</span></div>
-          <Table compact head={['Recent', ['Coins', 'right']]}>
-            {[['Daily question, strict', 15], ['Streak milestone: 10 days', 50], ['Dry run, sample input', -20], ['Stretch question', 8]].map(([w, c]) => (
-              <tr key={w}><td>{w}</td><td className={c > 0 ? 'text-right text-success' : 'text-right text-danger'}>{c > 0 ? `+${c}` : `−${-c}`}</td></tr>
-            ))}
-          </Table>
+          <RecentCoins />
         </>
       ),
       footer: <><Button variant="ghost" to="/store?tab=history" onClick={onClose}>Full history</Button><Button to="/store" onClick={onClose}>Open Store</Button></>,
@@ -78,8 +89,8 @@ export function StatDetailsModal({ kind, me, onClose }) {
           <p className="mt-1 text-muted">A streak counts consecutive days with the daily question completed.</p>
           <div className="mt-4"><WeekStrip /></div>
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            <Card pad="sm"><div className="flex items-center gap-2 font-semibold"><Snowflake size={16} aria-hidden="true" />{me.freezes} freezes left</div><p className="mt-1 text-[13px] text-muted">A freeze protects one missed day automatically.</p></Card>
-            <Card pad="sm"><div className="flex items-center gap-2 font-semibold"><Gift size={16} aria-hidden="true" />Next milestone: 15 days</div><p className="mt-1 text-[13px] text-muted">3 days to go. Reward: 75 coins.</p></Card>
+            {me.freezes > 0 && <Card pad="sm"><div className="flex items-center gap-2 font-semibold"><Snowflake size={16} aria-hidden="true" />{me.freezes} freezes left</div><p className="mt-1 text-[13px] text-muted">A freeze protects one missed day automatically.</p></Card>}
+            <Card pad="sm"><div className="flex items-center gap-2 font-semibold"><Gift size={16} aria-hidden="true" />+2 coins a day</div><p className="mt-1 text-[13px] text-muted">Each daily problem you solve adds 2 coins and one day to your streak. A new one arrives at midnight, India time.</p></Card>
           </div>
         </>
       ),
@@ -87,4 +98,18 @@ export function StatDetailsModal({ kind, me, onClose }) {
     },
   }[kind];
   return <Modal open title={content.title} onClose={onClose} footer={content.footer}>{content.body}</Modal>;
+}
+
+/** Latest coin ledger entries (real API: /api/coins/history through the store query). */
+function RecentCoins() {
+  const { data } = useStore();
+  const rows = (data?.ledger ?? []).slice(0, 4);
+  if (!rows.length) return <p className="text-[13px] text-muted">No coin activity yet.</p>;
+  return (
+    <Table compact head={['Recent', ['Coins', 'right']]}>
+      {rows.map(([d, w, c], i) => (
+        <tr key={i}><td>{w} <span className="text-xs text-muted">· {d}</span></td><td className={c > 0 ? 'text-right text-success' : 'text-right text-danger'}>{c > 0 ? `+${c}` : `−${-c}`}</td></tr>
+      ))}
+    </Table>
+  );
 }

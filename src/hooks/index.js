@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import { useMe } from '@/api/hooks';
+import { signInPath } from '@/lib/auth';
 
 export function useMediaQuery(query) {
   return useSyncExternalStore(
@@ -88,4 +91,27 @@ export function useElapsed(start) {
 export function useCountdown(seconds) {
   const elapsed = useElapsed();
   return Math.max(0, seconds - elapsed);
+}
+
+/**
+ * Wrap an action that needs an account. Guests are sent to sign in and come back here
+ * afterwards; signed-in users run the action as normal.
+ *   const gate = useSignInGate();
+ *   <Button onClick={gate(start)}>Start</Button>
+ */
+export function useSignInGate() {
+  const { data: me } = useMe();
+  const navigate = useNavigate();
+  const loc = useLocation();
+  return useCallback(
+    (fn) =>
+      (...args) => {
+        if (!me) {
+          navigate(signInPath(loc));
+          return undefined;
+        }
+        return fn(...args);
+      },
+    [me, navigate, loc],
+  );
 }

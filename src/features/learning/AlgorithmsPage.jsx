@@ -39,7 +39,7 @@ function AlgoList({ data, text, setText, cat, setCat }) {
       {!filtered.length && <EmptyState icon={Search} title="No algorithms match">Try a shorter search.</EmptyState>}
       {filtered.map(([c, items]) => (
         <section key={c} className="mt-6" aria-label={c}>
-          <SectionHead title={c}><span>{items.length} entries</span></SectionHead>
+          <SectionHead title={c} />
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(190px,1fr))]">
             {items.map(([slug, name, cx, read]) => (
               <Card key={slug} pad="sm" to={`/algorithms/${slug}`}>

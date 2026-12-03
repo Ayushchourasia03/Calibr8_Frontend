@@ -1,14 +1,24 @@
 import { z } from 'zod';
 
-export const emailSchema = z.object({
-  name: z.string().trim().max(80).optional(),
-  email: z.string().trim().email('Enter a full email address, like name@college.edu'),
-  terms: z.literal(true, { message: 'Please accept the terms to continue' }).optional(),
+const email = z.string().trim().min(1, 'Enter your email').email('Enter a full email address, like name@college.edu').max(254, 'That email is too long');
+const bytes = (s) => new TextEncoder().encode(s).length;
+
+export const loginSchema = z.object({
+  email,
+  password: z.string().min(1, 'Enter your password'),
 });
 
-export const signupSchema = emailSchema.extend({
-  name: z.string().trim().min(2, 'Tell us your name'),
-  terms: z.literal(true, { message: 'Please accept the terms to continue' }),
-});
-
-export const codeSchema = z.object({ code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code') });
+/** Mirrors the backend rules (APIdetails §3.5) so most mistakes are caught before sending. */
+export const signupSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Tell us your name').max(60, 'At most 60 characters'),
+    email,
+    password: z
+      .string()
+      .min(8, 'At least 8 characters')
+      .refine((p) => bytes(p) <= 72, 'Too long (at most 72 bytes)')
+      .refine((p) => !/^(.)\1+$/.test(p), 'Choose a less predictable password'),
+    terms: z.literal(true, { message: 'Please accept the terms to continue' }),
+  })
+  .refine((v) => v.password.trim().toLowerCase() !== v.email.trim().toLowerCase(), { path: ['password'], message: 'Password must differ from your email' })
+  .refine((v) => v.password.trim().toLowerCase() !== v.name.trim().toLowerCase(), { path: ['password'], message: 'Password must differ from your name' });

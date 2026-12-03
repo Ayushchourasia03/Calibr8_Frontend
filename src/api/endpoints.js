@@ -1,25 +1,282 @@
-import { api, beacon } from './client';
+import { ApiError, USE_MOCKS, api, beacon } from './client';
+import * as A from './adapters';
+import { getToken, setToken } from '@/lib/session';
+import { attemptLog, drafts, notes, setLocalUser } from '@/lib/localData';
 
-/**
- * Every call the front end makes. Paths mirror the API contract in the
- * calibr8-api repo (docs/). Keep this file and that contract in step.
+/*
+ * Every call the front end makes.
+ *
+ * Real mode (default) talks to the Calibr8 backend; the contract is backend/APIdetails.md and
+ * the shape translations live in ./adapters.js. A few features have no backend yet (concept
+ * videos, tracks, algorithms, dry run, revision, SQL practice, payments). Those read the
+ * preview content from the mock module and are labelled as previews in the UI.
+ *
+ * Mock mode (VITE_USE_MOCKS=true) keeps the original in-browser mock API.
  */
-export const endpoints = {
-  // auth and onboarding
+
+let mocks;
+const loadMocks = async () => (mocks ??= await import('@/mocks/handlers'));
+/** Preview content for features the backend does not serve yet. */
+const preview = async (method, path, body) => (await loadMocks()).demo(method, path, body);
+
+const notAvailable = (what) => {
+  throw new ApiError({ status: 501, code: 'NOT_AVAILABLE', message: `${what} is not available yet.` });
+};
+
+// attempts are a front-end idea: "<mode>:<problem slug>". The backend judges by problem.
+const attemptOf = (attemptId = '') => {
+  const i = attemptId.indexOf(':');
+  return i > 0 ? { mode: attemptId.slice(0, i), problemId: attemptId.slice(i + 1) } : { mode: 'relaxed', problemId: attemptId };
+};
+
+/** Read-only theme catalogue shown to guests (GET /api/themes needs a token). */
+const GUEST_THEMES = [
+  ['default', 'Default', 0, '#2F7BFF'], ['mono', 'Monochrome', 350, '#161616'], ['pearl', 'Pearl', 350, '#ECECEE'],
+  ['frost', 'Frost', 400, '#EEF0FA'], ['editorial', 'Editorial', 400, '#F7F4EE'], ['orbit', 'Orbit', 450, '#35E6FF'],
+  ['anime', 'Sakura Manga', 700, '#FF4F8B'], ['comic', 'Hero Comic', 700, '#E5232B'], ['storybook', 'Storybook Kingdom', 700, '#C9922E'],
+  ['arcade', 'Arcade', 800, '#FF2E97'], ['racer', 'Racer', 800, '#FF1E1E'],
+].map(([slug, name, price, previewColor]) => ({ slug, name, price, previewColor, isDefault: slug === 'default', owned: slug === 'default', applied: slug === 'default' }));
+
+const toStoreTheme = (t) => ({
+  id: t.slug, name: t.name, coins: t.price, owned: !!t.owned, applied: !!t.applied, previewColor: t.previewColor, isDefault: !!t.isDefault,
+  note: t.isDefault ? 'Free · light and dark' : `${t.price} coins`,
+});
+
+const pickAcademic = (u) => (u ? { college: u.college, branch: u.branch, batch: u.batch, state: u.state, country: u.country } : {});
+
+async function signedIn(res) {
+  setToken(res.token);
+  setLocalUser(res.user?.id);
+  return { onboarded: !!res.user?.onboarded, isNewUser: !!res.isNewUser, rewards: res.rewards };
+}
+
+const real = {
+  // ---------- session ----------
+  async me() {
+    if (!getToken()) return null;
+    // /auth/me has the header stats (and grants the daily login coin); /users/me adds college, branch, batch, state, country
+    const [me, profile, daily] = await Promise.all([api.get('/auth/me'), api.get('/users/me').catch(() => null), api.get('/daily-problem').catch(() => null)]);
+    setLocalUser(me.user.id);
+    return A.toMe({ ...me, user: { ...profile?.user, ...me.user, ...pickAcademic(profile?.user) } }, daily);
+  },
+  login: (email, password) => api.post('/auth/login', { email, password }, { auth: false }).then(signedIn),
+  register: (name, email, password) => api.post('/auth/register', { name, email, password }, { auth: false }).then(signedIn),
+  oauthStart: (provider, challenge) => api.post(`/auth/oauth/${provider}/start`, { challenge }, { auth: false }),
+  oauthComplete: (code, verifier) => api.post('/auth/oauth/complete', { code, verifier }, { auth: false }).then(signedIn),
+  async logout() {
+    try {
+      await api.post('/auth/logout');
+    } finally {
+      setToken(null);
+      setLocalUser(null);
+    }
+    return null;
+  },
+  async logoutAll() {
+    try {
+      await api.post('/auth/logout-all');
+    } finally {
+      setToken(null);
+    }
+  },
+  async changePassword(currentPassword, newPassword) {
+    const res = await api.post('/auth/change-password', { currentPassword, newPassword });
+    if (res.token) setToken(res.token); // every other session was signed out
+    return res;
+  },
+  async deleteAccount(password) {
+    await api.del('/users/me', { body: { ...(password ? { password } : {}), confirm: 'DELETE' } });
+    setToken(null);
+  },
+
+  // ---------- profile ----------
+  async updateMe(patch) {
+    const jobs = [];
+    const profile = {};
+    for (const k of ['name', 'college', 'branch', 'batch', 'state', 'country']) if (patch[k] !== undefined) profile[k] = patch[k];
+    if (Object.keys(profile).length) jobs.push(api.patch('/users/me', profile));
+    if (patch.preferredLanguage) jobs.push(api.patch('/users/me/language', { language: A.langKey(patch.preferredLanguage) }));
+    if (!jobs.length) notAvailable('Saving this setting');
+    await Promise.all(jobs);
+    return { ok: true };
+  },
+  githubLinkUrl: () => api.get('/social/github/link-url'),
+  completeGithubLink: (code) => api.post('/social/github/complete', { code }),
+  unlinkSocial: (provider) => api.del(`/social/${provider}`),
+
+  // ---------- onboarding and levels ----------
+  async topics() {
+    const [all, status] = await Promise.all([
+      api.get('/topics', { query: { category: 'dsa' } }),
+      getToken() ? api.get('/onboarding/status').catch(() => null) : null,
+    ]);
+    const levels = Object.fromEntries((status?.user?.topics ?? []).map((ut) => [ut.topic.slug, ut.level]));
+    return all.topics.map((t) => A.toTopic(t, levels[t.slug]));
+  },
+  /** levels: { [calibration topic slug]: 'easy' | 'medium' | 'hard' } */
+  onboarding: ({ levels, bar }) =>
+    api.post('/onboarding', { difficulty: bar ?? 'easy', topicSelections: Object.entries(levels ?? {}).map(([topicId, level]) => ({ topicId, level })) }),
+  async setLevel(slug, level) {
+    const status = await api.get('/onboarding/status');
+    const sel = new Map((status.user.topics ?? []).map((ut) => [ut.topic.slug, ut.level]));
+    sel.set(slug, level);
+    await api.post('/onboarding', { topicSelections: [...sel].map(([topicId, lv]) => ({ topicId, level: lv })) });
+    return { slug, level };
+  },
+
+  // ---------- daily ----------
+  async daily() {
+    const [d, h] = await Promise.all([api.get('/daily-problem'), api.get('/daily-problem/history', { query: { limit: 14 } }).catch(() => null)]);
+    return A.toDaily(d, h?.history ?? []);
+  },
+  revision: () => preview('GET', '/revision'),
+
+  // ---------- problems ----------
+  async problems(query = {}) {
+    const status = query.status === 'solved' || query.status === 'todo' ? query.status : query.hideSolved === 'true' ? 'todo' : undefined;
+    const res = await api.get('/problems', {
+      query: { search: query.q, difficulty: A.toApiDifficulty(query.difficulty), topic: query.topic, status: getToken() || status !== 'solved' ? status : undefined },
+    });
+    let items = res.data.map(A.toProblemRow);
+    if (query.sort === 'acceptance') items = [...items].sort((a, b) => (b.acceptance ?? -1) - (a.acceptance ?? -1));
+    if (query.sort === 'points') items = [...items].sort((a, b) => b.points - a.points);
+    return { items, total: items.length };
+  },
+  async problem(id) {
+    // the detail has no topic or acceptance; the catalogue row (cached by the API) does
+    const [res, catalogue] = await Promise.all([api.get(`/problems/${encodeURIComponent(id)}`), api.get('/problems').catch(() => null)]);
+    const row = catalogue?.data.find((p) => p.slug === res.data.slug);
+    const detail = A.toProblemDetail({ ...res.data, topic: row?.topic, topicSlug: row?.topicSlug }, attemptLog.list(res.data.slug));
+    return { ...detail, acceptance: row?.acceptanceRate == null ? null : row.acceptanceRate / 100, solved: !!row?.isSolved };
+  },
+  categories: () => api.get('/topics/categories'),
+  categoryProblems: (slug) => api.get(`/topics/dsa/${encodeURIComponent(slug)}/problems`),
+  languages: () => api.get('/execution/languages'),
+  sqlProblem: (id) => preview('GET', `/sql/${id}`),
+  report: () => notAvailable('Reporting a problem'),
+
+  // ---------- attempts (judged by the backend per problem) ----------
+  openAttempt: async (problemId, mode) => ({ id: `${mode}:${problemId}`, problemId, mode }),
+  revealHint: () => notAvailable('Hints for this problem'),
+  saveNote: async (problemId, text) => (notes.set(problemId, text), { ok: true }),
+  saveDraft: async (attemptId, code, language) => (drafts.set(attemptOf(attemptId).problemId, language, code), { savedAt: new Date().toISOString() }),
+  async runSample(attemptId, code, language) {
+    const { problemId } = attemptOf(attemptId);
+    const res = await api.post(`/problems/${encodeURIComponent(problemId)}/run`, { language: A.langKey(language), code });
+    return A.toRunResult(res);
+  },
+  async submit(attemptId, code, language) {
+    const { problemId, mode } = attemptOf(attemptId);
+    const res = await api.post(`/problems/${encodeURIComponent(problemId)}/submit`, { language: A.langKey(language), code, wait: true });
+    const sub = A.toSubmission(res, { mode, language });
+    attemptLog.add(problemId, { id: sub.id, tier: sub.tier, verdict: sub.verdictLabel, mode, language, points: sub.points });
+    return sub;
+  },
+  submission: async (id) => A.toSubmission((await api.get(`/execution/submissions/${encodeURIComponent(id)}`)).submission),
+  reflection: async (attemptId, text) => (notes.set(`idea.${attemptOf(attemptId).problemId}`, text), { ok: true }),
+  complexityQuiz: async () => ({ bonus: 0 }),
+  unlockAttempt: async () => ({ unlocked: true }),
+  quickCheck: async () => ({ passed: true }),
+  heartbeat: async () => ({ ok: true }),
+  heartbeatBeacon: () => true,
+
+  // ---------- learning ----------
+  dryRun: (attemptId, input) => preview('POST', '/dry-runs', { attemptId, input }),
+  practice: () => preview('GET', '/practice'),
+  async library() {
+    const [lib, categories, subjects] = await Promise.all([preview('GET', '/library'), api.get('/topics/categories'), api.get('/study/subjects').catch(() => [])]);
+    return { ...lib, categories, subjects };
+  },
+  algorithms: () => preview('GET', '/algorithms'),
+  algorithm: (slug) => preview('GET', `/algorithms/${slug}`),
+  video: (topic) => preview('GET', `/videos/${topic}`),
+  videoProgress: async (topic, segments) => ({ segments }),
+  videoCheck: (topic, answers) => preview('POST', `/videos/${topic}/check`, { answers }),
+
+  // ---------- study material ----------
+  studySubjects: () => api.get('/study/subjects'),
+  studySubject: (slug) => api.get(`/study/subjects/${encodeURIComponent(slug)}`),
+  studyChapterTopics: (chapterId) => api.get(`/study/chapters/${encodeURIComponent(chapterId)}/topics`),
+  studyTopic: (slug) => api.get(`/study/topics/${encodeURIComponent(slug)}`),
+  studySubmit: (slug, answers) => api.post(`/study/topics/${encodeURIComponent(slug)}/submit`, { answers }),
+
+  // ---------- tracks (preview) ----------
+  tracks: () => preview('GET', '/tracks'),
+  track: (id) => preview('GET', `/tracks/${id}`),
+  assessment: (id) => preview('GET', `/tracks/${id}/assessment`),
+  submitAssessment: (id, answers) => preview('POST', `/tracks/${id}/assessment`, { answers }),
+
+  // ---------- social ----------
+  /** query: { scope, me } — scope is a front-end scope id; non-global boards use the user's own college/state/… */
+  async rankings({ scope = 'global', me } = {}) {
+    const field = { india: 'country', state: 'state', college: 'college', batch: 'batch' }[scope];
+    if (field && !getToken()) return { scope, rows: [], around: [], me: null, needsSignIn: true };
+    const value = field === 'college' ? me?.college?.name : field ? me?.[field] : undefined;
+    if (field && !value) return { scope, rows: [], around: [], me: null, missingField: field };
+    const res = await api.get('/rankings', { query: { scope: field ? (field === 'country' ? 'country' : field) : 'global', [field]: value, limit: 100 } });
+    const rows = res.data.map(A.toRankingRow);
+    const mine = rows.find((r) => r.me);
+    return { scope, rows, around: [], me: mine ? { rank: mine.rank } : null };
+  },
+  async profile(handle = 'me') {
+    if (handle !== 'me') return preview('GET', `/profiles/${handle}`);
+    const [overview, catalogue, status] = await Promise.all([
+      api.get('/users/me/overview'),
+      api.get('/problems'),
+      api.get('/onboarding/status').catch(() => null),
+    ]);
+    const me = A.toMe({ user: overview.user });
+    const solved = catalogue.data.filter((p) => p.isSolved).length;
+    const topics = (status?.user?.topics ?? overview.user.topics ?? []).map((ut) => A.toTopic(ut.topic, ut.level));
+    return {
+      ...me,
+      solved,
+      topics,
+      ratingHistory: null,
+      heatmap: A.toHeatmap(overview.activity),
+      activityTotal: overview.total ?? 0,
+      activeDays: overview.activeDays ?? 0,
+      badges: [
+        ['Award', 'First solve', solved >= 1],
+        ['Trophy', '10 problems', solved >= 10],
+        ['Flame', '7-day streak', me.longestStreak >= 7],
+        ['Coins', '500 coins', me.coins >= 500],
+        ['Gem', 'Rating 1,300', me.rating >= 1300],
+        ['Star', '30-day streak', me.longestStreak >= 30],
+      ],
+    };
+  },
+  verifyCollege: () => notAvailable('College email verification'),
+
+  // ---------- economy ----------
+  async store() {
+    // only themes exist in the backend store; the other sections stay empty (and hidden)
+    const empty = { editorLooks: [], avatars: [], dryRuns: [], coinPacks: [], purchases: [] };
+    if (!getToken()) return { ...empty, themes: GUEST_THEMES.map(toStoreTheme), coins: 0, ledger: [], guest: true };
+    const [themes, history] = await Promise.all([api.get('/themes'), api.get('/coins/history', { query: { limit: 50 } }).catch(() => ({ transactions: [] }))]);
+    return { ...empty, themes: themes.themes.map(toStoreTheme), coins: themes.coins, ledger: history.transactions.map(A.toLedgerRow) };
+  },
+  purchase: (itemId) => api.post(`/themes/${encodeURIComponent(itemId)}/buy`),
+  applyTheme: (slug) => api.put('/themes/apply', { slug }),
+  coinBalance: () => api.get('/coins/balance'),
+  createOrder: () => notAvailable('Buying coins with money'),
+  order: () => notAvailable('Buying coins with money'),
+};
+
+/** The original in-browser mock API (VITE_USE_MOCKS=true). */
+const mock = {
+  ...real,
   me: () => api.get('/me'),
   updateMe: (patch) => api.patch('/me', patch),
-  requestCode: (email) => api.post('/auth/code', { email }),
-  verifyCode: (email, code) => api.post('/auth/verify', { email, code }),
+  login: (email) => api.post('/auth/login', { email }),
+  register: (name, email) => api.post('/auth/register', { name, email }),
+  oauthStart: () => notAvailable('Social sign-in in mock mode'),
   logout: () => api.post('/auth/logout'),
   onboarding: (payload) => api.post('/onboarding', payload),
   topics: () => api.get('/topics'),
   setLevel: (slug, level) => api.patch(`/topics/${slug}/level`, { level }),
-
-  // daily loop
   daily: () => api.get('/daily'),
   revision: () => api.get('/revision'),
-
-  // problems and attempts
   problems: (query) => api.get('/problems', { query }),
   problem: (id) => api.get(`/problems/${id}`),
   sqlProblem: (id) => api.get(`/sql/${id}`),
@@ -35,12 +292,8 @@ export const endpoints = {
   complexityQuiz: (attemptId, answers) => api.post(`/attempts/${attemptId}/complexity`, answers),
   unlockAttempt: (attemptId) => api.post(`/attempts/${attemptId}/unlock`),
   quickCheck: (attemptId, answer) => api.post(`/attempts/${attemptId}/quick-check`, { answer }),
-
-  // strict mode: heartbeat + telemetry (counts and timings only, never code or keys)
   heartbeat: (attemptId, payload) => api.post(`/attempts/${attemptId}/heartbeat`, payload),
   heartbeatBeacon: (attemptId, payload) => beacon(`/attempts/${attemptId}/heartbeat`, payload),
-
-  // learning
   dryRun: (attemptId, input) => api.post('/dry-runs', { attemptId, input }),
   practice: () => api.get('/practice'),
   library: () => api.get('/library'),
@@ -49,21 +302,17 @@ export const endpoints = {
   video: (topic) => api.get(`/videos/${topic}`),
   videoProgress: (topic, segments) => api.post(`/videos/${topic}/progress`, { segments }),
   videoCheck: (topic, answers) => api.post(`/videos/${topic}/check`, { answers }),
-
-  // tracks
   tracks: () => api.get('/tracks'),
   track: (id) => api.get(`/tracks/${id}`),
   assessment: (id) => api.get(`/tracks/${id}/assessment`),
   submitAssessment: (id, answers) => api.post(`/tracks/${id}/assessment`, { answers }),
-
-  // social
   rankings: (query) => api.get('/leaderboards', { query }),
   profile: (handle = 'me') => api.get(`/profiles/${handle}`),
   verifyCollege: (email) => api.post('/colleges/verify', { email }),
-
-  // economy
   store: () => api.get('/store'),
   purchase: (itemId) => api.post('/store/purchases', { itemId }),
   createOrder: (packId, method) => api.post('/payments/orders', { packId, method }),
   order: (id) => api.get(`/payments/orders/${id}`),
 };
+
+export const endpoints = USE_MOCKS ? mock : real;

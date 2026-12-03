@@ -21,8 +21,9 @@ export function LevelPickerModal({ open, onClose }) {
   const topics = useTopics();
   const setLevel = useSetLevel();
   const toast = useToast();
-  const scratch = () => {
-    ['arrays', 'strings'].forEach((slug) => setLevel.mutate({ slug, level: 'easy' }));
+  const scratch = async () => {
+    // one at a time: each save rewrites the full level list on the server
+    for (const t of (topics.data ?? []).filter((x) => /(^|-)(arrays|strings)$/.test(x.slug))) await setLevel.mutateAsync({ slug: t.slug, level: 'easy' });
     toast('Arrays and Strings set to Easy');
   };
   return (

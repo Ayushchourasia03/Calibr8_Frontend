@@ -6,6 +6,7 @@ import { VIDEO } from '@/config';
 import { cn, duration as fmtTime } from '@/lib/utils';
 import { Banner, Button, Card, CardHead, PageHeader, Query, Segmented, Tag } from '@/components/ui';
 import { useWatchTracking } from './useWatchTracking';
+import { useSignInGate } from '@/hooks';
 
 function Player({ v }) {
   const [videoEl, setVideoEl] = useState(null); // callback ref so the hook sees the element
@@ -53,6 +54,7 @@ function Player({ v }) {
 
 function Check_({ v, unlocked }) {
   const check = useVideoCheck();
+  const gate = useSignInGate();
   const [answers, setAnswers] = useState({});
   const done = check.data?.passed;
   return (
@@ -76,7 +78,7 @@ function Check_({ v, unlocked }) {
       </fieldset>
       {check.data && !check.data.passed && <Banner tone="danger" className="mb-3">Not yet. You can retry in {check.data.retryInSeconds} seconds.</Banner>}
       {done && <Banner tone="success" icon={Check} className="mb-3">Passed. The next stage of your track is now complete.</Banner>}
-      <Button disabled={!unlocked || done || Object.keys(answers).length < v.check.length} loading={check.isPending} onClick={() => check.mutate({ topic: v.topic, answers })}>Submit answers</Button>
+      <Button disabled={!unlocked || done || Object.keys(answers).length < v.check.length} loading={check.isPending} onClick={gate(() => check.mutate({ topic: v.topic, answers }))}>Submit answers</Button>
     </Card>
   );
 }

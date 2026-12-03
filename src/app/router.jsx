@@ -3,6 +3,8 @@ import { AppShell } from '@/components/layout/AppShell';
 import { SiteLayout } from '@/components/layout/SiteLayout';
 import { Button } from '@/components/ui';
 import { RedirectIfAuthed, RequireAuth, RequireOnboarded } from './guards';
+import { RootLayout } from './OAuthReturn';
+import { LogoMark } from '@/components/layout/Logo';
 
 /** Each page is its own chunk; Monaco only loads with the solve pages. */
 const page = (load, name) => async () => ({ Component: (await load())[name] });
@@ -17,6 +19,7 @@ const tracks = () => import('@/features/tracks');
 const social = () => import('@/features/social');
 const store = () => import('@/features/store');
 const legal = () => import('@/features/legal');
+const study = () => import('@/features/study');
 
 function RouteError() {
   const err = useRouteError();
@@ -24,9 +27,10 @@ function RouteError() {
   return (
     <div className="grid min-h-[60vh] place-items-center p-6 text-center">
       <div>
+        <LogoMark size={64} animate className="mx-auto mb-4" />
         <h1 className="text-grad text-5xl font-light">{notFound ? '404' : 'Something went wrong'}</h1>
         <p className="mt-2 text-muted">{notFound ? 'This page wandered off. Your streak is safe.' : 'Please try again. If it keeps happening, report it from the problem page.'}</p>
-        <div className="mt-5 flex justify-center gap-2"><Button href="/today">Go to Today</Button></div>
+        <div className="mt-5 flex justify-center gap-2"><Button href="/">Go home</Button><Button variant="ghost" href="/problems">Browse problems</Button></div>
       </div>
     </div>
   );
@@ -34,6 +38,7 @@ function RouteError() {
 
 export const routes = [
   {
+    element: <RootLayout />,
     errorElement: <RouteError />,
     children: [
       // public, no app chrome
@@ -53,37 +58,50 @@ export const routes = [
           { element: <RequireAuth />, children: [{ path: '/onboarding', lazy: page(auth, 'OnboardingPage') }] },
         ],
       },
-      // signed in + onboarded
+      // focus layouts (no rail): always need an account
       {
         element: <RequireOnboarded />,
         children: [
-          // focus layouts (no rail)
           { path: '/solve/:problemId/strict', lazy: page(strict, 'StrictSolvePage') },
           { path: '/tracks/:trackId/assessment', lazy: page(tracks, 'AssessmentPage') },
           { path: '/reveal', lazy: page(today, 'RevealPage') },
+        ],
+      },
+      {
+        element: <AppShell />,
+        children: [
+          // open to everyone: browse without an account. Actions inside these pages
+          // (run, submit, buy, report, video check) ask guests to sign in first.
+          { path: '/problems', lazy: page(problems, 'ProblemsPage') },
+          // opening a problem goes straight into the workspace: statement left, editor right
+          { path: '/problems/:problemId', lazy: page(attempts, 'SolvePage') },
+          { path: '/library', lazy: page(learning, 'LibraryPage') },
+          { path: '/library/:topic', lazy: page(learning, 'TopicPage') },
+          { path: '/algorithms', lazy: page(learning, 'AlgorithmsPage') },
+          { path: '/algorithms/:slug', lazy: page(learning, 'AlgorithmPage') },
+          { path: '/videos/:topic', lazy: page(learning, 'VideoPage') },
+          { path: '/tracks', lazy: page(tracks, 'TracksPage') },
+          { path: '/practice', lazy: page(learning, 'PracticePage') },
+          { path: '/sql/:problemId', lazy: page(attempts, 'SqlPage') },
+          { path: '/study', lazy: page(study, 'StudyHomePage') },
+          { path: '/study/:subject', lazy: page(study, 'StudySubjectPage') },
+          { path: '/study/:subject/:topic', lazy: page(study, 'StudyTopicPage') },
+          { path: '/rankings', lazy: page(social, 'RankingsPage') },
+          { path: '/store', lazy: page(store, 'StorePage') },
+          // the editor opens for guests; Run, Submit and hints ask them to sign in
+          { path: '/solve/:problemId', lazy: page(attempts, 'SolvePage') },
+
+          // signed in + onboarded: solving, personal progress, account, payments
           {
-            element: <AppShell />,
+            element: <RequireOnboarded />,
             children: [
               { path: '/today', lazy: page(today, 'TodayPage') },
               { path: '/revise', lazy: page(today, 'RevisePage') },
-              { path: '/problems', lazy: page(problems, 'ProblemsPage') },
-              { path: '/problems/:problemId', lazy: page(problems, 'ProblemPage') },
-              { path: '/problems/:problemId/result', lazy: page(attempts, 'ResultPage') },
-              { path: '/solve/:problemId', lazy: page(attempts, 'SolvePage') },
               { path: '/solve/:problemId/dry-run', lazy: page(attempts, 'DryRunPage') },
-              { path: '/sql/:problemId', lazy: page(attempts, 'SqlPage') },
-              { path: '/practice', lazy: page(learning, 'PracticePage') },
-              { path: '/library', lazy: page(learning, 'LibraryPage') },
-              { path: '/library/:topic', lazy: page(learning, 'TopicPage') },
-              { path: '/algorithms', lazy: page(learning, 'AlgorithmsPage') },
-              { path: '/algorithms/:slug', lazy: page(learning, 'AlgorithmPage') },
-              { path: '/videos/:topic', lazy: page(learning, 'VideoPage') },
-              { path: '/tracks', lazy: page(tracks, 'TracksPage') },
               { path: '/tracks/:trackId', lazy: page(tracks, 'TrackPage') },
-              { path: '/rankings', lazy: page(social, 'RankingsPage') },
+              { path: '/problems/:problemId/result', lazy: page(attempts, 'ResultPage') },
               { path: '/profile', lazy: page(social, 'ProfilePage') },
               { path: '/settings', lazy: page(social, 'SettingsPage') },
-              { path: '/store', lazy: page(store, 'StorePage') },
               { path: '/store/checkout', lazy: page(store, 'CheckoutPage') },
             ],
           },

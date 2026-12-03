@@ -1,9 +1,12 @@
 import { idempotencyKey } from '@/lib/utils';
+import { clearToken, getToken } from '@/lib/session';
 
-const BASE = (import.meta.env?.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
-export const USE_MOCKS = (import.meta.env?.VITE_USE_MOCKS ?? 'true') === 'true';
+/** API base. In development Vite proxies /api to the backend (vite.config.js), so no CORS setup is needed. */
+const BASE = (import.meta.env?.VITE_API_BASE_URL ?? '/api').replace(/\/$/, '');
+/** Set VITE_USE_MOCKS=true to run the UI against the in-browser mock API instead of the backend. */
+export const USE_MOCKS = (import.meta.env?.VITE_USE_MOCKS ?? 'false') === 'true';
 
-/** One error format across the app (matches the API: { code, message, requestId }). */
+/** One error format across the app (the API sends { success: false, code, message, details }). */
 export class ApiError extends Error {
   constructor({ status, code, message, requestId, details }) {
     super(message || 'Something went wrong');
@@ -14,37 +17,70 @@ export class ApiError extends Error {
   }
 }
 
+// Token problems mean the session is over: drop it so the app falls back to guest mode.
+const SESSION_ENDED = new Set(['TOKEN_EXPIRED', 'INVALID_TOKEN', 'TOKEN_REVOKED', 'SESSION_EXPIRED', 'UNAUTHORIZED']);
+
 let mockModule;
 async function mockRequest(method, path, body) {
   mockModule ??= await import('@/mocks/handlers');
   return mockModule.handle(method, path, body);
 }
 
+function friendlyMessage(status, code, message) {
+  if (message) return message;
+  if (status === 404) return 'Not found.';
+  if (status === 429) return 'Too many requests. Please wait a moment and try again.';
+  if (status >= 500) return code === 'EXECUTION_UNAVAILABLE' ? 'The code judge is unavailable right now.' : 'The server had a problem. Please try again.';
+  return 'Something went wrong';
+}
+
 /**
- * request('GET', '/problems', { query: { page: 1 } })
- * - session cookie (httpOnly) is sent with credentials: 'include'
+ * request('GET', '/problems', { query: { difficulty: 'Easy' } })
+ * - sends the session token as a Bearer header when signed in
  * - mutating requests carry an Idempotency-Key so retries never double-award
  */
-export async function request(method, path, { body, query, signal, idempotent = method !== 'GET' } = {}) {
-  const qs = query ? `?${new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== ''))}` : '';
+export async function request(method, path, { body, query, signal, idempotent = method !== 'GET', auth = true } = {}) {
+  const qs = query ? `?${new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== ''))}` : '';
   if (USE_MOCKS) return mockRequest(method, path + qs, body);
 
-  const res = await fetch(`${BASE}${path}${qs}`, {
-    method,
-    signal,
-    credentials: 'include',
-    headers: {
-      Accept: 'application/json',
-      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      ...(idempotent ? { 'Idempotency-Key': idempotencyKey() } : {}),
-    },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  const token = auth ? getToken() : null;
+  let res;
+  try {
+    res = await fetch(`${BASE}${path}${qs}`, {
+      method,
+      signal,
+      headers: {
+        Accept: 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(idempotent ? { 'Idempotency-Key': idempotencyKey() } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') throw err;
+    throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: 'Cannot reach the Calibr8 server. Check that the backend is running.' });
+  }
 
   if (res.status === 204) return null;
-  const data = await res.json().catch(() => ({}));
+  const text = await res.text();
+  let data = {};
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    data = {}; // unknown routes answer with an HTML page
+  }
   if (!res.ok) {
-    throw new ApiError({ status: res.status, ...(data.error ?? {}), requestId: res.headers.get('x-request-id') ?? data.error?.requestId });
+    const err = data.error ?? data;
+    if (res.status === 401 && token && SESSION_ENDED.has(err.code)) clearToken();
+    const retry = Number(res.headers.get('retry-after')) || err.details?.retryAfterSeconds;
+    throw new ApiError({
+      status: res.status,
+      code: err.code,
+      message: friendlyMessage(res.status, err.code, err.message) + (res.status === 429 && retry ? ` (try again in ${retry}s)` : ''),
+      requestId: res.headers.get('x-request-id') ?? err.requestId,
+      details: err.details,
+    });
   }
   return data;
 }
@@ -52,6 +88,7 @@ export async function request(method, path, { body, query, signal, idempotent = 
 export const api = {
   get: (p, o) => request('GET', p, o),
   post: (p, body, o) => request('POST', p, { ...o, body }),
+  put: (p, body, o) => request('PUT', p, { ...o, body }),
   patch: (p, body, o) => request('PATCH', p, { ...o, body }),
   del: (p, o) => request('DELETE', p, o),
 };

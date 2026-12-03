@@ -24,10 +24,26 @@ export const qk = {
 };
 
 // ---- reads ----
-export const useMe = () => useQuery({ queryKey: qk.me, queryFn: E.me, staleTime: 60_000 });
+/**
+ * The signed-in user, or null for a guest. "Not signed in" answers (401/403, or 404 while
+ * the API has no /me yet) mean guest rather than an error, and are not retried, so public
+ * pages render straight away for visitors.
+ */
+const GUEST_STATUSES = new Set([401, 403, 404]);
+export const useMe = () =>
+  useQuery({
+    queryKey: qk.me,
+    queryFn: () =>
+      E.me().catch((err) => {
+        if (GUEST_STATUSES.has(err?.status)) return null;
+        throw err;
+      }),
+    staleTime: 60_000,
+    retry: (count, err) => !GUEST_STATUSES.has(err?.status) && count < 2,
+  });
 export const useTopics = () => useQuery({ queryKey: qk.topics, queryFn: E.topics });
 export const useDaily = () => useQuery({ queryKey: qk.daily, queryFn: E.daily });
-export const useRevision = () => useQuery({ queryKey: qk.revision, queryFn: E.revision });
+export const useRevision = (opts) => useQuery({ queryKey: qk.revision, queryFn: E.revision, ...opts });
 export const useProblems = (q) => useQuery({ queryKey: qk.problems(q), queryFn: () => E.problems(q), placeholderData: (prev) => prev });
 export const useProblem = (id) => useQuery({ queryKey: qk.problem(id), queryFn: () => E.problem(id), enabled: !!id });
 export const useSqlProblem = (id) => useQuery({ queryKey: qk.sql(id), queryFn: () => E.sqlProblem(id), enabled: !!id });
@@ -39,10 +55,20 @@ export const useVideo = (t) => useQuery({ queryKey: qk.video(t), queryFn: () => 
 export const useTracks = () => useQuery({ queryKey: qk.tracks, queryFn: E.tracks });
 export const useTrack = (id) => useQuery({ queryKey: qk.track(id), queryFn: () => E.track(id) });
 export const useAssessment = (id) => useQuery({ queryKey: qk.assessment(id), queryFn: () => E.assessment(id) });
-export const useRankings = (q) => useQuery({ queryKey: qk.rankings(q), queryFn: () => E.rankings(q), placeholderData: (prev) => prev });
+export function useRankings(q) {
+  const { data: me } = useMe();
+  return useQuery({ queryKey: [...qk.rankings(q), me?.id ?? 'guest'], queryFn: () => E.rankings({ ...q, me }) });
+}
 export const useProfile = (h = 'me') => useQuery({ queryKey: qk.profile(h), queryFn: () => E.profile(h) });
 export const useSubmission = (id, initialData) => useQuery({ queryKey: ['submission', id], queryFn: () => E.submission(id), initialData, enabled: !!id });
 export const useStore = () => useQuery({ queryKey: qk.store, queryFn: E.store });
+export const useCategories = () => useQuery({ queryKey: ['categories'], queryFn: E.categories, staleTime: 5 * 60_000 });
+export const useCategoryProblems = (slug) => useQuery({ queryKey: ['category', slug], queryFn: () => E.categoryProblems(slug), enabled: !!slug });
+export const useStudySubjects = () => useQuery({ queryKey: ['study'], queryFn: E.studySubjects, staleTime: 5 * 60_000 });
+export const useStudySubject = (slug) => useQuery({ queryKey: ['study', slug], queryFn: () => E.studySubject(slug), enabled: !!slug });
+export const useStudyChapterTopics = (id, enabled = true) => useQuery({ queryKey: ['study-chapter', id], queryFn: () => E.studyChapterTopics(id), enabled: !!id && enabled });
+export const useStudyTopic = (slug) => useQuery({ queryKey: ['study-topic', slug], queryFn: () => E.studyTopic(slug), enabled: !!slug });
+export const useStudySubmit = () => useMutation({ mutationFn: ({ slug, answers }) => E.studySubmit(slug, answers) });
 
 // ---- writes ----
 function useInvalidate() {
@@ -51,16 +77,43 @@ function useInvalidate() {
   return (...keys) => Promise.all(keys.map((k) => qc.invalidateQueries({ queryKey: k })));
 }
 
-export function useRequestCode() {
-  return useMutation({ mutationFn: ({ email }) => E.requestCode(email) });
+/** Fresh start after signing in or out: every cached answer may depend on who is asking. */
+function useResetSession() {
+  const qc = useQueryClient();
+  return () => qc.resetQueries();
 }
-export function useVerifyCode() {
-  const inv = useInvalidate();
-  return useMutation({ mutationFn: ({ email, code }) => E.verifyCode(email, code), onSuccess: () => inv(qk.me) });
+export function useLogin() {
+  const reset = useResetSession();
+  return useMutation({ mutationFn: ({ email, password }) => E.login(email, password), onSuccess: reset });
+}
+export function useRegister() {
+  const reset = useResetSession();
+  return useMutation({ mutationFn: ({ name, email, password }) => E.register(name, email, password), onSuccess: reset });
+}
+export function useOAuthComplete() {
+  const reset = useResetSession();
+  return useMutation({ mutationFn: ({ code, verifier }) => E.oauthComplete(code, verifier), onSuccess: reset });
 }
 export function useLogout() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: E.logout, onSuccess: () => qc.clear() });
+  return useMutation({ mutationFn: E.logout, onSettled: () => qc.resetQueries() });
+}
+export function useLogoutAll() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: E.logoutAll, onSettled: () => qc.resetQueries() });
+}
+export const useChangePassword = () => useMutation({ mutationFn: ({ currentPassword, newPassword }) => E.changePassword(currentPassword, newPassword) });
+export function useDeleteAccount() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: ({ password }) => E.deleteAccount(password), onSuccess: () => qc.resetQueries() });
+}
+export function useUnlinkSocial() {
+  const inv = useInvalidate();
+  return useMutation({ mutationFn: (provider) => E.unlinkSocial(provider), onSuccess: () => inv(qk.me) });
+}
+export function useCompleteGithubLink() {
+  const inv = useInvalidate();
+  return useMutation({ mutationFn: (code) => E.completeGithubLink(code), onSuccess: () => inv(qk.me) });
 }
 export function useOnboarding() {
   const qc = useQueryClient();
@@ -70,7 +123,7 @@ export function useOnboarding() {
     onSuccess: () => {
       // the route guard reads `onboarded` straight away, so update it before refetching
       qc.setQueryData(qk.me, (old) => (old ? { ...old, onboarded: true } : old));
-      return inv(qk.topics, qk.daily);
+      return inv(qk.me, qk.topics, qk.daily);
     },
   });
 }
@@ -98,7 +151,7 @@ export const useRevealHint = () => useMutation({ mutationFn: ({ attemptId, level
 export const useRunSample = () => useMutation({ mutationFn: ({ attemptId, code, language }) => E.runSample(attemptId, code, language) });
 export function useSubmit() {
   const inv = useInvalidate();
-  return useMutation({ mutationFn: ({ attemptId, code, language }) => E.submit(attemptId, code, language), onSuccess: () => inv(qk.me, qk.daily) });
+  return useMutation({ mutationFn: ({ attemptId, code, language }) => E.submit(attemptId, code, language), onSuccess: () => inv(qk.me, qk.daily, ['problems'], ['problem'], qk.store) });
 }
 export const useReflection = () => useMutation({ mutationFn: ({ attemptId, text }) => E.reflection(attemptId, text) });
 export const useReport = () => useMutation({ mutationFn: ({ problemId, ...payload }) => E.report(problemId, payload) });
@@ -113,6 +166,10 @@ export const useSubmitAssessment = () => useMutation({ mutationFn: ({ trackId, a
 export function usePurchase() {
   const inv = useInvalidate();
   return useMutation({ mutationFn: (itemId) => E.purchase(itemId), onSuccess: () => inv(qk.me, qk.store) });
+}
+export function useApplyTheme() {
+  const inv = useInvalidate();
+  return useMutation({ mutationFn: (slug) => E.applyTheme(slug), onSuccess: () => inv(qk.store) });
 }
 export const useCreateOrder = () => useMutation({ mutationFn: ({ packId, method }) => E.createOrder(packId, method) });
 export const useVerifyCollege = () => useMutation({ mutationFn: (email) => E.verifyCollege(email) });

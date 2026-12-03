@@ -184,7 +184,7 @@ export function StrictSolvePage() {
       )}
 
       {result && result.integrity === 'pending' && !checkOpen && (
-        <StateDialog icon={Clock} title={`${result.verdict} · Tier ${result.tier} · bonus pending`}
+        <StateDialog icon={Clock} title={`${result.verdictLabel ?? result.verdict} · Tier ${result.tier} · bonus pending`}
           actions={<><Button variant="ghost" to={`/problems/${problemId}/result`} state={{ submission: result }}>Later</Button><Button onClick={() => setCheckOpen(true)}>Take the quick check</Button></>}>
           <p className="text-muted">Your base points are awarded. The extra 1.5× strict points are held until a quick check, because this attempt had unusual signals. This is not an accusation.</p>
         </StateDialog>
@@ -200,7 +200,7 @@ export function StrictSolvePage() {
       )}
 
       {result && result.integrity !== 'pending' && (
-        <StateDialog icon={ShieldCheck} title={`${result.verdict} · Tier ${result.tier}`} actions={<Button to={`/problems/${problemId}/result`} state={{ submission: result }}>See result</Button>}>
+        <StateDialog icon={ShieldCheck} title={`${result.verdictLabel ?? result.verdict} · Tier ${result.tier}`} actions={<Button to={`/problems/${problemId}/result`} state={{ submission: result }}>See result</Button>}>
           <p className="text-muted">Strict mode shows the verdict and tier only. Full details are on the result page.</p>
         </StateDialog>
       )}

@@ -1,20 +1,36 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { Check, Code2, Coins, Eye, History, Play, Shield, Sparkles, Star, User } from 'lucide-react';
-import { usePurchase, useStore } from '@/api/hooks';
+import { useApplyTheme, useMe, usePurchase, useStore } from '@/api/hooks';
+import { USE_MOCKS } from '@/api/client';
 import { useTheme } from '@/theme/ThemeProvider';
 import { cn, fmt } from '@/lib/utils';
 import { Avatar, Banner, Button, Card, Coin, IconBox, Modal, PageHeader, Query, Stat, Table, Tabs, Tag, useToast } from '@/components/ui';
+import { useSignInGate } from '@/hooks';
+import { signInPath } from '@/lib/auth';
 
-/** Small static preview of each original skin. */
-export function ThemePreview({ id, className }) {
-  const look = {
+/** The five store themes: each is a complete look, and each can be previewed live before buying. */
+const SKINS = ['default', 'mono', 'frost', 'arcade', 'racer'];
+const THEME_COPY = {
+  default: ['Calibr8', 'Deep blue and glass. Free, in light and dark.'],
+  mono: ['Monochrome', 'Graphite and silver, no colour at all. Zero distraction.'],
+  frost: ['Frost', 'Icy mint on deep slate. Calm, cool and easy on the eyes.'],
+  arcade: ['Arcade', 'Retro cabinet lime and warm amber, with a pixel-mono voice.'],
+  racer: ['Racer', 'Carbon black, racing red and silver. Built for speed.'],
+};
+
+export function ThemePreview({ id, color, className }) {
+  const known = {
     default: ['#02040a', 'linear-gradient(90deg,#2f8bff,#8b7bff)', 'rgba(255,255,255,.07)', 8],
-    pixel: ['#1e2a1b', '#4caf50', '#2b3a27', 0],
-    neon: ['#0a0c16', 'linear-gradient(90deg,#ff2e63,#08f7fe)', '#141830', 8],
-    race: ['repeating-linear-gradient(-45deg,#15171a 0 14px,#1a1d21 14px 28px)', 'linear-gradient(90deg,#e10600,#ffd400)', '#202327', 6],
+    mono: ['linear-gradient(160deg,#1b1b1b,#0b0b0b)', 'linear-gradient(180deg,#fafafa,#c8c8c8)', '#1b1b1b', 8],
+    frost: ['linear-gradient(160deg,#0c2226,#071114 70%)', 'linear-gradient(90deg,#14b8a6,#38bdf8)', 'rgba(153,246,228,.08)', 8],
+    arcade: ['linear-gradient(160deg,#151a0c,#0b0c08 70%)', 'linear-gradient(90deg,#84cc16,#fbbf24)', 'rgba(236,252,203,.07)', 6],
+    racer: ['linear-gradient(160deg,#1b1d21,#0c0d0f 70%)', 'linear-gradient(90deg,#c81e2b,#ff6a5c)', 'rgba(229,231,235,.07)', 4],
     city: ['linear-gradient(180deg,#0b1230,#1a2450)', 'rgba(255,255,255,.08)', 'repeating-linear-gradient(90deg,#263266 0 18px,transparent 18px 24px)', 6],
   }[id];
+  // store themes from the API come with one preview colour
+  const c = color ?? '#2F7BFF';
+  const look = known ?? [`linear-gradient(160deg, color-mix(in srgb, ${c} 22%, #05070d), #05070d 75%)`, `linear-gradient(90deg, ${c}, color-mix(in srgb, ${c} 55%, #ffffff))`, `color-mix(in srgb, ${c} 14%, rgba(255,255,255,.05))`, 8];
   return (
     <div aria-hidden="true" className={cn('flex aspect-[16/10] flex-col gap-2 overflow-hidden rounded-md border border-line p-3', className)} style={{ background: look[0] }}>
       <span className="h-3 w-[70%]" style={{ background: look[1], borderRadius: look[3] }} />
@@ -31,56 +47,71 @@ function Price({ coins, inr }) {
 export function StorePage() {
   const q = useStore();
   const purchase = usePurchase();
+  const apply = useApplyTheme();
   const toast = useToast();
   const { skin, setSkin, previewSkin, setPreviewSkin } = useTheme();
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') ?? 'themes';
   const [buying, setBuying] = useState(null);
+  const gate = useSignInGate();
+  const { data: me } = useMe();
+  const loc = useLocation();
+  let tabs = [];
 
   const confirmBuy = async () => {
     await purchase.mutateAsync(buying.id);
-    toast(`Purchased ${buying.name}`);
-    if (buying.kind === 'theme') setSkin(buying.id);
+    toast(`Bought ${buying.name}. It is now your active theme.`);
+    if (buying.kind === 'theme' && SKINS.includes(buying.id)) setSkin(buying.id);
     setBuying(null);
+  };
+  const equip = async (t) => {
+    if (!USE_MOCKS) await apply.mutateAsync(t.id);
+    setSkin(SKINS.includes(t.id) ? t.id : 'default');
+    toast(`${t.name} applied`);
   };
 
   return (
     <>
-      <PageHeader title="Store" lead="Cosmetics and help tools, paid with coins. Score is never spent, and money never buys score or rating." />
+      <PageHeader title="Store" lead="Themes paid with coins. You earn coins by logging in each day and solving the daily problem. Score is never spent, and money never buys score or rating." />
       <Query q={q}>
         {(s) => (
           <>
+            {!me ? (
+              <Card variant="feature" pad="sm" className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3"><Coin size={40} /><div><b>Browse everything freely.</b><p className="m-0 text-[13px] text-muted">Sign in to see your coin balance and buy items. Coins are earned by solving.</p></div></div>
+                <Button size="sm" to={signInPath(loc)}>Sign in</Button>
+              </Card>
+            ) : (
             <div className="mb-6 grid gap-4 md:grid-cols-3">
-              <Card variant="feature" pad="sm"><div className="flex items-center gap-3"><Coin size={40} /><Stat label="Coin balance" value={fmt(s.coins)} /></div></Card>
-              <Card pad="sm"><div className="flex items-center gap-3"><IconBox><Play size={18} aria-hidden="true" /></IconBox><Stat label="Free dry runs" value={s.freeDryRuns} note="Next with your rank-up" /></div></Card>
-              <Card pad="sm"><div className="flex items-center gap-3"><IconBox><Star size={18} aria-hidden="true" /></IconBox><Stat label="Score (not spendable)" value={fmt(s.score)} /></div></Card>
+              <Card variant="feature" pad="sm"><div className="flex items-center gap-3"><Coin size={40} /><Stat label="Coin balance" value={fmt(s.coins)} delta={me.coinsEarnedToday ? `+${me.coinsEarnedToday} today` : undefined} /></div></Card>
+              <Card pad="sm"><div className="flex items-center gap-3"><IconBox><Sparkles size={18} aria-hidden="true" /></IconBox><Stat label="Themes owned" value={s.themes.filter((t) => t.owned && SKINS.includes(t.id)).length} note={`of ${SKINS.length}`} /></div></Card>
+              <Card pad="sm"><div className="flex items-center gap-3"><IconBox><Star size={18} aria-hidden="true" /></IconBox><Stat label="Score (not spendable)" value={fmt(s.score ?? me.score)} /></div></Card>
             </div>
+            )}
             {previewSkin && (
               <Banner icon={Eye} className="mb-4">
-                Previewing <b>{s.themes.find((t) => t.id === previewSkin)?.name}</b> on this page. <button type="button" className="cursor-pointer font-semibold text-accent-text underline" onClick={() => setPreviewSkin(null)}>Stop preview</button>
+                Previewing <b>{THEME_COPY[previewSkin]?.[0] ?? previewSkin}</b> on this page. <button type="button" className="cursor-pointer font-semibold text-accent-text underline" onClick={() => setPreviewSkin(null)}>Stop preview</button>
               </Banner>
             )}
             <Tabs
               label="Store sections"
-              value={tab}
               onChange={(t) => setParams({ tab: t }, { replace: true })}
-              tabs={[
+              tabs={(tabs = [
                 {
                   id: 'themes', label: 'Themes', icon: Sparkles, content: (
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                      {s.themes.map((t) => {
-                        const equipped = skin === t.id;
+                      {s.themes.filter((t) => SKINS.includes(t.id)).map((t) => ({ ...t, name: THEME_COPY[t.id][0], note: THEME_COPY[t.id][1] })).map((t) => {
+                        const equipped = USE_MOCKS ? skin === t.id : t.applied;
+                        const canPreview = SKINS.includes(t.id);
                         return (
                           <Card key={t.id} pad="sm" className="flex flex-col">
-                            <ThemePreview id={t.id} />
+                            <ThemePreview id={t.id} color={t.previewColor} />
                             <div className="mt-3 flex items-start justify-between gap-2"><div><b>{t.name}</b><div className="text-[13px] text-muted">{t.note}</div></div>{t.owned && <Tag tone="ok"><Check size={12} aria-hidden="true" /> Owned</Tag>}</div>
                             <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
                               {!t.owned && <span className="mr-auto"><Price coins={t.coins} inr={t.inr} /></span>}
-                              {equipped ? <Tag tone="accent">Equipped</Tag> : t.owned ? <Button size="sm" onClick={() => setSkin(t.id)}>Equip</Button> : (
-                                <>
-                                  <Button size="sm" variant="ghost" aria-pressed={previewSkin === t.id} onClick={() => setPreviewSkin(previewSkin === t.id ? null : t.id)}><Eye size={14} aria-hidden="true" /> {previewSkin === t.id ? 'Previewing' : 'Preview'}</Button>
-                                  <Button size="sm" onClick={() => setBuying({ ...t, kind: 'theme' })}>Buy</Button>
-                                </>
+                              {canPreview && !equipped && <Button size="sm" variant="ghost" aria-pressed={previewSkin === t.id} onClick={() => setPreviewSkin(previewSkin === t.id ? null : t.id)}><Eye size={14} aria-hidden="true" /> {previewSkin === t.id ? 'Previewing' : 'Preview'}</Button>}
+                              {equipped ? <Tag tone="accent">Equipped</Tag> : t.owned ? <Button size="sm" loading={apply.isPending && apply.variables === t.id} onClick={gate(() => equip(t))}>Equip</Button> : (
+                                <Button size="sm" onClick={gate(() => setBuying({ ...t, kind: 'theme' }))}>Buy</Button>
                               )}
                             </div>
                           </Card>
@@ -97,7 +128,7 @@ export function StorePage() {
                         <Card key={e.id} pad="sm">
                           <div className="rounded-[12px] p-3 font-mono text-xs leading-relaxed" style={{ background: e.colors[0], color: e.colors[1] }}><span style={{ color: e.colors[2] }}>def</span> solve(a):<br />&nbsp;&nbsp;<span style={{ color: e.colors[2] }}>return</span> <span style={{ color: e.colors[3] }}>42</span></div>
                           <div className="mt-3 flex items-center justify-between"><b>{e.name}</b><Price coins={e.coins} /></div>
-                          <Button size="sm" variant="soft" className="mt-3" onClick={() => setBuying(e)}>Buy</Button>
+                          <Button size="sm" variant="soft" className="mt-3" onClick={gate(() => setBuying(e))}>Buy</Button>
                         </Card>
                       ))}
                     </div>
@@ -156,13 +187,14 @@ export function StorePage() {
                     </>
                   ),
                 },
-              ]}
+              ].filter((t) => ({ themes: 1, editor: s.editorLooks?.length, avatars: s.avatars?.length, dry: s.dryRuns?.length, coins: s.coinPacks?.length, history: me ? 1 : 0 })[t.id] > 0))}
+              value={tabs.some((t) => t.id === tab) ? tab : 'themes'}
             />
             <Modal open={!!buying} onClose={() => setBuying(null)} title={buying && `Buy ${buying.name}?`}
               footer={buying && <><Button variant="ghost" onClick={() => setBuying(null)}>Cancel</Button>{buying.inr && <Button variant="ghost" to={`/store/checkout?item=${buying.id}`}>Pay ₹{buying.inr}</Button>}<Button disabled={s.coins < buying.coins} loading={purchase.isPending} onClick={confirmBuy}>Buy with coins</Button></>}>
               {buying && (
                 <>
-                  {buying.kind === 'theme' && <ThemePreview id={buying.id} className="mb-4 max-w-xs" />}
+                  {buying.kind === 'theme' && <ThemePreview id={buying.id} color={buying.previewColor} className="mb-4 max-w-xs" />}
                   <dl className="grid grid-cols-[max-content_1fr] gap-x-5 gap-y-2 text-sm">
                     <dt className="text-muted">Price</dt><dd className="m-0 font-semibold"><Coin /> {fmt(buying.coins)}</dd>
                     <dt className="text-muted">Balance after</dt><dd className={cn('m-0 font-semibold', s.coins < buying.coins && 'text-danger')}>{s.coins >= buying.coins ? fmt(s.coins - buying.coins) : `Not enough coins (you have ${fmt(s.coins)})`}</dd>

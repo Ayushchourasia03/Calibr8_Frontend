@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet, ScrollRestoration, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { BarChart3, BookOpen, CalendarCheck, Check, Code2, Coins, Flame, Gem, List as ListIcon, Route, Search, ShoppingBag, Star, User } from 'lucide-react';
-import { useMe } from '@/api/hooks';
+import { useDaily, useMe } from '@/api/hooks';
 import { tierFor } from '@/lib/scoring';
 import { cn, fmt } from '@/lib/utils';
 import { useHotkey } from '@/hooks';
-import { Avatar, IconButton, Kbd } from '@/components/ui';
+import { Avatar, Button, IconButton, Kbd } from '@/components/ui';
+import { signInPath } from '@/lib/auth';
 import { StatDetailsModal } from '@/components/modals/StatDetailsModal';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
@@ -81,6 +82,9 @@ function SearchBox() {
 
 export function TopBar() {
   const { data: me } = useMe();
+  const { data: daily } = useDaily();
+  const dailyHref = daily?.problemId ? `/problems/${daily.problemId}` : '/problems';
+  const loc = useLocation();
   const [stat, setStat] = useState(null);
   const tier = me ? tierFor(me.rating).name : '—';
   return (
@@ -88,10 +92,10 @@ export function TopBar() {
       <Logo compact />
       <nav aria-label="Primary" className="ml-2 flex gap-1 max-md:ml-0">
         <TopNavLink to="/today" icon={CalendarCheck}>Today</TopNavLink>
-        <TopNavLink to="/solve/longest-calm-window" icon={Code2}>Solve</TopNavLink>
+        <TopNavLink to={daily?.problemId ? `/solve/${daily.problemId}` : '/problems'} icon={Code2}>Solve</TopNavLink>
       </nav>
       <Link
-        to={me?.dailyDone ? '/today' : '/problems/longest-calm-window'}
+        to={me?.dailyDone ? '/today' : dailyHref}
         className="inline-flex h-[38px] items-center gap-2 rounded-pill border border-line-strong bg-fill px-3.5 text-sm font-medium whitespace-nowrap text-fg no-underline hover:border-accent max-lg:px-2.5 max-sm:hidden"
         aria-label={me?.dailyDone ? 'Daily question done' : "Open today's daily question"}
       >
@@ -115,9 +119,16 @@ export function TopBar() {
         </div>
       )}
       <ThemeToggle />
-      <Link to="/profile" aria-label="Your profile" className="no-underline">
-        <Avatar initials={me?.initials ?? '··'} />
-      </Link>
+      {me ? (
+        <Link to="/profile" aria-label="Your profile" className="no-underline">
+          <Avatar initials={me.initials ?? '··'} />
+        </Link>
+      ) : (
+        <div className="flex items-center gap-1.5 max-md:ml-auto">
+          <Button size="sm" variant="ghost" to={signInPath(loc)} className="max-sm:hidden">Log in</Button>
+          <Button size="sm" to="/auth">Get started</Button>
+        </div>
+      )}
       <StatDetailsModal kind={stat} me={me} onClose={() => setStat(null)} />
     </header>
   );
@@ -156,13 +167,15 @@ export function LeftRail() {
 
 /** App shell: floating top bar, labelled left rail, glowing content panel. */
 export function AppShell() {
+  // The solve workspace (problem + editor side by side) uses the full width.
+  const wide = /^\/(problems|solve)\/[^/]+\/?$/.test(useLocation().pathname);
   return (
     <div className="grid min-h-screen grid-cols-[92px_minmax(0,1fr)] grid-rows-[auto_1fr] max-md:grid-cols-[minmax(0,1fr)]">
       <a href="#main" className="fixed -top-16 left-4 z-100 rounded-pill bg-accent px-4 py-2.5 font-semibold text-on-accent no-underline focus:top-3">Skip to content</a>
       <TopBar />
       <LeftRail />
       <main id="main" tabIndex={-1} className="app-panel col-start-2 row-start-2 min-h-[calc(100vh-94px)] min-w-0 focus:outline-none max-md:col-start-1 max-md:pb-24">
-        <div className="mx-auto max-w-[1240px] px-8.5 pt-7.5 pb-18 max-md:px-4 max-md:pt-5.5">
+        <div className={wide ? 'px-4 pt-4 pb-6 max-md:pt-4' : 'mx-auto max-w-[1240px] px-8.5 pt-7.5 pb-18 max-md:px-4 max-md:pt-5.5'}>
           <Outlet />
         </div>
       </main>

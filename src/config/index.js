@@ -95,12 +95,9 @@ export const VIDEO = {
 
 export const TRACKS = { openAt: 0.7 };
 
-export const PROBLEMS_PAGE_SIZE = 25;
 
-export const LANGUAGES = [
-  'C++', 'Java', 'Python3', 'Python', 'JavaScript', 'TypeScript', 'C#', 'C', 'Go', 'Kotlin',
-  'Swift', 'Rust', 'Ruby', 'PHP', 'Dart', 'Scala', 'Elixir', 'Erlang', 'Racket',
-];
+/** Languages the judge runs (backend GET /api/execution/languages). */
+export const LANGUAGES = ['C++', 'Java', 'Python3', 'JavaScript', 'C'];
 /** Monaco language id for each judge language */
 export const MONACO_LANG = {
   'C++': 'cpp', Java: 'java', Python3: 'python', Python: 'python', JavaScript: 'javascript',
@@ -109,7 +106,7 @@ export const MONACO_LANG = {
   Erlang: 'erlang', Racket: 'scheme',
 };
 
-export const RANKING_SCOPES = ['global', 'india', 'state', 'college', 'branch', 'batch', 'friends'];
+export const RANKING_SCOPES = ['global', 'india', 'state', 'college', 'batch'];
 export const RANKING_SCOPE_LABEL = {
   global: 'Global', india: 'India', state: 'State', college: 'College', branch: 'Branch', batch: 'Batch', friends: 'Friends',
 };
@@ -132,3 +129,33 @@ export const FLAGS = {
   instagramClips: true,
   payments: import.meta.env?.VITE_PAYMENTS_LIVE === 'true', // test mode until legal check
 };
+
+/**
+ * Coding topics shown in the library, in learning order. `api` is the backend category name the
+ * problems are filed under; slugs match the backend category slugs where one exists.
+ */
+export const TOPIC_STAGES = [
+  { id: 'foundations', name: 'Foundations', note: 'Start here', color: '#34d399' },
+  { id: 'techniques', name: 'Core techniques', note: 'Patterns that repeat', color: '#38bdf8' },
+  { id: 'structures', name: 'Data structures', note: 'Pick the right tool', color: '#a78bfa' },
+  { id: 'advanced', name: 'Advanced', note: 'Interview finals', color: '#f59e0b' },
+];
+
+export const CODING_TOPICS = [
+  { slug: 'beginner', stage: 'foundations', name: 'Beginner', icon: 'Sparkles', blurb: 'Loops, conditions and your first real problems' },
+  { slug: 'sorting', stage: 'foundations', name: 'Sorting', icon: 'ArrowUpDown', blurb: 'Order data, then use the order' },
+  { slug: 'array', stage: 'foundations', name: 'Arrays', icon: 'Grid3x3', blurb: 'Indexing, prefix sums, in-place tricks', api: 'Array' },
+  { slug: 'hashing', stage: 'foundations', name: 'Hashing', icon: 'Hash', blurb: 'Count, look up and de-duplicate in O(1)' },
+  { slug: 'binary-search', stage: 'techniques', name: 'Binary search', icon: 'Search', blurb: 'Halve the search space, including on answers' },
+  { slug: 'string', stage: 'foundations', name: 'Strings', icon: 'Type', blurb: 'Parsing, matching and building text', api: 'String' },
+  { slug: 'recursion', stage: 'techniques', name: 'Recursion and backtracking', icon: 'RefreshCw', blurb: 'Trust the smaller call, then explore choices' },
+  { slug: 'linked-list', stage: 'structures', name: 'Linked list', icon: 'Route', blurb: 'Pointers, fast and slow, reversal', api: 'Linked List' },
+  { slug: 'bit-manipulation', stage: 'techniques', name: 'Bit manipulation', icon: 'Cpu', blurb: 'Masks, XOR tricks and set bits' },
+  { slug: 'greedy', stage: 'techniques', name: 'Greedy', icon: 'Zap', blurb: 'Take the best local step and prove it holds' },
+  { slug: 'sliding-window', stage: 'techniques', name: 'Sliding window and two pointers', icon: 'Layers', blurb: 'Move two ends instead of two loops' },
+  { slug: 'stack-and-queue', stage: 'structures', name: 'Stacks and queues', icon: 'Box', blurb: 'Monotonic stacks, BFS queues, deques', api: 'Stack and Queue' },
+  { slug: 'tree', stage: 'structures', name: 'Trees and BSTs', icon: 'GitBranch', blurb: 'Traversals, depth, paths and ordered trees', api: 'Tree' },
+  { slug: 'heaps', stage: 'structures', name: 'Heaps', icon: 'BarChart3', blurb: 'Top-k, merging and running medians' },
+  { slug: 'graph', stage: 'advanced', name: 'Graphs', icon: 'Share2', blurb: 'BFS, DFS, shortest paths, topological order', api: 'Graph' },
+  { slug: 'dynamic-programming', stage: 'advanced', name: 'Dynamic programming', icon: 'Table2', blurb: 'Define the state, find the transition', api: 'Dynamic Programming' },
+];

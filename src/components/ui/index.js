@@ -9,3 +9,4 @@ export * from './Modal';
 export * from './Progress';
 export * from './Tabs';
 export * from './Toast';
+export * from './Markdown';

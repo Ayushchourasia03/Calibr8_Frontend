@@ -3,9 +3,10 @@ import { useLocation } from 'react-router';
 import { Building2, Copy, Download, Globe, Lightbulb, Settings, Share2, ShieldCheck, Video } from 'lucide-react';
 import { useProfile } from '@/api/hooks';
 import { LEVEL_LABEL } from '@/config';
-import { tierFor } from '@/lib/scoring';
+import { tierFor, tierProgress } from '@/lib/scoring';
 import { cn, fmt } from '@/lib/utils';
-import { Avatar, Button, Card, CardHead, Icon, IconBox, List, Modal, PageSkeleton, Segmented, Stat, Status, Table, Tag, TierBadge, Verified, useToast } from '@/components/ui';
+import { Avatar, Button, Card, CardHead, ErrorState, Icon, IconBox, List, Modal, PageSkeleton, Segmented, Stat, Status, Table, Tag, TierBadge, TierTrack, Verified, useToast } from '@/components/ui';
+import { LogoMark } from '@/components/layout/Logo';
 
 function RatingChart({ data }) {
   const W = 640, H = 220, pad = 34;
@@ -49,17 +50,17 @@ function ShareCards({ p }) {
       <div className="grid items-start gap-6 sm:grid-cols-[minmax(0,1fr)_172px]">
         <div className="flex aspect-[1.91/1] w-full flex-col justify-between rounded-[18px] border border-[rgba(124,192,255,.4)] bg-[#050a18] p-7 text-[#eaf2ff] shadow-[0_30px_70px_-30px_rgba(47,139,255,.7)] max-sm:aspect-auto max-sm:gap-5"
           style={{ backgroundImage: 'radial-gradient(400px 220px at 0% 0%, rgba(47,139,255,.55), transparent 70%), radial-gradient(300px 200px at 100% 100%, rgba(139,123,255,.4), transparent 70%)' }} role="img" aria-label="LinkedIn card preview">
-          <div className="flex items-center justify-between"><span className="font-display text-xl font-bold">Calibr<b className="text-[#7cc0ff]">8</b></span><span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-white/8 px-2.5 py-0.5 text-xs text-[#cfe3ff]"><ShieldCheck size={13} aria-hidden="true" /> Verified stats</span></div>
-          <div><div className="font-display text-[26px] font-bold">{p.name}</div><div className="text-[13px] text-[#9fb4d6]">{p.college.name} · {p.branch} {p.batch}</div></div>
+          <div className="flex items-center justify-between"><span className="inline-flex items-center gap-2 font-display text-xl font-bold"><LogoMark size={28} />Calibr<b className="text-[#7cc0ff]">8</b></span><span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-white/8 px-2.5 py-0.5 text-xs text-[#cfe3ff]"><ShieldCheck size={13} aria-hidden="true" /> Verified stats</span></div>
+          <div><div className="font-display text-[26px] font-bold">{p.name}</div><div className="text-[13px] text-[#9fb4d6]">{[p.college?.name, [p.branch, p.batch].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}</div></div>
           <div className="grid grid-cols-4 gap-2.5 max-sm:grid-cols-2">
-            {[[tierFor(p.rating).name, 'Tier'], [fmt(p.rating), 'Rating'], [p.verifiedSolves, 'Verified solves'], [p.streak, 'Day streak']].map(([v, l]) => <div key={l}><b className="block font-display text-[22px]">{v}</b><span className="text-[11px] text-[#9fb4d6]">{l}</span></div>)}
+            {[[tierFor(p.rating).name, 'Tier'], [fmt(p.rating), 'Rating'], [p.solved ?? p.verifiedSolves ?? 0, 'Solved'], [p.streak, 'Day streak']].map(([v, l]) => <div key={l}><b className="block font-display text-[22px]">{v}</b><span className="text-[11px] text-[#9fb4d6]">{l}</span></div>)}
           </div>
           <div className="text-[11px] text-[#9fb4d6]">calibr8.app/u/{p.handle}</div>
         </div>
         <div className="relative aspect-[9/16] w-full max-w-[200px] shrink-0 overflow-hidden max-sm:mx-auto rounded-[24px] text-white shadow-[0_30px_60px_-24px_rgba(139,123,255,.8)]" style={{ background: 'linear-gradient(165deg, var(--accent), var(--accent-3) 55%, #ff4f9a)' }} role="img" aria-label="Instagram clip preview">
-          <div className="absolute inset-x-0 top-3.5 z-1 text-center font-display text-[13px] font-extrabold opacity-90">Calibr8</div>
+          <div className="absolute inset-x-0 top-3.5 z-1 flex items-center justify-center gap-1.5 font-display text-[13px] font-extrabold opacity-95"><LogoMark size={18} />Calibr8</div>
           <div className="h-full animate-clip">
-            {[['Rank up', tierFor(p.rating).name, 'after 14 days'], ['Streak', `${p.streak}`, 'days in a row'], ['Verified', p.verifiedSolves, 'strict solves']].map(([a, b, c]) => (
+            {[['Rank up', tierFor(p.rating).name, 'after 14 days'], ['Streak', `${p.streak}`, 'days in a row'], ['Solved', p.solved ?? p.verifiedSolves ?? 0, 'problems']].map(([a, b, c]) => (
               <div key={a} className="flex h-full flex-col items-center justify-center gap-1.5 p-5 text-center">
                 <span className="text-[13px] font-bold tracking-[0.08em] uppercase opacity-90">{a}</span><b className="font-display text-[46px] leading-none tracking-tight">{b}</b><span className="text-[13px] font-bold tracking-[0.08em] uppercase opacity-90">{c}</span>
               </div>
@@ -84,6 +85,7 @@ export function ProfileView({ handle = 'me', own = true }) {
   const [range, setRange] = useState('30');
   const [levels, setLevels] = useState(false);
   useEffect(() => { if (hash && q.data) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }); }, [hash, q.data]);
+  if (q.isError) return <ErrorState error={q.error} onRetry={q.refetch} />;
   if (q.isPending) return <PageSkeleton />;
   const p = q.data;
   const tier = tierFor(p.rating).name;
@@ -96,41 +98,52 @@ export function ProfileView({ handle = 'me', own = true }) {
           <div className="min-w-[240px] grow">
             <h1 className="mb-1 text-[32px] text-grad">{p.name}</h1>
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-              <span>@{p.handle}</span><span>·</span>
-              <span className="inline-flex items-center gap-1.5"><Building2 size={14} aria-hidden="true" />{p.college.name}{p.college.verified && <Verified label="College verified" />}</span><span>·</span><span>{p.branch} · {p.batch}</span>
+              <span>@{p.handle}</span>
+              {p.college?.name && <><span>·</span><span className="inline-flex items-center gap-1.5"><Building2 size={14} aria-hidden="true" />{p.college.name}{p.college.verified && <Verified label="College verified" />}</span></>}
+              {(p.branch || p.batch) && <><span>·</span><span>{[p.branch, p.batch].filter(Boolean).join(' · ')}</span></>}
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {p.calibrating ? <Tag tone="accent">Calibrating</Tag> : <TierBadge tier={tier} />}
-              <Tag tone="ok"><ShieldCheck size={13} aria-hidden="true" /> {p.verifiedSolves} verified solves</Tag>
-              <Tag><Lightbulb size={13} aria-hidden="true" /> {p.ideasLearned} ideas learned</Tag>
-              <Tag><Globe size={13} aria-hidden="true" /> {p.publicProfile ? 'Public profile' : 'Private profile'}</Tag>
+              {p.verifiedSolves != null ? <Tag tone="ok"><ShieldCheck size={13} aria-hidden="true" /> {p.verifiedSolves} verified solves</Tag> : <Tag tone="ok"><ShieldCheck size={13} aria-hidden="true" /> {p.solved} solved</Tag>}
+              {p.ideasLearned != null && <Tag><Lightbulb size={13} aria-hidden="true" /> {p.ideasLearned} ideas learned</Tag>}
+              {p.tierLabel && <Tag><Globe size={13} aria-hidden="true" /> {p.tierLabel}</Tag>}
             </div>
           </div>
           {own && <div className="flex gap-2"><Button variant="ghost" to="/settings"><Settings size={16} aria-hidden="true" /> Edit profile</Button><Button href="#share"><Share2 size={16} aria-hidden="true" /> Share</Button></div>}
         </div>
       </Card>
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Card pad="sm"><Stat label="Rating" value={fmt(p.rating)} delta={`+${p.ratingMonth} this month`} /></Card>
+        <Card pad="sm"><Stat label="Rating" value={fmt(p.rating)} delta={p.ratingMonth ? `+${p.ratingMonth} this month` : undefined} /></Card>
         <Card pad="sm"><Stat label="Score" value={fmt(p.score)} /></Card>
         <Card pad="sm"><Stat label="Streak" value={`${p.streak} days`} note={`Longest ${p.longestStreak}`} /></Card>
         <Card pad="sm"><Stat label="Solved" value={p.solved} note={`${Math.round(p.strictShare * 100)}% in strict`} /></Card>
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-4">
-          <Card><CardHead title="Rating"><Segmented label="Range" value={range} onChange={setRange} options={[{ value: '30', label: '30 days' }, { value: 'season', label: 'Season' }, { value: 'all', label: 'All' }]} /></CardHead><RatingChart data={p.ratingHistory} /></Card>
+          {p.ratingHistory?.length > 1 ? (
+            <Card><CardHead title="Rating"><Segmented label="Range" value={range} onChange={setRange} options={[{ value: '30', label: '30 days' }, { value: 'season', label: 'Season' }, { value: 'all', label: 'All' }]} /></CardHead><RatingChart data={p.ratingHistory} /></Card>
+          ) : (
+            <Card>
+              <CardHead title="Rating"><TierBadge tier={tier} /></CardHead>
+              <TierTrack current={tier} progress={tierProgress(p.rating).progress} />
+              <p className="mt-4 mb-0 text-[13px] text-muted">Rating <b className="text-fg">{fmt(p.rating)}</b>{tierProgress(p.rating).next && <> · {tierProgress(p.rating).next.name} at <b className="text-fg">{fmt(tierProgress(p.rating).next.min)}</b></>}. It rises with every first solve.</p>
+            </Card>
+          )}
           <Card>
             <CardHead title="Activity">
               <span className="flex items-center gap-1 text-xs text-muted">Less {['bg-heat-0', 'bg-heat-1', 'bg-heat-2', 'bg-heat-3', 'bg-heat-4'].map((c) => <i key={c} className={cn('size-3 rounded-[3px]', c)} />)} More</span>
             </CardHead>
             <Heatmap cells={p.heatmap} />
-            <p className="mt-3 mb-0 text-[13px] text-muted">{p.heatmap.reduce((s, v) => s + v * 2, 0)} solves in the last year.</p>
+            <p className="mt-3 mb-0 text-[13px] text-muted">{p.activityTotal != null ? `${p.activityTotal} accepted submissions on ${p.activeDays} days in the last year.` : `${p.heatmap.reduce((s, v) => s + v * 2, 0)} solves in the last year.`}</p>
           </Card>
           {own && <Card id="share"><CardHead title="Share your progress" sub="A clean landscape card for LinkedIn and a short vertical clip for Instagram, generated from your own data." /><ShareCards p={p} /></Card>}
         </div>
         <aside className="flex flex-col gap-4 lg:sticky lg:top-[94px]">
           <Card>
-            <CardHead as="h3" title="Strongest topics" />
-            <List>{strongest.map((t) => <div key={t.slug} className="flex w-full items-center gap-3"><IconBox><Icon name={t.icon} size={15} /></IconBox><span className="grow"><b>{t.name}</b><span className="block text-[13px] text-muted">{t.solved} solved</span></span><Status health={t.health} /><span className="tabular-nums">{fmt(t.rating)}</span></div>)}</List>
+            <CardHead as="h3" title={p.activityTotal != null ? 'Your topics' : 'Strongest topics'} />
+            {strongest.length ? (
+              <List>{strongest.map((t) => <div key={t.slug} className="flex w-full items-center gap-3"><IconBox><Icon name={t.icon} size={15} /></IconBox><span className="grow"><b>{t.name}</b>{p.activityTotal == null && <span className="block text-[13px] text-muted">{t.solved} solved</span>}</span><Tag tone={t.level}>{LEVEL_LABEL[t.level]}</Tag></div>)}</List>
+            ) : <p className="m-0 text-[13px] text-muted">No topics chosen yet.</p>}
             <Button variant="link" className="mt-2" onClick={() => setLevels(true)}>Level details</Button>
           </Card>
           <Card>

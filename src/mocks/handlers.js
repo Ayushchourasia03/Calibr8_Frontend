@@ -37,6 +37,7 @@ const routes = [
     setSession({ signedIn: true });
     return { ok: true, onboarded: session().onboarded };
   }],
+  ['POST', /^\/auth\/(login|register)$/, () => (setSession({ signedIn: true }), { ok: true, onboarded: session().onboarded })],
   ['POST', /^\/auth\/logout$/, () => (setSession({ signedIn: false, onboarded: false }), null)],
   ['POST', /^\/onboarding$/, (_, { levels }) => {
     for (const t of state.topics) if (levels?.[t.slug]) t.level = levels[t.slug];
@@ -67,22 +68,16 @@ const routes = [
     const sort = q.get('sort');
     if (sort === 'acceptance') items = [...items].sort((a, b) => b.acceptance - a.acceptance);
     if (sort === 'points') items = [...items].sort((a, b) => b.points - a.points);
-    const filtered = search || diff || status || topic;
     return {
-      items: items.slice(0, 25),
-      total: filtered ? items.length : D.PROBLEM_TOTAL,
-      page: Number(q.get('page') ?? 1),
-      pageSize: 25,
-      picked: ['rotating-lantern-array', 'coin-path-grid', 'island-counter'].map((id, i) => ({
-        ...D.problems.find((p) => p.id === id),
-        why: ['Next idea in your chain', 'Weakest topic', 'Not practised yet'][i],
-      })),
+      items,
+      total: items.length,
     };
   }],
   ['GET', /^\/problems\/([\w-]+)$/, ([id]) => {
     const base = D.problems.find((p) => p.id === id);
     if (!base) throw new ApiError({ status: 404, code: 'not_found', message: 'Problem not found.' });
-    return id === D.problemDetail.id ? D.problemDetail : { ...D.problemDetail, ...base, attempts: [], bestScore: 0, basePoints: base.points };
+    const detail = id === D.problemDetail.id ? D.problemDetail : { ...D.problemDetail, ...base, attempts: [], bestScore: 0, basePoints: base.points };
+    return session().signedIn ? detail : { ...detail, attempts: [], bestScore: 0 };
   }],
   ['GET', /^\/sql\/([\w-]+)$/, () => D.sqlProblem],
   ['POST', /^\/problems\/([\w-]+)\/reports$/, () => ({ ok: true })],
@@ -151,6 +146,7 @@ const routes = [
       { rank: meRank, name: state.me.name, initials: state.me.initials, rating: state.me.rating, score: state.me.score, streak: state.me.streak, strict: state.me.strictShare, me: true },
       ...D.neighbours.slice(1).map(([name, initials, rating, score, streak, strict]) => ({ rank: meRank + 1, name, initials, rating, score, streak, strict })),
     ];
+    if (!session().signedIn) return { scope, rows, around: [], me: null, college: null, seasonEndsInDays: 12 };
     return { scope, rows, around, me: { rank: meRank }, college: state.me.college, seasonEndsInDays: 12 };
   }],
   ['GET', /^\/profiles\/([\w-]+)$/, () => ({
@@ -161,7 +157,7 @@ const routes = [
     badges: D.badges,
   })],
   ['POST', /^\/colleges\/verify$/, () => ({ sent: true })],
-  ['GET', /^\/store$/, () => ({ ...D.store, coins: state.me.coins, score: state.me.score, freeDryRuns: state.me.freeDryRuns })],
+  ['GET', /^\/store$/, () => (session().signedIn ? { ...D.store, coins: state.me.coins, score: state.me.score, freeDryRuns: state.me.freeDryRuns } : { ...D.store, coins: 0, score: 0, freeDryRuns: 0 })],
   ['POST', /^\/store\/purchases$/, (_, { itemId }) => {
     const all = [...D.store.themes, ...D.store.editorLooks, ...D.store.avatars, ...D.store.dryRuns];
     const item = all.find((x) => x.id === itemId);
@@ -184,6 +180,9 @@ function heatmap() {
   });
 }
 
+/** Reads anyone can make without an account (browsing pages). */
+const PUBLIC_GET = /^\/(topics|practice|sql\/[\w-]+|problems(\/[\w-]+)?|library|algorithms(\/[\w-]+)?|videos\/[\w-]+|tracks(\/[\w-]+)?|leaderboards|store|profiles\/(?!me$)[\w-]+)$/;
+
 export async function handle(method, url, body = {}) {
   await sleep(120 + Math.random() * 180);
   const [path, qs = ''] = url.split('?');
@@ -191,9 +190,24 @@ export async function handle(method, url, body = {}) {
   for (const [m, re, fn] of routes) {
     const match = m === method && path.match(re);
     if (match) {
-      if (!/^\/(auth|me)/.test(path)) requireAuth();
+      if (!/^\/(auth|me)/.test(path) && !(method === 'GET' && PUBLIC_GET.test(path))) requireAuth();
       return structuredClone(fn(match.slice(1), body ?? {}, q) ?? null);
     }
   }
   throw new ApiError({ status: 404, code: 'not_found', message: `No mock for ${method} ${path}` });
 }
+
+/**
+ * Preview content for features the backend does not serve yet (videos, tracks, algorithms,
+ * dry run, revision…). Used by the real API layer; no session check, no artificial delay.
+ */
+export async function demo(method, url, body = {}) {
+  const [path, qs = ''] = url.split('?');
+  const q = new URLSearchParams(qs);
+  for (const [m, re, fn] of routes) {
+    const match = m === method && path.match(re);
+    if (match) return structuredClone(fn(match.slice(1), body ?? {}, q) ?? null);
+  }
+  throw new ApiError({ status: 404, code: 'not_found', message: `No preview content for ${method} ${path}` });
+}
+
