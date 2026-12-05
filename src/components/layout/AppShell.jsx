@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
-import { BarChart3, BookOpen, CalendarCheck, Check, Code2, Coins, Flame, Gem, List as ListIcon, Route, Search, ShoppingBag, Star, User } from 'lucide-react';
+import { BarChart3, BookOpen, CalendarCheck, Check, Code2, Coins, Flame, Gem, GraduationCap, List as ListIcon, Route, Search, ShoppingBag, Star, User } from 'lucide-react';
 import { useDaily, useMe } from '@/api/hooks';
 import { tierFor } from '@/lib/scoring';
 import { cn, fmt } from '@/lib/utils';
@@ -14,6 +14,7 @@ import { ThemeToggle } from './ThemeToggle';
 const RAIL = [
   ['/problems', 'Problems', ListIcon],
   ['/library', 'Library', BookOpen],
+  ['/prep', 'Prep Hub', GraduationCap],
   ['/tracks', 'Tracks', Route],
   ['/rankings', 'Rankings', BarChart3],
   ['/profile', 'Profile', User],
@@ -146,7 +147,7 @@ export function LeftRail() {
           to={to}
           className={({ isActive }) =>
             cn(
-              'group flex w-[72px] flex-col items-center gap-1.5 rounded-[18px] px-1 pt-2.5 pb-2 text-[11.5px] font-semibold no-underline transition max-md:w-auto max-md:flex-1 max-md:py-1.5 max-md:text-[10.5px]',
+              'group flex w-[72px] flex-col items-center gap-1.5 rounded-[18px] px-1 pt-2.5 pb-2 text-[11.5px] font-semibold whitespace-nowrap no-underline transition max-md:w-auto max-md:min-w-0 max-md:flex-1 max-md:px-0 max-md:py-1.5 max-md:text-[10px]',
               isActive ? 'text-fg' : 'text-muted hover:text-fg',
             )
           }
@@ -168,14 +169,17 @@ export function LeftRail() {
 /** App shell: floating top bar, labelled left rail, glowing content panel. */
 export function AppShell() {
   // The solve workspace (problem + editor side by side) uses the full width.
-  const wide = /^\/(problems|solve)\/[^/]+\/?$/.test(useLocation().pathname);
+  const { pathname } = useLocation();
+  const wide = /^\/(problems|solve)\/[^/]+\/?$/.test(pathname);
+  // the problem list has a side column, so it gets a wider page
+  const listWide = pathname === '/problems';
   return (
     <div className="grid min-h-screen grid-cols-[92px_minmax(0,1fr)] grid-rows-[auto_1fr] max-md:grid-cols-[minmax(0,1fr)]">
       <a href="#main" className="fixed -top-16 left-4 z-100 rounded-pill bg-accent px-4 py-2.5 font-semibold text-on-accent no-underline focus:top-3">Skip to content</a>
       <TopBar />
       <LeftRail />
       <main id="main" tabIndex={-1} className="app-panel col-start-2 row-start-2 min-h-[calc(100vh-94px)] min-w-0 focus:outline-none max-md:col-start-1 max-md:pb-24">
-        <div className={wide ? 'px-4 pt-4 pb-6 max-md:pt-4' : 'mx-auto max-w-[1240px] px-8.5 pt-7.5 pb-18 max-md:px-4 max-md:pt-5.5'}>
+        <div className={wide ? 'px-4 pt-4 pb-6 max-md:pt-4' : cn('mx-auto px-8.5 pt-7.5 pb-18 max-md:px-4 max-md:pt-5.5', listWide ? 'max-w-[1560px]' : 'max-w-[1240px]')}>
           <Outlet />
         </div>
       </main>

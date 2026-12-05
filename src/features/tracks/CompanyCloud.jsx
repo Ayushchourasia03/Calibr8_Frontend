@@ -83,3 +83,12 @@ export function CompanyCloud({ companies }) {
     </div>
   );
 }
+
+/** Rounded square company tile (logo or initials on the company colour), for lists. */
+export function CompanyTile({ c, size = 36 }) {
+  return (
+    <span aria-hidden="true" className="grid shrink-0 place-items-center overflow-hidden rounded-[10px] text-white" style={{ width: size, height: size, background: c.color }}>
+      <Logo c={c} d={size * 1.25} />
+    </span>
+  );
+}
