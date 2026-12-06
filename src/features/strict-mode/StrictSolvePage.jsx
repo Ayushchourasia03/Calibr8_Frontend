@@ -7,7 +7,7 @@ import { LANGUAGES, LEVEL_LABEL, STRICT } from '@/config';
 import { cn, duration, fmt } from '@/lib/utils';
 import { useElapsed, useInterval } from '@/hooks';
 import { Statement } from '@/features/problems';
-import { CodeEditor, useAttempt, useAttemptSignals } from '@/features/attempts';
+import { CodeEditor, useAttempt } from '@/features/attempts';
 import { Accordion, Banner, Button, Card, CodeView, Coin, Field, Modal, PageSkeleton, Select, StateIcon, Tag, TextArea } from '@/components/ui';
 import { FocusLayout } from '@/components/layout/SiteLayout';
 import { Logo } from '@/components/layout/Logo';
@@ -61,7 +61,6 @@ export function StrictSolvePage() {
   const me = useMe().data;
   const q = useProblem(problemId);
   const attemptId = useAttempt(problemId, 'strict');
-  const signals = useAttemptSignals(attemptId);
   const editorRoot = useRef(null);
   const [consented, setConsented] = useState(false);
   const { state, dispatch, enterFullscreen, onEditorMount } = useStrictGuard({ attemptId, editorRoot, accommodation: me?.accommodation, enabled: !!attemptId });
@@ -131,7 +130,7 @@ export function StrictSolvePage() {
             </Select>
             <Tag tone="strict">Autocomplete off</Tag><Tag>Draft autosaves</Tag>
           </div>
-          <CodeEditor value={value} onChange={setCode} language={lang} strict onMount={(editor, monaco) => { onEditorMount(editor, monaco); signals.onEditorMount(editor); }} readOnly={state.phase === PHASE.LOCKED || state.phase === PHASE.SUBMITTED} />
+          <CodeEditor value={value} onChange={setCode} language={lang} strict onMount={onEditorMount} readOnly={state.phase === PHASE.LOCKED || state.phase === PHASE.SUBMITTED} />
           <div className="border-t border-line px-4 py-3.5 font-mono text-[13px] text-code-fg">
             <span className="font-sans text-xs font-semibold tracking-[0.05em] text-muted uppercase">Last result</span>
             <p className="mt-1 mb-0">{result ? `Verdict: ${result.verdict} · Tier ${result.tier} reached` : 'No submission yet'} <span className="text-muted">(strict shows verdict and tier only)</span></p>

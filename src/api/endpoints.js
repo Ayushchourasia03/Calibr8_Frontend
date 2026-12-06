@@ -24,8 +24,6 @@ const notAvailable = (what) => {
 };
 
 // attempts are a front-end idea: "<mode>:<problem slug>". The backend judges by problem.
-/** attempt id → backend telemetry session id (diagnostic engine). */
-const attemptSessions = new Map();
 
 const attemptOf = (attemptId = '') => {
   const i = attemptId.indexOf(':');
@@ -160,36 +158,18 @@ const real = {
   report: () => notAvailable('Reporting a problem'),
 
   // ---------- attempts (judged by the backend per problem) ----------
-  async openAttempt(problemId, mode) {
-    const id = `${mode}:${problemId}`;
-    // Diagnostic telemetry session (signed in only). Optional: practice works without it.
-    if (getToken()) {
-      try {
-        const res = await api.post('/attempts/sessions', { problemId, mode });
-        attemptSessions.set(id, res.session.id);
-      } catch {
-        attemptSessions.delete(id);
-      }
-    }
-    return { id, problemId, mode };
-  },
-  /** Editor signal counts for the open telemetry session (counts and timings only). */
-  attemptSignals(attemptId, signals, { keepalive = false } = {}) {
-    const sid = attemptSessions.get(attemptId);
-    if (!sid) return Promise.resolve(null);
-    return api.post(`/attempts/sessions/${encodeURIComponent(sid)}/signals`, signals, { keepalive, idempotent: false }).catch(() => null);
-  },
+  openAttempt: async (problemId, mode) => ({ id: `${mode}:${problemId}`, problemId, mode }),
   revealHint: () => notAvailable('Hints for this problem'),
   saveNote: async (problemId, text) => (notes.set(problemId, text), { ok: true }),
   saveDraft: async (attemptId, code, language) => (drafts.set(attemptOf(attemptId).problemId, language, code), { savedAt: new Date().toISOString() }),
   async runSample(attemptId, code, language) {
     const { problemId } = attemptOf(attemptId);
-    const res = await api.post(`/problems/${encodeURIComponent(problemId)}/run`, { language: A.langKey(language), code, attemptSessionId: attemptSessions.get(attemptId) });
+    const res = await api.post(`/problems/${encodeURIComponent(problemId)}/run`, { language: A.langKey(language), code });
     return A.toRunResult(res);
   },
   async submit(attemptId, code, language) {
     const { problemId, mode } = attemptOf(attemptId);
-    const res = await api.post(`/problems/${encodeURIComponent(problemId)}/submit`, { language: A.langKey(language), code, wait: true, attemptSessionId: attemptSessions.get(attemptId) });
+    const res = await api.post(`/problems/${encodeURIComponent(problemId)}/submit`, { language: A.langKey(language), code, wait: true });
     const sub = A.toSubmission(res, { mode, language });
     attemptLog.add(problemId, { id: sub.id, tier: sub.tier, verdict: sub.verdictLabel, mode, language, points: sub.points });
     return sub;

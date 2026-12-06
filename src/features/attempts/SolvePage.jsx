@@ -13,7 +13,6 @@ import { Statement } from '@/features/problems';
 import { Banner, Button, ErrorState, Field, IconButton, Kbd, List, Modal, PageSkeleton, Select, Tabs, Tag, TextArea } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { CodeEditor } from './CodeEditor';
-import { useAttemptSignals } from './signals';
 import { ResultDrawer } from './ResultDrawer';
 import { useDragSize } from './useDragSize';
 
@@ -90,7 +89,6 @@ export function SolvePage() {
   const navigate = useNavigate();
   const q = useProblem(problemId);
   const attemptId = useAttempt(problemId, 'relaxed');
-  const signals = useAttemptSignals(attemptId);
   const { data: me } = useMe();
   const gate = useSignInGate();
   const loc = useLocation();
@@ -159,10 +157,6 @@ export function SolvePage() {
       /* shown in the result drawer */
     }
   });
-  const { noteHintView } = signals;
-  useEffect(() => {
-    if (leftTab === 'hints') noteHintView();
-  }, [leftTab, noteHintView]);
   useHotkey("mod+'", doRun, { allowInInputs: true });
   useHotkey('mod+enter', doSubmit, { allowInInputs: true });
   useHotkey('alt+h', () => { setLeftOpen(true); setLeftTab('hints'); }, { allowInInputs: true });
@@ -251,7 +245,7 @@ export function SolvePage() {
             </button>
           </div>
           <div className="min-h-[300px] flex-1 lg:min-h-0">
-            <CodeEditor value={code ?? ''} onChange={setCode} language={lang} height="100%" onMount={signals.onEditorMount} />
+            <CodeEditor value={code ?? ''} onChange={setCode} language={lang} height="100%" />
           </div>
           <div className="shrink-0 border-t border-line bg-card" style={drawerOpen ? { height: `${drawer.size}%` } : undefined}>
             <ResultDrawer
