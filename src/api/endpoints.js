@@ -1,7 +1,7 @@
 import { ApiError, USE_MOCKS, api, beacon } from './client';
 import * as A from './adapters';
 import { getToken, setToken } from '@/lib/session';
-import { attemptLog, drafts, notes, setLocalUser } from '@/lib/localData';
+import { attemptLog, drafts, notes, setLocalUser, strictConsent } from '@/lib/localData';
 
 /*
  * Every call the front end makes.
@@ -24,6 +24,9 @@ const notAvailable = (what) => {
 };
 
 // attempts are a front-end idea: "<mode>:<problem slug>". The backend judges by problem.
+/** attempt id → backend telemetry session id (diagnostic engine). */
+const attemptSessions = new Map();
+
 const attemptOf = (attemptId = '') => {
   const i = attemptId.indexOf(':');
   return i > 0 ? { mode: attemptId.slice(0, i), problemId: attemptId.slice(i + 1) } : { mode: 'relaxed', problemId: attemptId };
@@ -57,7 +60,7 @@ const real = {
     // /auth/me has the header stats (and grants the daily login coin); /users/me adds college, branch, batch, state, country
     const [me, profile, daily] = await Promise.all([api.get('/auth/me'), api.get('/users/me').catch(() => null), api.get('/daily-problem').catch(() => null)]);
     setLocalUser(me.user.id);
-    return A.toMe({ ...me, user: { ...profile?.user, ...me.user, ...pickAcademic(profile?.user) } }, daily);
+    return { ...A.toMe({ ...me, user: { ...profile?.user, ...me.user, ...pickAcademic(profile?.user) } }, daily), strictConsentAt: strictConsent.get() };
   },
   login: (email, password) => api.post('/auth/login', { email, password }, { auth: false }).then(signedIn),
   register: (name, email, password) => api.post('/auth/register', { name, email, password }, { auth: false }).then(signedIn),
@@ -96,7 +99,8 @@ const real = {
     for (const k of ['name', 'college', 'branch', 'batch', 'state', 'country']) if (patch[k] !== undefined) profile[k] = patch[k];
     if (Object.keys(profile).length) jobs.push(api.patch('/users/me', profile));
     if (patch.preferredLanguage) jobs.push(api.patch('/users/me/language', { language: A.langKey(patch.preferredLanguage) }));
-    if (!jobs.length) notAvailable('Saving this setting');
+    if (patch.strictConsentAt) strictConsent.set(patch.strictConsentAt); // kept on this device until the backend stores it
+    if (!jobs.length && !patch.strictConsentAt) notAvailable('Saving this setting');
     await Promise.all(jobs);
     return { ok: true };
   },
@@ -156,18 +160,36 @@ const real = {
   report: () => notAvailable('Reporting a problem'),
 
   // ---------- attempts (judged by the backend per problem) ----------
-  openAttempt: async (problemId, mode) => ({ id: `${mode}:${problemId}`, problemId, mode }),
+  async openAttempt(problemId, mode) {
+    const id = `${mode}:${problemId}`;
+    // Diagnostic telemetry session (signed in only). Optional: practice works without it.
+    if (getToken()) {
+      try {
+        const res = await api.post('/attempts/sessions', { problemId, mode });
+        attemptSessions.set(id, res.session.id);
+      } catch {
+        attemptSessions.delete(id);
+      }
+    }
+    return { id, problemId, mode };
+  },
+  /** Editor signal counts for the open telemetry session (counts and timings only). */
+  attemptSignals(attemptId, signals, { keepalive = false } = {}) {
+    const sid = attemptSessions.get(attemptId);
+    if (!sid) return Promise.resolve(null);
+    return api.post(`/attempts/sessions/${encodeURIComponent(sid)}/signals`, signals, { keepalive, idempotent: false }).catch(() => null);
+  },
   revealHint: () => notAvailable('Hints for this problem'),
   saveNote: async (problemId, text) => (notes.set(problemId, text), { ok: true }),
   saveDraft: async (attemptId, code, language) => (drafts.set(attemptOf(attemptId).problemId, language, code), { savedAt: new Date().toISOString() }),
   async runSample(attemptId, code, language) {
     const { problemId } = attemptOf(attemptId);
-    const res = await api.post(`/problems/${encodeURIComponent(problemId)}/run`, { language: A.langKey(language), code });
+    const res = await api.post(`/problems/${encodeURIComponent(problemId)}/run`, { language: A.langKey(language), code, attemptSessionId: attemptSessions.get(attemptId) });
     return A.toRunResult(res);
   },
   async submit(attemptId, code, language) {
     const { problemId, mode } = attemptOf(attemptId);
-    const res = await api.post(`/problems/${encodeURIComponent(problemId)}/submit`, { language: A.langKey(language), code, wait: true });
+    const res = await api.post(`/problems/${encodeURIComponent(problemId)}/submit`, { language: A.langKey(language), code, wait: true, attemptSessionId: attemptSessions.get(attemptId) });
     const sub = A.toSubmission(res, { mode, language });
     attemptLog.add(problemId, { id: sub.id, tier: sub.tier, verdict: sub.verdictLabel, mode, language, points: sub.points });
     return sub;
@@ -252,9 +274,17 @@ const real = {
   async store() {
     // only themes exist in the backend store; the other sections stay empty (and hidden)
     const empty = { editorLooks: [], avatars: [], dryRuns: [], coinPacks: [], purchases: [] };
-    if (!getToken()) return { ...empty, themes: GUEST_THEMES.map(toStoreTheme), coins: 0, ledger: [], guest: true };
-    const [themes, history] = await Promise.all([api.get('/themes'), api.get('/coins/history', { query: { limit: 50 } }).catch(() => ({ transactions: [] }))]);
-    return { ...empty, themes: themes.themes.map(toStoreTheme), coins: themes.coins, ledger: history.transactions.map(A.toLedgerRow) };
+    const catalogue = { ...empty, themes: GUEST_THEMES.map(toStoreTheme), coins: 0, ledger: [], guest: true };
+    if (!getToken()) return catalogue;
+    try {
+      const [themes, history] = await Promise.all([api.get('/themes'), api.get('/coins/history', { query: { limit: 50 } }).catch(() => ({ transactions: [] }))]);
+      return { ...empty, themes: themes.themes.map(toStoreTheme), coins: themes.coins, ledger: history.transactions.map(A.toLedgerRow) };
+    } catch (err) {
+      if (err?.name === 'AbortError') throw err;
+      // Session ended (the client already dropped the token) or the server is unreachable:
+      // the catalogue is static, so the Store still opens; only coins and owned themes are missing.
+      return getToken() ? { ...catalogue, offline: true } : catalogue;
+    }
   },
   purchase: (itemId) => api.post(`/themes/${encodeURIComponent(itemId)}/buy`),
   applyTheme: (slug) => api.put('/themes/apply', { slug }),

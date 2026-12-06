@@ -1,27 +1,14 @@
-import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
-import { useMe } from '@/api/hooks';
+import { Link, Outlet, ScrollRestoration } from 'react-router';
 import { Button } from '@/components/ui';
+import { TopBar } from './AppShell';
 import { Logo } from './Logo';
-import { ThemeToggle } from './ThemeToggle';
 
-/** Marketing / public pages: no app chrome. */
+/** Public pages (landing, legal, auth): the same top bar as the app, no side rail. */
 export function SiteLayout({ footer = true }) {
-  const { data: me } = useMe();
-  const onAuth = useLocation().pathname.startsWith('/auth');
   return (
     <div className="min-h-screen">
       <a href="#main" className="fixed -top-16 left-4 z-100 rounded-pill bg-accent px-4 py-2.5 font-semibold text-on-accent no-underline focus:top-3">Skip to content</a>
-      <header className="sticky top-3 z-30 mx-auto mt-3 flex h-[62px] w-[min(1180px,calc(100%-24px))] items-center gap-4 rounded-pill border border-line bg-topbar pr-2.5 pl-5 shadow-glow glass">
-        <Logo />
-        <div className="ml-auto flex items-center gap-2">
-          <ThemeToggle />
-          {me ? (
-            <Button size="sm" to="/today">Open app</Button>
-          ) : (
-            !onAuth && <Button size="sm" to="/auth">Get started</Button>
-          )}
-        </div>
-      </header>
+      <TopBar />
       <main id="main" tabIndex={-1} className="focus:outline-none">
         <Outlet />
       </main>
@@ -35,7 +22,7 @@ const FOOTER_COLUMNS = [
   ['Topics', [['/library/array', 'Arrays'], ['/library/string', 'Strings'], ['/library/linked-list', 'Linked list'], ['/library/stack-and-queue', 'Stack and queue'], ['/library/tree', 'Trees'], ['/library/graph', 'Graphs'], ['/library/dynamic-programming', 'Dynamic programming'], ['/library', 'All topics']]],
   ['CS fundamentals', [['/study/dbms', 'DBMS'], ['/study/os', 'Operating systems'], ['/study/cn', 'Computer networks'], ['/study/oops', 'OOPs'], ['/study/system-design', 'System design'], ['/study', 'All subjects']]],
   ['Practice', [['/today', "Today's question"], ['/problems', 'Problem set'], ['/rankings', 'Rankings'], ['/algorithms', 'Algorithms library'], ['/store', 'Theme store']]],
-  ['Calibr8', [['/#how', 'How it works'], ['/#scoring', 'Scoring'], ['/#modes', 'Relaxed and strict'], ['/rankings', 'Rankings'], ['/store', 'Store'], ['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/privacy#strict', 'Strict-mode data']]],
+  ['Calibr8', [['/#how', 'How it works'], ['/#scoring', 'Scoring'], ['/#modes', 'Relaxed and strict'], ['/#ranks', 'Ranks'], ['/tracks', 'Company tracks'], ['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/privacy#strict', 'Strict-mode data']]],
 ];
 
 export function SiteFooter() {
@@ -46,7 +33,7 @@ export function SiteFooter() {
           <div>
             <Logo />
             <p className="mt-4 max-w-[300px] leading-relaxed">Get better quietly. The right question, in the right amount, every day.</p>
-            <Button size="sm" to="/problems" className="mt-5">Start free</Button>
+            <Button size="sm" to="/auth" className="mt-5">Get started</Button>
           </div>
           <nav aria-label="Footer" className="grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-4">
             {FOOTER_COLUMNS.map(([title, links]) => (
@@ -60,7 +47,7 @@ export function SiteFooter() {
           </nav>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line py-6 text-xs text-subtle">
-          <p className="m-0 max-w-[560px]">Company tracks are labelled “style of” and are built from public patterns. Calibr8 is not affiliated with any company.</p>
+          <p className="m-0 max-w-[640px]">Company processes and pay are as reported publicly by candidates and change between years. Calibr8 is not affiliated with any company listed.</p>
         </div>
       </div>
     </footer>

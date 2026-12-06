@@ -122,7 +122,7 @@ function HeroPreview() {
         <div className="grid grid-cols-7 gap-1.5">
           {WEEK.map(([d, st], i) => (
             <span key={i} className="flex flex-col items-center gap-1 text-[10.5px] text-muted">
-              <span className={cn('grid size-7 place-items-center rounded-[9px]', st === 'done' && 'bg-grad text-white', st === 'freeze' && 'border border-sky-400/70 bg-sky-400/15 text-sky-400', st === 'today' && 'border border-dashed border-accent-2 text-accent-text')}>
+              <span className={cn('grid size-7 place-items-center rounded-[9px]', st === 'done' && 'bg-grad text-on-accent', st === 'freeze' && 'border border-sky-400/70 bg-sky-400/15 text-sky-400', st === 'today' && 'border border-dashed border-accent-2 text-accent-text')}>
                 {st === 'done' && <Check size={12} strokeWidth={3} />}
                 {st === 'freeze' && <Snowflake size={12} />}
               </span>
@@ -134,7 +134,7 @@ function HeroPreview() {
 
       <div className="absolute -top-9 -right-6 animate-float rounded-lg border border-line-strong bg-topbar px-4 py-3 shadow-pop glass [animation-delay:-3s] max-sm:hidden">
         <span className="text-xs text-muted">Your tier</span>
-        <div className="mt-1 flex items-center gap-2"><span className="tier-gem-spark size-6 rounded-[8px] bg-[image:var(--tier-c)]" /><b className="text-[17px]">Spark</b><span className="text-xs text-success">+86 this week</span></div>
+        <div className="mt-1 flex items-center gap-2"><span className="tier-gem-spark size-6 rounded-[8px] bg-[image:var(--tier-c)]" /><b className="text-[17px]">Spark 2</b><span className="text-xs text-success">+86 this week</span></div>
       </div>
     </div>
   );
@@ -167,7 +167,7 @@ export function LandingPage() {
             One personalised question a day, at exactly your level. Coding, SQL, aptitude, CS fundamentals and verbal, all in one place, so you improve without noticing the climb.
           </p>
           <div className="flex animate-rise flex-wrap items-center gap-3 [animation-delay:.44s]">
-            <Button size="lg" to="/problems">Start free <ArrowRight size={18} aria-hidden="true" /></Button>
+            <Button size="lg" to="/auth">Get started <ArrowRight size={18} aria-hidden="true" /></Button>
             <Button size="lg" variant="ghost" href="#how" className="bg-topbar glass">See how it works</Button>
           </div>
           <div className="mt-7 flex animate-rise flex-wrap gap-x-5 gap-y-2 text-[13px] text-subtle [animation-delay:.52s]">
@@ -211,9 +211,9 @@ export function LandingPage() {
           {FEATURES.map(([I, t, points], i) => (
             <Reveal key={t} delay={(i % 3) * 80} className="h-full">
               <Card as="div" pad="sm" className="group flex h-full gap-4 transition duration-200 hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-glow">
-                <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-grad text-white shadow-btn"><I size={19} aria-hidden="true" /></span>
+                <IconBox><I size={18} aria-hidden="true" /></IconBox>
                 <div className="min-w-0">
-                  <h3 className="mb-1.5 text-[18px] leading-tight font-bold tracking-[-0.02em]">{t}</h3>
+                  <h3 className="mb-1.5 text-[17px] leading-tight">{t}</h3>
                   <ul className="m-0 grid list-none gap-0.5 p-0">
                     {points.map((pt) => (
                       <li key={pt} className="flex items-start gap-1.5 text-[12.5px] text-muted">
@@ -374,7 +374,7 @@ export function LandingPage() {
       </Section>
 
       <Section eyebrow="Why Calibr8" title={<>What bothers you elsewhere, <B>fixed here.</B></>} lead="The things students tell us they hate about practice sites, and what we do about each one." className="pb-8 max-md:pb-6" />
-      <Reveal><PainMarquee /></Reveal>
+      <Reveal className="mx-auto max-w-[1360px] px-[8vw] max-md:px-5"><PainMarquee /></Reveal>
 
 
       <Section id="ranks">
@@ -383,7 +383,7 @@ export function LandingPage() {
           <div className="landing-bg__grid opacity-60" style={{ '--cell': '48px' }} aria-hidden="true" />
           <div className="relative">
             <div className="mx-auto max-w-[640px] text-center">
-              <span className="mb-5 inline-flex items-center gap-2 rounded-pill border border-line-strong bg-topbar px-3.5 py-1 text-[13px] text-muted glass"><Sparkles size={14} className="text-accent-text" aria-hidden="true" />Seven ranks. One honest climb.</span>
+              <Eyebrow className="mb-3">Seven ranks. One honest climb.</Eyebrow>
               <h2 id="ranks-t" className="text-[clamp(40px,6vw,76px)] leading-[0.98] font-light tracking-[-0.05em]">Find your rank.<br /><span className="text-grad-flow font-semibold">Beginner to Zenith.</span></h2>
               <p className="mx-auto mt-4 mb-7 max-w-[500px] text-[17px] text-muted">Everyone starts as a Beginner. Each rank means you can actually do something new, and Zenith takes a year or two of steady, honest work.</p>
               <div className="flex flex-wrap justify-center gap-3">

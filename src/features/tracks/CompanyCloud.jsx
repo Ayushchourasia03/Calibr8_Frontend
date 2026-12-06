@@ -13,7 +13,7 @@ const initials = (name) => name.replace(/[^A-Za-z ]/g, ' ').split(' ').filter(Bo
  * Company logo: /logos/<slug>.svg (or .png) from /public when the file exists, shown white on the
  * company colour. Falls back to initials until a logo file is added.
  */
-function Logo({ c, d }) {
+export function Logo({ c, d }) {
   const [src, setSrc] = useState(`/logos/${c.slug}.svg`);
   if (!src) return <span className="font-display font-extrabold" style={{ fontSize: d * 0.28 }}>{initials(c.name)}</span>;
   return (
@@ -81,5 +81,14 @@ export function CompanyCloud({ companies }) {
         })}
       </ul>
     </div>
+  );
+}
+
+/** Rounded square company tile (logo or initials on the company colour), for lists. */
+export function CompanyTile({ c, size = 36 }) {
+  return (
+    <span aria-hidden="true" className="grid shrink-0 place-items-center overflow-hidden rounded-[10px] text-white" style={{ width: size, height: size, background: c.color }}>
+      <Logo c={c} d={size * 1.25} />
+    </span>
   );
 }

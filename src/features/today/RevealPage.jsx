@@ -1,6 +1,6 @@
 import { Gem, Share2, X } from 'lucide-react';
 import { useMe } from '@/api/hooks';
-import { tierFor } from '@/lib/scoring';
+import { rankFor } from '@/lib/scoring';
 import { fmt } from '@/lib/utils';
 import { Button, Card, IconButton, Stat } from '@/components/ui';
 import { FocusLayout } from '@/components/layout/SiteLayout';
@@ -13,7 +13,8 @@ const COLORS = ['#2f8bff', '#7cc0ff', '#8b7bff', '#fbbf24', '#ff6b81', '#34d399'
 export function RevealPage() {
   const { data: me } = useMe();
   if (!me) return null;
-  const tier = tierFor(me.rating).name;
+  const rank = rankFor(me.rating);
+  const tier = rank.name;
   return (
     <FocusLayout bar={<><Logo /><span className="grow" /><ThemeToggle /><IconButton label="Close" to="/today"><X size={18} aria-hidden="true" /></IconButton></>}>
       <div className="relative grid min-h-[calc(100vh-120px)] place-items-center overflow-hidden px-5 py-10 text-center">
@@ -24,7 +25,7 @@ export function RevealPage() {
         </div>
         <div className="relative max-w-[760px]">
           <div className="text-xs font-bold tracking-[0.09em] text-accent-text uppercase">Calibration complete · {me.calibrationDay} days</div>
-          <div className={`tier-gem-${tier.toLowerCase()} mx-auto mt-14 mb-12 grid size-40 rotate-45 animate-reveal place-items-center rounded-[46px]`} style={{ background: 'var(--tier-c)' }} aria-hidden="true">
+          <div className={`tier-gem-${rank.tier.name.toLowerCase()} mx-auto mt-14 mb-12 grid size-40 rotate-45 animate-reveal place-items-center rounded-[46px]`} style={{ background: 'var(--tier-c)' }} aria-hidden="true">
             <Gem size={72} className="-rotate-45 text-white" />
           </div>
           <p className="mb-1 text-[17px] text-muted">Your tier is</p>

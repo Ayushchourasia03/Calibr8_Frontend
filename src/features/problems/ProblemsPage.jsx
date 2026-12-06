@@ -1,32 +1,72 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { Check, ChevronDown, RefreshCw, Search, Shuffle, X } from 'lucide-react';
+import { ArrowUpDown, ChevronDown, ChevronRight, Search, Shuffle, X } from 'lucide-react';
 import { useCategories, useProblems } from '@/api/hooks';
 import { cn } from '@/lib/utils';
-import { ErrorState, Skeleton, Verified } from '@/components/ui';
+import { ErrorState, Skeleton } from '@/components/ui';
+import { DIFFS, DailyCard, ProblemRow, Ring, TableHead, problemHref } from './parts';
+import { COMPANIES, CompanyTile } from '@/features/tracks';
 
-const STATUS = {
-  solved: ['bg-success-bg text-success', Check, 'Solved'],
-  tried: ['bg-warn-bg text-warn', RefreshCw, 'Attempted'],
-  todo: ['border border-dashed border-line-strong', null, 'Not solved'],
-};
-export function StatusIcon({ status }) {
-  const [cls, I, label] = STATUS[status] ?? STATUS.todo;
-  return <span role="img" aria-label={label} title={label} className={`inline-grid size-[22px] place-items-center rounded-full ${cls}`}>{I && <I size={13} aria-hidden="true" />}</span>;
-}
-export const problemHref = (p) => (p.kind === 'sql' ? `/sql/${p.id}` : `/problems/${p.id}`);
-
-const DIFF = {
-  easy: ['Easy', 'text-success'],
-  medium: ['Medium', 'text-warn'],
-  hard: ['Hard', 'text-danger'],
-};
-const DIFF_OPTIONS = [['', 'Difficulty'], ['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']];
-const STATUS_OPTIONS = [['', 'Status'], ['solved', 'Solved'], ['todo', 'Not solved']];
+const STATUS_OPTIONS = [['', 'Any status'], ['todo', 'Not solved'], ['solved', 'Solved']];
 const SORT_OPTIONS = [['', 'Default order'], ['acceptance', 'Acceptance'], ['points', 'Points']];
 
 /** Rows are rendered in batches as you scroll, so a long catalogue stays fast without pages. */
 const BATCH = 60;
+
+/* ---------------- header progress ---------------- */
+
+function ProgressStrip({ all }) {
+  if (!all.length) return <div className="h-[84px] w-full max-w-[520px] animate-pulse rounded-lg bg-fill" />;
+  const solved = all.filter((p) => p.status === 'solved').length;
+  return (
+    <section aria-label="Your progress" className="flex w-full max-w-[560px] items-stretch overflow-hidden rounded-lg border border-line bg-card shadow-card glass">
+      <div className="flex items-center gap-3 px-4 py-3">
+        <div className="relative">
+          <Ring value={solved / all.length} />
+          <span className="absolute inset-0 grid place-items-center text-[12px] font-bold tabular-nums">{Math.round((solved / all.length) * 100)}%</span>
+        </div>
+        <div>
+          <b className="block font-display text-[20px] leading-none tabular-nums">{solved}<span className="text-[14px] font-semibold text-subtle">/{all.length}</span></b>
+          <span className="text-[12px] text-muted">solved</span>
+        </div>
+      </div>
+      <div className="grid min-w-0 grow grid-cols-3 border-l border-line">
+        {DIFFS.map(([k, label]) => {
+          const total = all.filter((p) => p.difficulty === k).length;
+          const done = all.filter((p) => p.difficulty === k && p.status === 'solved').length;
+          return (
+            <div key={k} className="flex min-w-0 flex-col justify-center gap-1.5 border-l border-line px-3.5 first:border-l-0 max-sm:px-2.5">
+              <span className="flex items-baseline justify-between gap-2 text-[12px] max-sm:flex-col max-sm:gap-0"><b style={{ color: `var(--${k})` }}>{label}</b><span className="text-muted tabular-nums">{done}/{total}</span></span>
+              <span className="h-1.5 overflow-hidden rounded-pill bg-fill-2"><span className="block h-full rounded-pill" style={{ width: `${total ? (done / total) * 100 : 0}%`, background: `var(--${k})` }} /></span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/* ---------------- toolbar ---------------- */
+
+/** Compact dropdown that reads like a pill; native select underneath for keyboard and screen readers. */
+function FilterSelect({ label, value, onChange, options, icon: I }) {
+  const current = options.find(([v]) => v === value) ?? options[0];
+  return (
+    <label className={cn('relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill border px-3.5 text-[13px] transition-colors', value ? 'border-line-strong bg-fill-2 font-semibold text-fg' : 'border-line bg-card text-muted hover:text-fg')}>
+      <span className="sr-only">{label}</span>
+      {I && <I size={14} aria-hidden="true" />}
+      <span aria-hidden="true">{current[1]}</span>
+      <ChevronDown size={14} aria-hidden="true" />
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0">
+        {options.map(([v, l]) => <option key={v || 'any'} value={v}>{l}</option>)}
+      </select>
+    </label>
+  );
+}
+
+/* ---------------- list ---------------- */
+
+/* ---------------- page ---------------- */
 
 export function ProblemsPage() {
   const [params, setParams] = useSearchParams();
@@ -45,10 +85,13 @@ export function ProblemsPage() {
 
   const query = Object.fromEntries(params);
   const q = useProblems(query);
+  const allQ = useProblems({});
   const categories = useCategories();
   const items = useMemo(() => q.data?.items ?? [], [q.data]);
+  const all = useMemo(() => allQ.data?.items ?? [], [allQ.data]);
+  const topicCount = useMemo(() => all.reduce((m, p) => m.set(p.topic, (m.get(p.topic) ?? 0) + 1), new Map()), [all]);
   const topics = (categories.data ?? []).filter((c) => c.totalProblems > 0);
-  const solved = items.filter((p) => p.status === 'solved').length;
+  const difficulty = params.get('difficulty') ?? '';
 
   const [shown, setShown] = useState(BATCH);
   useEffect(() => setShown(BATCH), [params]);
@@ -66,117 +109,159 @@ export function ProblemsPage() {
     const from = pool.length ? pool : items;
     if (from.length) navigate(problemHref(from[Math.floor(Math.random() * from.length)]));
   };
-
-  const active = [
-    ['difficulty', DIFF_OPTIONS.find(([v]) => v === params.get('difficulty'))?.[1]],
-    ['status', STATUS_OPTIONS.find(([v]) => v === params.get('status'))?.[1]],
-    ['topic', params.get('topic')],
-    ['sort', params.get('sort') && `Sort: ${SORT_OPTIONS.find(([v]) => v === params.get('sort'))?.[1]}`],
-  ].filter(([k, label]) => params.get(k) && label);
+  const clear = () => { setText(''); setParams({}, { replace: true }); };
+  const filtered = ['q', 'difficulty', 'status', 'topic', 'sort'].some((k) => params.get(k));
 
   return (
-    <>
-      <header className="mb-6">
-        <h1 className="m-0 text-[clamp(28px,3vw,36px)] font-semibold tracking-[-0.03em]">Problems</h1>
-        <p className="mt-1.5 mb-0 max-w-[640px] text-muted">Every problem is judged on three tiers of tests: brute force, better and optimal.</p>
-      </header>
-
-      <form role="search" aria-label="Filter problems" onSubmit={(e) => e.preventDefault()} className="flex flex-wrap items-center gap-2">
-        <label className="relative min-w-[220px] flex-1 sm:max-w-[320px]">
-          <span className="sr-only">Search problems</span>
-          <Search size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-subtle" />
-          <input
-            type="search"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Search questions"
-            className="h-9 w-full rounded-md border border-transparent bg-fill pr-3 pl-9 text-sm text-fg placeholder:text-subtle focus:border-line-strong focus:outline-none"
-          />
-        </label>
-        <FilterSelect label="Difficulty" value={params.get('difficulty') ?? ''} onChange={(v) => set('difficulty', v)} options={DIFF_OPTIONS} />
-        <FilterSelect label="Status" value={params.get('status') ?? ''} onChange={(v) => set('status', v)} options={STATUS_OPTIONS} />
-        <FilterSelect label="Topic" value={params.get('topic') ?? ''} onChange={(v) => set('topic', v)} options={[['', 'Topic'], ...topics.map((c) => [c.name, c.name])]} />
-        <FilterSelect label="Sort" value={params.get('sort') ?? ''} onChange={(v) => set('sort', v)} options={SORT_OPTIONS} placeholder="Sort" />
-        <div className="ml-auto flex items-center gap-3">
-          {items.length > 0 && <span className="text-[13px] text-muted tabular-nums max-sm:hidden"><b className="font-semibold text-fg">{solved}</b>/{items.length} solved</span>}
-          <button
-            type="button"
-            onClick={random}
-            disabled={!items.length}
-            className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md bg-accent px-3.5 text-sm font-semibold text-on-accent transition hover:opacity-90 disabled:cursor-default disabled:opacity-50"
-          >
-            <Shuffle size={15} aria-hidden="true" /> Surprise me
-          </button>
-        </div>
-      </form>
-
-      {active.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          {active.map(([k, label]) => (
-            <button key={k} type="button" onClick={() => set(k, '')} className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-line bg-card px-2.5 py-1 text-[12.5px] text-fg hover:border-line-strong">
-              {label} <X size={13} aria-hidden="true" className="text-subtle" /><span className="sr-only">remove filter</span>
-            </button>
-          ))}
-          <button type="button" onClick={() => { setText(''); setParams({}, { replace: true }); }} className="cursor-pointer text-[12.5px] text-muted hover:text-fg">Clear all</button>
-        </div>
-      )}
-
-      <div className="mt-4" aria-live="polite" aria-busy={q.isFetching}>
-        {q.isError ? (
-          <ErrorState error={q.error} onRetry={q.refetch} />
-        ) : q.isPending ? (
-          <div className="space-y-1.5">{Array.from({ length: 10 }, (_, i) => <Skeleton key={i} className="h-11 rounded-md" />)}</div>
-        ) : items.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-line-strong px-6 py-14 text-center">
-            <p className="m-0 font-semibold">No questions match these filters.</p>
-            <button type="button" onClick={() => { setText(''); setParams({}, { replace: true }); }} className="mt-2 cursor-pointer text-sm text-accent-text">Clear filters</button>
+    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="min-w-0">
+        <header className="mb-5 flex flex-wrap items-end justify-between gap-5">
+          <div className="min-w-0">
+            <h1 className="m-0 text-[clamp(28px,3vw,38px)] tracking-[-0.035em]">Problems</h1>
+            <p className="m-0 mt-1 max-w-[520px] text-[14.5px] text-muted">Every problem is judged on three tiers of tests: brute force, better and optimal. Points count on your first solve.</p>
           </div>
-        ) : (
-          <ol className="m-0 list-none p-0" aria-label="Problems">
-            {items.slice(0, shown).map((p, i) => {
-              const [dl, dc] = DIFF[p.difficulty] ?? [p.difficulty, 'text-muted'];
+          <ProgressStrip all={all} />
+        </header>
+
+        {topics.length > 0 && (
+          <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]" role="group" aria-label="Topic">
+            {[['', 'All topics', all.length], ...topics.map((c) => [c.name, c.name, topicCount.get(c.name) ?? c.totalProblems])].map(([v, l, n]) => {
+              const on = (params.get('topic') ?? '') === v;
               return (
-                <li key={p.id}>
-                  <Link
-                    to={problemHref(p)}
-                    className={cn(
-                      'grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-3 py-2.5 text-fg no-underline transition-colors hover:bg-fill-2 sm:grid-cols-[28px_minmax(0,1fr)_160px_72px_64px]',
-                      i % 2 === 0 && 'bg-fill',
-                    )}
-                  >
-                    <StatusIcon status={p.status} />
-                    <span className="truncate text-[14.5px]">
-                      <span className="text-muted tabular-nums">{p.number ?? i + 1}. </span>
-                      <span className="font-medium">{p.title}</span>
-                      {p.verified && <> <Verified /></>}
-                    </span>
-                    <span className="truncate text-[13px] text-muted max-sm:hidden">{p.topic}</span>
-                    <span className="text-right text-[13px] text-muted tabular-nums max-sm:hidden">{p.acceptance == null ? '—' : `${Math.round(p.acceptance * 100)}%`}</span>
-                    <span className={cn('text-right text-[13px] font-medium', dc)}>{dl}</span>
-                  </Link>
-                </li>
+                <button key={v || 'all'} type="button" aria-pressed={on} onClick={() => set('topic', v)} className={cn('h-8 shrink-0 cursor-pointer rounded-pill border px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors', on ? 'border-transparent bg-grad text-on-accent shadow-btn' : 'border-line bg-card text-muted hover:text-fg')}>
+                  {l}<span className="ml-1.5 opacity-60 tabular-nums">{n}</span>
+                </button>
               );
             })}
-          </ol>
+          </div>
         )}
-        {shown < items.length && <div ref={sentinel} className="h-10" aria-hidden="true" />}
+
+        <div className="overflow-hidden rounded-xl border border-line bg-card shadow-card glass">
+          <form role="search" aria-label="Filter problems" onSubmit={(e) => e.preventDefault()} className="flex flex-wrap items-center gap-2 border-b border-line p-3 sm:px-4">
+            <label className="relative min-w-[200px] flex-1 sm:max-w-[300px]">
+              <span className="sr-only">Search problems</span>
+              <Search size={15} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-subtle" />
+              <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search problems" className="h-9 w-full rounded-pill border border-line bg-fill pr-3 pl-10 text-[13.5px] text-fg placeholder:text-subtle focus:border-accent focus:outline-none" />
+            </label>
+            <div role="group" aria-label="Difficulty" className="flex shrink-0 gap-0.5 rounded-pill border border-line bg-fill p-0.5">
+              {[['', 'All'], ...DIFFS].map(([v, l]) => (
+                <button key={v || 'all'} type="button" aria-pressed={difficulty === v} onClick={() => set('difficulty', v)} className={cn('h-8 cursor-pointer rounded-pill px-3 text-[13px] font-semibold transition-colors', difficulty === v ? 'bg-card-solid shadow-card' : 'text-muted hover:text-fg')} style={difficulty === v && v ? { color: `var(--${v})` } : undefined}>
+                  {l}
+                </button>
+              ))}
+            </div>
+            <FilterSelect label="Status" value={params.get('status') ?? ''} onChange={(v) => set('status', v)} options={STATUS_OPTIONS} />
+            <FilterSelect label="Sort" value={params.get('sort') ?? ''} onChange={(v) => set('sort', v)} options={SORT_OPTIONS} icon={ArrowUpDown} />
+            <div className="ml-auto flex items-center gap-3">
+              {filtered && <button type="button" onClick={clear} className="inline-flex cursor-pointer items-center gap-1 text-[13px] text-muted hover:text-fg"><X size={14} aria-hidden="true" />Clear</button>}
+              <button type="button" onClick={random} disabled={!items.length} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-pill bg-grad px-4 text-[13px] font-semibold text-on-accent shadow-btn transition hover:opacity-90 disabled:cursor-default disabled:opacity-50">
+                <Shuffle size={14} aria-hidden="true" /> Surprise me
+              </button>
+            </div>
+          </form>
+
+          <TableHead />
+
+          <div aria-live="polite" aria-busy={q.isFetching}>
+            {q.isError ? (
+              <div className="p-4"><ErrorState error={q.error} onRetry={q.refetch} /></div>
+            ) : q.isPending ? (
+              <div className="space-y-px">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-[52px] rounded-none" />)}</div>
+            ) : items.length === 0 ? (
+              <div className="px-6 py-14 text-center">
+                <p className="m-0 font-semibold">No problems match these filters.</p>
+                <button type="button" onClick={clear} className="mt-2 cursor-pointer text-sm font-semibold text-accent-text">Clear filters</button>
+              </div>
+            ) : (
+              <ol className="m-0 list-none divide-y divide-line p-0" aria-label="Problems">
+                {items.slice(0, shown).map((p, i) => <ProblemRow key={p.id} p={p} i={i} />)}
+              </ol>
+            )}
+            {shown < items.length && <div ref={sentinel} className="h-10" aria-hidden="true" />}
+          </div>
+          {items.length > 0 && (
+            <p className="m-0 border-t border-line px-5 py-2.5 text-[12.5px] text-subtle">
+              Showing {items.length} of {all.length || items.length} problems{filtered ? ' · filtered' : ''}.
+            </p>
+          )}
+        </div>
       </div>
-    </>
+
+      <aside className="flex flex-col gap-4 xl:sticky xl:top-[94px]">
+        <DailyCard all={all} />
+        <UpNext all={all} />
+        <CompanySidebar />
+      </aside>
+    </div>
   );
 }
 
-/** Compact dropdown that reads like a filter pill; native select underneath for keyboard and screen readers. */
-function FilterSelect({ label, value, onChange, options, placeholder }) {
-  const current = options.find(([v]) => v === value);
-  const shownLabel = value ? current?.[1] : (placeholder ?? options[0][1]);
+/* ---------------- side column ---------------- */
+
+/** The next few unsolved problems, easiest first. */
+function UpNext({ all }) {
+  const order = { easy: 0, medium: 1, hard: 2 };
+  const list = all.filter((p) => p.status !== 'solved').sort((a, b) => (order[a.difficulty] ?? 3) - (order[b.difficulty] ?? 3) || (a.number ?? 0) - (b.number ?? 0)).slice(0, 4);
+  if (!list.length) return null;
   return (
-    <label className={cn('relative inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm transition-colors', value ? 'bg-fill-2 text-fg' : 'bg-fill text-muted hover:text-fg')}>
-      <span className="sr-only">{label}</span>
-      <span aria-hidden="true" className="max-w-[160px] truncate">{shownLabel}</span>
-      <ChevronDown size={15} aria-hidden="true" />
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0">
-        {options.map(([v, l]) => <option key={v || 'all'} value={v}>{v || placeholder ? l : `Any ${label.toLowerCase()}`}</option>)}
-      </select>
-    </label>
+    <section aria-labelledby="un-t" className="rounded-xl border border-line bg-card p-4 shadow-card glass">
+      <h2 id="un-t" className="m-0 mb-2 text-[15px]">Up next</h2>
+      <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+        {list.map((p) => (
+          <li key={p.id}>
+            <Link to={problemHref(p)} className="group -mx-2 flex items-center gap-2.5 rounded-md px-2 py-2 text-fg no-underline hover:bg-fill">
+              <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: `var(--${p.difficulty})` }} />
+              <span className="min-w-0 grow truncate text-[13.5px] font-medium">{p.title}</span>
+              <span className="shrink-0 text-[12px] text-subtle tabular-nums">+{p.points}</span>
+              <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-subtle group-hover:text-accent-text" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const COMPANY_PREVIEW = 8;
+
+/** Companies beside the list: the biggest recruiters show, the rest open on demand. */
+function CompanySidebar() {
+  const [q, setQ] = useState('');
+  const [all, setAll] = useState(false);
+  const list = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    return [...COMPANIES]
+      .filter((c) => !t || c.name.toLowerCase().includes(t))
+      .sort((a, b) => b.size - a.size || a.name.localeCompare(b.name));
+  }, [q]);
+  const visible = all || q.trim() ? list : list.slice(0, COMPANY_PREVIEW);
+  return (
+    <section aria-labelledby="co-t" className="rounded-xl border border-line bg-card p-4 shadow-card glass">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 id="co-t" className="m-0 text-[15px]">Prepare by company</h2>
+        <Link to="/tracks" className="text-[12.5px] font-semibold no-underline">All tracks</Link>
+      </div>
+      <label className="relative mb-3 block">
+        <span className="sr-only">Search companies</span>
+        <Search size={14} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-subtle" />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a company" className="h-9 w-full rounded-pill border border-line bg-fill pr-3 pl-8 text-[13px] text-fg placeholder:text-subtle focus:border-accent focus:outline-none" />
+      </label>
+      <ul className="m-0 grid list-none grid-cols-2 gap-1.5 p-0">
+        {visible.map((c) => (
+          <li key={c.slug}>
+            <Link to={`/tracks?company=${c.slug}`} title={`${c.name}: ${c.roles.length} roles`} className="flex items-center gap-2 rounded-md border border-line bg-card-2 px-2 py-1.5 text-fg no-underline transition-colors hover:border-accent">
+              <CompanyTile c={c} size={24} />
+              <span className="truncate text-[12.5px] font-semibold">{c.name}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {list.length === 0 && <p className="m-0 py-3 text-center text-[13px] text-muted">No company matches “{q}”.</p>}
+      {!q.trim() && list.length > COMPANY_PREVIEW && (
+        <button type="button" onClick={() => setAll((v) => !v)} className="mt-2 w-full cursor-pointer rounded-md py-1.5 text-[13px] font-semibold text-accent-text hover:bg-fill">
+          {all ? 'Show fewer' : `Show all ${list.length} companies`}
+        </button>
+      )}
+    </section>
   );
 }

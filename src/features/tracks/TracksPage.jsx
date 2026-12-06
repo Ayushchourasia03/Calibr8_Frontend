@@ -1,17 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { ArrowLeft, ArrowRight, Building2, Check, ChevronRight, CircleAlert, Clock, FileText, Lightbulb, Play, Search, X } from 'lucide-react';
+import { ArrowRight, Building2, Check, ChevronRight, CircleAlert, Clock, ExternalLink, FileText, GraduationCap, IndianRupee, Lightbulb, MapPin, Play, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useSignInGate } from '@/hooks';
-import { Banner, Button, Card, Field, Icon, PageHeader, Tag, TextArea } from '@/components/ui';
+import { Banner, Button, Card, Field, Icon, Modal, Tag, TextArea } from '@/components/ui';
 import { COMPANIES, DEFAULT_JD, KINDS, ROLE_TYPES, roleProcess } from './companies';
 import { atsCheck } from './ats';
-import { CompanyCloud } from './CompanyCloud';
+import { CompanyCloud, Logo } from './CompanyCloud';
+import { factsFor } from './companyFacts';
 
 /**
  * Company tracks, three levels deep, all in the URL:
  *   /tracks                         search and pick a company
- *   /tracks?company=x               search and pick a role at that company
+ *   /tracks?company=x               company panel (modal over the cloud): facts, pay, process, roles
  *   /tracks?company=x&role=y        everything that role needs, step by step
  */
 export function TracksPage() {
@@ -19,7 +20,6 @@ export function TracksPage() {
   const company = COMPANIES.find((c) => c.slug === params.get('company'));
   const role = company?.roles.find((r) => r.slug === params.get('role'));
   if (company && role) return <RolePage company={company} role={role} />;
-  if (company) return <RolePicker company={company} />;
   return <Directory />;
 }
 
@@ -44,88 +44,161 @@ function CompanyLogo({ c, size = 84, className }) {
   );
 }
 
-function BigSearch({ id, value, onChange, placeholder, label }) {
-  return (
-    <div className="relative">
-      <label htmlFor={id} className="sr-only">{label}</label>
-      <Search size={20} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-5 -translate-y-1/2 text-subtle" />
-      <input
-        id={id}
-        type="search"
-        autoFocus
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="h-16 w-full rounded-pill border border-line-strong bg-card pr-5 pl-14 text-[17px] text-fg shadow-card placeholder:text-subtle focus:border-accent focus:outline-none"
-      />
-    </div>
-  );
-}
-
 function Directory() {
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState('');
   const kind = params.get('kind') ?? '';
+  const open = COMPANIES.find((c) => c.slug === params.get('company'));
   const list = useMemo(() => {
     const t = text.trim().toLowerCase();
     return COMPANIES.filter((c) => (!kind || c.kind === kind) && (!t || c.name.toLowerCase().includes(t)));
   }, [text, kind]);
+  const setKind = (k) => setParams(k ? { kind: k } : {}, { replace: true });
+  const close = useCallback(() => setParams(kind ? { kind } : {}, { replace: true }), [kind, setParams]);
   return (
     <>
-      <section className="relative mb-8 overflow-hidden rounded-xl border border-line-strong bg-card bg-grad-soft px-6 py-12 text-center shadow-glow sm:px-12">
-        <div className="glow-orb top-0 left-1/2 w-[520px] -translate-x-1/2 -translate-y-1/2 opacity-40" aria-hidden="true" />
-        <div className="relative mx-auto max-w-[680px]">
-          <p className="m-0 mb-2 text-xs font-bold tracking-[0.12em] text-accent-text uppercase">Company tracks</p>
-          <h1 className="mb-3 text-[clamp(30px,4vw,48px)] leading-[1.05] font-light tracking-[-0.04em]">Where do you want <b className="font-semibold text-grad">to work?</b></h1>
-          <p className="mb-7 text-muted">Pick a company, then your role, and see everything it takes: from getting your resume shortlisted to the final round.</p>
-          <BigSearch id="company-q" value={text} onChange={setText} placeholder="Search a company: Accenture, Amazon, TCS…" label="Search companies" />
-          <div className="mt-4 flex flex-wrap justify-center gap-1.5" role="group" aria-label="Company type">
-            {[['', 'All'], ...Object.entries(KINDS)].map(([k, l]) => (
-              <button key={k || 'all'} type="button" aria-pressed={kind === k} onClick={() => setParams(k ? { kind: k } : {}, { replace: true })} className={cn('h-8 cursor-pointer rounded-pill border px-3 text-[13px] font-medium', kind === k ? 'border-transparent bg-grad text-white shadow-btn' : 'border-line bg-card-2 hover:border-accent')}>{l}</button>
-            ))}
-          </div>
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0">
+          <h1 className="m-0 text-[clamp(28px,3.4vw,38px)] tracking-[-0.035em]">Company tracks</h1>
+          <p className="m-0 mt-1 max-w-[560px] text-[14.5px] text-muted">Pick a company to see how it hires, what it pays freshers, and the path for your role.</p>
         </div>
-      </section>
+        <label className="relative w-full sm:w-[320px]">
+          <span className="sr-only">Search companies</span>
+          <Search size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-subtle" />
+          <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search a company" className="h-10 w-full rounded-pill border border-line-strong bg-card pr-4 pl-10 text-[14px] text-fg placeholder:text-subtle focus:border-accent focus:outline-none" />
+        </label>
+      </header>
+      <div className="mb-4 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]" role="group" aria-label="Company type">
+        {[['', 'All'], ...Object.entries(KINDS)].map(([k, l]) => (
+          <button key={k || 'all'} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={cn('h-8 shrink-0 cursor-pointer rounded-pill border px-3 text-[13px] font-medium whitespace-nowrap', kind === k ? 'border-transparent bg-grad text-on-accent shadow-btn' : 'border-line bg-card-2 text-muted hover:border-accent hover:text-fg')}>
+            {l}<span className="ml-1.5 opacity-60 tabular-nums">{k ? COMPANIES.filter((c) => c.kind === k).length : COMPANIES.length}</span>
+          </button>
+        ))}
+      </div>
 
       {list.length === 0 ? (
         <p className="py-10 text-center text-muted">No company matches “{text}”. Try its short name, or pick another type.</p>
       ) : (
         <CompanyCloud companies={list} />
       )}
-      <p className="mt-6 text-center text-[12.5px] text-subtle">Processes are typical, as reported publicly by candidates, and change between years, roles and campuses. Calibr8 is not affiliated with any company listed.</p>
+      <p className="mt-6 text-center text-[12.5px] text-subtle">Processes and pay are typical, as reported publicly by candidates, and change between years, roles and campuses. Calibr8 is not affiliated with any company listed.</p>
+      <CompanyModal key={open?.slug} company={open} onClose={close} />
     </>
   );
 }
 
-function RolePicker({ company: c }) {
-  const [text, setText] = useState('');
-  const list = c.roles.filter((r) => !text.trim() || `${r.name} ${r.typeLabel}`.toLowerCase().includes(text.trim().toLowerCase()));
+const DIFF_LABEL = { 1: 'Moderate', 2: 'Moderately hard', 3: 'Hard' };
+
+function Fact({ label, children }) {
   return (
-    <>
-      <Link to="/tracks" className="mb-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-muted no-underline hover:text-fg"><ArrowLeft size={16} aria-hidden="true" /> All companies</Link>
-      <section className="mb-6 flex flex-col items-center text-center">
-        <CompanyLogo c={c} size={112} />
-        <h1 className="mt-4 mb-1 text-[clamp(28px,3.4vw,40px)]">{c.name}</h1>
-        <Tag tone="accent">{c.kindLabel}</Tag>
-        <p className="mt-5 mb-4 text-[17px] text-muted">Which role are you aiming for?</p>
-        <div className="w-full max-w-[640px]"><BigSearch id="role-q" value={text} onChange={setText} placeholder={`Search roles at ${c.name}`} label={`Search roles at ${c.name}`} /></div>
-      </section>
-      {list.length === 0 ? (
-        <p className="text-center text-muted">No role at {c.name} matches “{text}”. Try a shorter word such as engineer, analyst or test.</p>
-      ) : (
-        <ul className="mx-auto m-0 grid max-w-[900px] list-none gap-2.5 p-0 sm:grid-cols-2">
-          {list.map((r) => (
-            <li key={r.slug}>
-              <Card to={`?company=${c.slug}&role=${r.slug}`} pad="sm" className="group flex items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full text-white" style={{ background: c.color }}><Building2 size={17} aria-hidden="true" /></span>
-                <span className="min-w-0 grow"><b className="block truncate">{r.name}</b><span className="text-[12.5px] text-muted">{r.typeLabel}</span></span>
-                <ChevronRight size={18} aria-hidden="true" className="text-subtle transition-transform group-hover:translate-x-1 group-hover:text-accent-text" />
-              </Card>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
+    <div className="min-w-0 bg-card-solid px-4 py-3">
+      <span className="block text-[11px] font-bold tracking-[0.08em] text-subtle uppercase">{label}</span>
+      <span className="mt-0.5 block truncate text-[14.5px] font-semibold">{children}</span>
+    </div>
+  );
+}
+
+/** Company panel over the cloud: who they are, how they hire, what they pay, then pick a role. */
+function CompanyModal({ company: c, onClose }) {
+  const [text, setText] = useState('');
+  if (!c) return null;
+  const f = factsFor(c);
+  const roles = c.roles.filter((r) => !text.trim() || `${r.name} ${r.typeLabel}`.toLowerCase().includes(text.trim().toLowerCase()));
+  return (
+    <Modal open onClose={onClose} size="xl" className="p-0 sm:p-0">
+      <div className="relative overflow-hidden border-b border-line px-6 pt-7 pb-6 sm:px-8" style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${c.color} 26%, transparent), transparent 70%)` }}>
+        <div className="flex flex-wrap items-center gap-5 pr-12">
+          <span aria-hidden="true" className="grid size-[72px] shrink-0 place-items-center rounded-[20px] text-white" style={{ background: `radial-gradient(circle at 30% 25%, color-mix(in srgb, ${c.color} 60%, #fff), ${c.color} 58%, color-mix(in srgb, ${c.color} 72%, #000))`, boxShadow: `0 14px 30px -14px ${c.color}` }}>
+            <Logo c={c} d={84} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="m-0 text-[clamp(24px,3vw,32px)] leading-tight">{c.name}</h2>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
+              <Tag tone="accent">{c.kindLabel}</Tag>
+              {f.hq && <span className="inline-flex items-center gap-1"><MapPin size={13} aria-hidden="true" />{f.hq}</span>}
+              {f.careers && <a href={f.careers} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 font-semibold text-accent-text no-underline hover:underline">Official careers <ExternalLink size={12} aria-hidden="true" /></a>}
+            </div>
+          </div>
+        </div>
+        {f.about && <p className="m-0 mt-4 max-w-[760px] text-[14.5px] leading-relaxed text-muted">{f.about}</p>}
+      </div>
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 px-6 py-6 sm:px-8">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4">
+          <Fact label="Founded">{f.founded ?? '—'}</Fact>
+          <Fact label="People">{f.people ?? '—'}</Fact>
+          <Fact label="Rounds">{c.steps.length} stages</Fact>
+          <Fact label="Difficulty"><span className="inline-flex items-center gap-2"><span className="flex gap-0.5" aria-hidden="true">{[1, 2, 3].map((i) => <span key={i} className={cn('h-2 w-2.5 rounded-full sm:w-3.5', i <= f.difficulty ? 'bg-accent' : 'bg-fill-2')} />)}</span>{DIFF_LABEL[f.difficulty]}</span></Fact>
+        </div>
+
+        <section aria-labelledby="hire-t">
+          <h3 id="hire-t" className="m-0 mb-1.5 text-[16px]">How they hire freshers</h3>
+          {f.hiring && <p className="m-0 mb-3 text-[14px] text-muted">{f.hiring}</p>}
+          <ol className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
+            {c.steps.map((s, i) => (
+              <li key={s.id} className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-2 rounded-pill border border-line bg-card-2 py-1 pr-3 pl-1 text-[13px] font-semibold">
+                  <span className="grid size-6 place-items-center rounded-full bg-grad text-[11px] text-on-accent">{i + 1}</span>{s.name}
+                  <span className="font-normal text-subtle">{s.duration}</span>
+                </span>
+                {i < c.steps.length - 1 && <ArrowRight size={14} aria-hidden="true" className="text-subtle max-sm:hidden" />}
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <section aria-labelledby="pay-t" className="rounded-lg border border-line bg-card p-4">
+            <h3 id="pay-t" className="m-0 inline-flex items-center gap-2 text-[15px]"><IndianRupee size={15} className="text-accent-text" aria-hidden="true" />Fresher pay</h3>
+            <p className="m-0 mt-0.5 mb-3 text-[12px] text-subtle">Reported by candidates, per year in India. Varies by year and campus.</p>
+            {f.pay?.length ? (
+              <ul className="m-0 grid list-none gap-0 p-0">
+                {f.pay.map(([l, v]) => (
+                  <li key={l} className="flex items-baseline justify-between gap-3 border-t border-line py-2 first:border-t-0 first:pt-0 text-[13.5px]">
+                    <span className="text-muted">{l}</span><b className="shrink-0 tabular-nums">{v}</b>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="m-0 text-[13.5px] text-muted">Not widely reported yet.</p>}
+          </section>
+          <section aria-labelledby="elig-t" className="rounded-lg border border-line bg-card p-4">
+            <h3 id="elig-t" className="m-0 inline-flex items-center gap-2 text-[15px]"><GraduationCap size={16} className="text-accent-text" aria-hidden="true" />Usual eligibility</h3>
+            <p className="m-0 mt-0.5 mb-3 text-[12px] text-subtle">Commonly set for campus drives. Check each drive’s notice.</p>
+            <ul className="m-0 grid list-none gap-2 p-0">
+              {f.cutoffs.map((t) => <li key={t} className="flex items-start gap-2 text-[13.5px]"><Check size={15} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />{t}</li>)}
+            </ul>
+          </section>
+        </div>
+
+        <section aria-labelledby="roles-t">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h3 id="roles-t" className="m-0 text-[16px]">Pick your role <span className="font-normal text-subtle">· {c.roles.length}</span></h3>
+            {c.roles.length > 6 && (
+              <label className="relative w-full sm:w-[240px]">
+                <span className="sr-only">Search roles at {c.name}</span>
+                <Search size={14} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-subtle" />
+                <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search roles" className="h-9 w-full rounded-pill border border-line bg-fill pr-3 pl-9 text-[13px] placeholder:text-subtle focus:border-accent focus:outline-none" />
+              </label>
+            )}
+          </div>
+          {roles.length === 0 ? (
+            <p className="m-0 text-[13.5px] text-muted">No role matches “{text}”. Try engineer, analyst or test.</p>
+          ) : (
+            <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2">
+              {roles.map((r) => (
+                <li key={r.slug}>
+                  <Link to={`/tracks?company=${c.slug}&role=${r.slug}`} className="group flex items-center gap-3 rounded-md border border-line bg-card px-3.5 py-2.5 text-fg no-underline transition-colors hover:border-accent">
+                    <span className="min-w-0 grow"><b className="block truncate text-[14px]">{r.name}</b><span className="text-[12.5px] text-muted">{r.typeLabel}</span></span>
+                    <ChevronRight size={17} aria-hidden="true" className="text-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-accent-text" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <p className="m-0 text-[12px] text-subtle">Facts are public company information, rounded. Pay and eligibility are what candidates commonly report and can change. Calibr8 is not affiliated with {c.name}.</p>
+      </div>
+    </Modal>
   );
 }
 
@@ -157,7 +230,7 @@ function RolePage({ company: c, role }) {
           {steps.map((s, i) => (
             <li key={s.id} className="flex items-center gap-2">
               <a href={`#step-${s.id}`} className="inline-flex items-center gap-2 rounded-pill border border-line bg-card-2 py-1 pr-3 pl-1 text-[13px] font-semibold text-fg no-underline hover:border-accent">
-                <span className="grid size-6 place-items-center rounded-full bg-grad text-[11px] text-white">{i + 1}</span>{s.name}
+                <span className="grid size-6 place-items-center rounded-full bg-grad text-[11px] text-on-accent">{i + 1}</span>{s.name}
               </a>
               {i < steps.length - 1 && <ArrowRight size={14} aria-hidden="true" className="text-subtle" />}
             </li>

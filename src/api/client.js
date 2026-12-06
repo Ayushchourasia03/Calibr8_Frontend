@@ -39,7 +39,7 @@ function friendlyMessage(status, code, message) {
  * - sends the session token as a Bearer header when signed in
  * - mutating requests carry an Idempotency-Key so retries never double-award
  */
-export async function request(method, path, { body, query, signal, idempotent = method !== 'GET', auth = true } = {}) {
+export async function request(method, path, { body, query, signal, idempotent = method !== 'GET', auth = true, keepalive = false } = {}) {
   const qs = query ? `?${new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== ''))}` : '';
   if (USE_MOCKS) return mockRequest(method, path + qs, body);
 
@@ -49,6 +49,7 @@ export async function request(method, path, { body, query, signal, idempotent = 
     res = await fetch(`${BASE}${path}${qs}`, {
       method,
       signal,
+      keepalive,
       headers: {
         Accept: 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -71,6 +72,8 @@ export async function request(method, path, { body, query, signal, idempotent = 
     data = {}; // unknown routes answer with an HTML page
   }
   if (!res.ok) {
+    // An empty 5xx comes from the dev proxy (or a gateway) when the backend itself is not reachable.
+    if (res.status >= 500 && !text) throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: 'Cannot reach the Calibr8 server. Check that the backend is running.' });
     const err = data.error ?? data;
     if (res.status === 401 && token && SESSION_ENDED.has(err.code)) clearToken();
     const retry = Number(res.headers.get('retry-after')) || err.details?.retryAfterSeconds;

@@ -16,7 +16,7 @@ export function WeekStrip() {
               role="img"
               className={cn(
                 'grid size-[38px] place-items-center rounded-[12px]',
-                d.state === 'done' && 'bg-grad text-white shadow-btn',
+                d.state === 'done' && 'bg-grad text-on-accent shadow-btn',
                 d.state === 'freeze' && 'border border-sky-400 bg-sky-400/20 text-sky-400',
                 d.state === 'todo' && 'border border-dashed border-line-strong',
                 d.today && 'ring-2 ring-accent ring-offset-2 ring-offset-card-solid',

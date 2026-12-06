@@ -172,7 +172,7 @@ function Scene({ s, local }) {
           <div className="grid w-[min(92%,640px)] grid-cols-2 gap-2.5">
             {[[BookOpen, 'Finding a word in a dictionary'], [GitCommitHorizontal, 'The first bad commit (git bisect)'], [Gauge, 'The slowest speed that still finishes in time'], [Sigma, '√2 to six decimal places']].map(([I, t], k) => (
               <span key={t} className="cv-pop flex items-center gap-2.5 rounded-lg border border-white/12 bg-white/[.06] px-3 py-2.5 text-[clamp(11px,1.3vw,14px)]" style={{ animationDelay: `${0.5 + k * 0.45}s` }}>
-                <span className="grid size-7 shrink-0 place-items-center rounded-md bg-grad text-white"><I size={15} aria-hidden="true" /></span>{t}
+                <span className="grid size-7 shrink-0 place-items-center rounded-md bg-grad text-on-accent"><I size={15} aria-hidden="true" /></span>{t}
               </span>
             ))}
           </div>

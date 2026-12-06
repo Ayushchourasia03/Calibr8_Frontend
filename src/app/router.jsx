@@ -20,6 +20,7 @@ const social = () => import('@/features/social');
 const store = () => import('@/features/store');
 const legal = () => import('@/features/legal');
 const study = () => import('@/features/study');
+const prep = () => import('@/features/prep');
 
 function RouteError() {
   const err = useRouteError();
@@ -80,6 +81,9 @@ export const routes = [
           { path: '/algorithms', lazy: page(learning, 'AlgorithmsPage') },
           { path: '/algorithms/:slug', lazy: page(learning, 'AlgorithmPage') },
           { path: '/videos/:topic', lazy: page(learning, 'VideoPage') },
+          { path: '/prep', lazy: page(prep, 'PrepHubPage') },
+          { path: '/prep/topics', lazy: page(prep, 'PrepTopicsPage') },
+          { path: '/prep/:slug', lazy: page(prep, 'PrepPlanPage') },
           { path: '/tracks', lazy: page(tracks, 'TracksPage') },
           { path: '/practice', lazy: page(learning, 'PracticePage') },
           { path: '/sql/:problemId', lazy: page(attempts, 'SqlPage') },
