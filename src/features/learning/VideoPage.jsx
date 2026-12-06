@@ -93,7 +93,7 @@ function Chapters({ v, time }) {
           const state = time >= end ? 'done' : time >= t ? 'current' : 'next';
           return (
             <li key={name} className="m-0 flex items-center gap-3 border-b border-line py-2.5 last:border-b-0" aria-current={state === 'current' ? 'step' : undefined}>
-              <span className={cn('grid size-7 place-items-center rounded-full text-xs font-bold', state === 'done' ? 'bg-success text-[#04140c]' : state === 'current' ? 'bg-grad text-white' : 'border border-line-strong text-muted')}>{state === 'done' ? <Check size={13} aria-hidden="true" /> : i + 1}</span>
+              <span className={cn('grid size-7 place-items-center rounded-full text-xs font-bold', state === 'done' ? 'bg-success text-[#04140c]' : state === 'current' ? 'bg-grad text-on-accent' : 'border border-line-strong text-muted')}>{state === 'done' ? <Check size={13} aria-hidden="true" /> : i + 1}</span>
               <span className="grow font-medium">{name}</span><span className="text-[13px] text-muted tabular-nums">{fmtTime(t)}</span>
             </li>
           );

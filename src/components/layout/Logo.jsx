@@ -28,8 +28,8 @@ export function LogoMark({ size = 32, animate = false, className, title }) {
     >
       <defs>
         <linearGradient id={`${id}-bg`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#2f8bff" />
-          <stop offset="1" stopColor="#8b7bff" />
+          <stop offset="0" style={{ stopColor: 'var(--logo-1)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--logo-2)' }} />
         </linearGradient>
         <radialGradient id={`${id}-shine`} cx="0.25" cy="0.15" r="0.9">
           <stop offset="0" stopColor="#fff" stopOpacity=".28" />
@@ -38,14 +38,14 @@ export function LogoMark({ size = 32, animate = false, className, title }) {
       </defs>
       <rect width="32" height="32" rx="9" fill={`url(#${id}-bg)`} />
       <rect width="32" height="32" rx="9" fill={`url(#${id}-shine)`} />
-      <path d={TRACK} fill="none" stroke="#fff" strokeOpacity=".32" strokeWidth="2.6" strokeLinecap="round" />
-      <path d={PROGRESS} pathLength="1" className="logo-arc" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
+      <path d={TRACK} fill="none" style={{ stroke: 'var(--logo-fg)' }} strokeOpacity=".32" strokeWidth="2.6" strokeLinecap="round" />
+      <path d={PROGRESS} pathLength="1" className="logo-arc" fill="none" style={{ stroke: 'var(--logo-fg)' }} strokeWidth="2.6" strokeLinecap="round" />
       <g className="logo-needle">
-        <line x1="16" y1="17" x2="20.2" y2="13.95" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
-        <circle cx="16" cy="17" r="2.3" fill="#fff" />
+        <line x1="16" y1="17" x2="20.2" y2="13.95" style={{ stroke: 'var(--logo-fg)' }} strokeWidth="2.4" strokeLinecap="round" />
+        <circle cx="16" cy="17" r="2.3" style={{ fill: 'var(--logo-fg)' }} />
         <circle cx="16" cy="17" r="0.9" fill={`url(#${id}-bg)`} />
       </g>
-      <circle className="logo-spot" cx="23.281" cy="11.71" r="1.9" fill="#fff" />
+      <circle className="logo-spot" cx="23.281" cy="11.71" r="1.9" style={{ fill: 'var(--logo-fg)' }} />
     </svg>
   );
 }

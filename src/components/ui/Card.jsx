@@ -48,7 +48,7 @@ export function IconBox({ children, grad, size = 'md', className }) {
       className={cn(
         'grid shrink-0 place-items-center',
         size === 'lg' ? 'size-13 rounded-[16px]' : size === 'sm' ? 'size-[34px] rounded-[10px]' : 'size-[42px] rounded-[13px]',
-        grad ? 'bg-grad text-white shadow-btn' : 'bg-fill-2 text-accent-text',
+        grad ? 'bg-grad text-on-accent shadow-btn' : 'bg-fill-2 text-accent-text',
         className,
       )}
     >

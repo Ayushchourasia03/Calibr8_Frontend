@@ -52,14 +52,18 @@ export const HEALTH = ['good', 'better', 'weak', 'none'];
 export const HEALTH_LABEL = { good: 'Good', better: 'Getting better', weak: 'Weak', none: 'Not started' };
 
 /** Tier bands on the overall rating (Spec 9.2). min is inclusive. */
+/** Seven tiers, 200 rating wide, each split into three steps (Seed 1 → Seed 3 → Sprout 1 …). */
 export const TIERS = [
   { name: 'Seed', min: -Infinity, label: 'below 900' },
   { name: 'Sprout', min: 900, label: '900 – 1,099' },
   { name: 'Spark', min: 1100, label: '1,100 – 1,299' },
   { name: 'Flame', min: 1300, label: '1,300 – 1,499' },
   { name: 'Nova', min: 1500, label: '1,500 – 1,699' },
-  { name: 'Zenith', min: 1700, label: '1,700 and above' },
+  { name: 'Pulsar', min: 1700, label: '1,700 – 1,899' },
+  { name: 'Zenith', min: 1900, label: '1,900 and above' },
 ];
+export const TIER_BAND = 200;
+export const TIER_STEPS = 3;
 
 export const SCORING = {
   basePoints: { easy: 10, medium: 25, hard: 50 },

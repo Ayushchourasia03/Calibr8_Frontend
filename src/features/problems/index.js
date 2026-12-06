@@ -1,3 +1,4 @@
-export { ProblemsPage, StatusIcon, problemHref } from './ProblemsPage';
+export { ProblemsPage } from './ProblemsPage';
+export { StatusIcon, problemHref, DiffPill, DailyCard, ProblemRow, TableHead, Ring, DIFFS, DIFF_LABEL } from './parts';
 export { ProblemPage } from './ProblemPage';
 export { Statement } from './Statement';

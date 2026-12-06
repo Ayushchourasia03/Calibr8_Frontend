@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { TIERS } from '@/config';
+import { rankFor } from '@/lib/scoring';
 import { cn } from '@/lib/utils';
 
 /* ------------------------------------------------------------------ */
@@ -109,11 +110,11 @@ export function PainMarquee() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Rank climb: a rating line that climbs through the six tiers         */
+/* Rank climb: a rating line that climbs through the seven tiers       */
 /* ------------------------------------------------------------------ */
 
 const R_MIN = 760;
-const R_MAX = 1840;
+const R_MAX = 2040;
 const W = 960;
 const H = 300;
 const PAD_L = 92;
@@ -129,11 +130,11 @@ const CLIMB = (() => {
   const pts = [];
   for (let i = 0; i < n; i++) {
     const t = i / (n - 1);
-    const trend = 820 + 960 * (1 - Math.pow(1 - t, 1.6));
+    const trend = 820 + 1150 * (1 - Math.pow(1 - t, 1.6));
     const wobble = Math.sin(i * 1.7) * 26 + Math.sin(i * 0.53) * 34 * (1 - t * 0.5);
     pts.push(Math.round(trend + wobble));
   }
-  pts[n - 1] = 1772;
+  pts[n - 1] = 1962;
   return pts;
 })();
 const LINE = CLIMB.map((r, i) => `${i ? 'L' : 'M'}${xOf(i, CLIMB.length).toFixed(1)},${yOf(r).toFixed(1)}`).join(' ');
@@ -177,7 +178,7 @@ export function RankClimb() {
         <span className="inline-flex items-center gap-2"><span className="size-2 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />live · rating.trace</span>
         <span className="flex gap-4">
           <span>rating <b className="text-white tabular-nums">{rating.toLocaleString('en-IN')}</b></span>
-          <span className="max-sm:hidden">tier <b className="text-amber-300">{on && rating >= 1700 ? 'Zenith' : TIERS.filter((t) => rating >= t.min).at(-1)?.name ?? 'Seed'}</b></span>
+          <span className="max-sm:hidden">tier <b className="text-amber-300">{rankFor(on ? rating : CLIMB[0]).name}</b></span>
           <span className="max-sm:hidden">Δ120d <b className="text-emerald-300">+{Math.max(0, rating - CLIMB[0]).toLocaleString('en-IN')}</b></span>
         </span>
       </div>
@@ -208,7 +209,7 @@ export function RankClimb() {
             <g key={t.name}>
               <line x1={PAD_L} x2={W - PAD_R} y1={yOf(lo)} y2={yOf(lo)} stroke="rgba(255,255,255,.12)" strokeDasharray="3 5" />
               <text x={PAD_L - 14} y={(yOf(lo) + yOf(hi)) / 2 + 4} textAnchor="end" className="fill-white/70 font-mono text-[11px]">{t.name}</text>
-              <rect x={PAD_L - 9} y={(yOf(lo) + yOf(hi)) / 2 - 3} width="6" height="6" transform={`rotate(45 ${PAD_L - 6} ${(yOf(lo) + yOf(hi)) / 2})`} className={`tier-gem-${t.name.toLowerCase()}`} fill={['#a3b1c6', '#4ade80', '#7cc0ff', '#fbbf24', '#ec4899', '#fde68a'][k]} />
+              <rect x={PAD_L - 9} y={(yOf(lo) + yOf(hi)) / 2 - 3} width="6" height="6" transform={`rotate(45 ${PAD_L - 6} ${(yOf(lo) + yOf(hi)) / 2})`} className={`tier-gem-${t.name.toLowerCase()}`} fill={['#a3b1c6', '#4ade80', '#7cc0ff', '#fbbf24', '#ec4899', '#5eead4', '#fde68a'][k]} />
             </g>
           );
         })}
@@ -299,7 +300,7 @@ export function RankStairs() {
           );
         })}
       </ol>
-      <p className="mt-5 text-center text-[13px] text-subtle">Rank comes only from solving. Coins, themes and money never move it.</p>
+      <p className="mt-5 text-center text-[13px] text-subtle">Each rank has three steps, from Seed 1 to Zenith 3. Rank comes only from solving. Coins, themes and money never move it.</p>
     </div>
   );
 }

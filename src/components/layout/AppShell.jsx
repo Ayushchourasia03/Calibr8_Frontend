@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { BarChart3, BookOpen, CalendarCheck, Check, Code2, Coins, Flame, Gem, GraduationCap, List as ListIcon, Route, Search, ShoppingBag, Star, User } from 'lucide-react';
 import { useDaily, useMe } from '@/api/hooks';
-import { tierFor } from '@/lib/scoring';
+import { rankFor } from '@/lib/scoring';
 import { cn, fmt } from '@/lib/utils';
 import { useHotkey } from '@/hooks';
 import { Avatar, Button, IconButton, Kbd } from '@/components/ui';
@@ -87,7 +87,7 @@ export function TopBar() {
   const dailyHref = daily?.problemId ? `/problems/${daily.problemId}` : '/problems';
   const loc = useLocation();
   const [stat, setStat] = useState(null);
-  const tier = me ? tierFor(me.rating).name : '—';
+  const tier = me ? rankFor(me.rating).name : '—';
   return (
     <header className="sticky top-2.5 z-30 col-span-full mx-3.5 mt-2.5 mb-3.5 flex h-[60px] items-center gap-3 rounded-pill border border-line bg-topbar pr-2.5 pl-4.5 shadow-glow glass max-md:mx-2 max-md:gap-1.5 max-md:pl-3">
       <Logo compact />
@@ -154,7 +154,7 @@ export function LeftRail() {
         >
           {({ isActive }) => (
             <>
-              <span className={cn('grid h-[34px] w-[42px] place-items-center rounded-[12px] transition max-md:h-7 max-md:w-9', isActive ? 'bg-grad text-white shadow-btn' : 'group-hover:bg-fill')}>
+              <span className={cn('grid h-[34px] w-[42px] place-items-center rounded-[12px] transition max-md:h-7 max-md:w-9', isActive ? 'bg-grad text-on-accent shadow-btn' : 'group-hover:bg-fill')}>
                 <I size={18} aria-hidden="true" />
               </span>
               {label}
@@ -179,7 +179,7 @@ export function AppShell() {
       <TopBar />
       <LeftRail />
       <main id="main" tabIndex={-1} className="app-panel col-start-2 row-start-2 min-h-[calc(100vh-94px)] min-w-0 focus:outline-none max-md:col-start-1 max-md:pb-24">
-        <div className={wide ? 'px-4 pt-4 pb-6 max-md:pt-4' : cn('mx-auto px-8.5 pt-7.5 pb-18 max-md:px-4 max-md:pt-5.5', listWide ? 'max-w-[1560px]' : 'max-w-[1240px]')}>
+        <div className={wide ? 'px-3 pt-3 pb-3 max-md:pb-6' : cn('mx-auto px-8.5 pt-7.5 pb-18 max-md:px-4 max-md:pt-5.5', listWide ? 'max-w-[1560px]' : 'max-w-[1240px]')}>
           <Outlet />
         </div>
       </main>

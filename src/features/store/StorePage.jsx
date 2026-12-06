@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { Check, Code2, Coins, Eye, History, Play, Shield, Sparkles, Star, User } from 'lucide-react';
 import { useApplyTheme, useMe, usePurchase, useStore } from '@/api/hooks';
@@ -8,34 +8,26 @@ import { cn, fmt } from '@/lib/utils';
 import { Avatar, Banner, Button, Card, Coin, IconBox, Modal, PageHeader, Query, Stat, Table, Tabs, Tag, useToast } from '@/components/ui';
 import { useSignInGate } from '@/hooks';
 import { signInPath } from '@/lib/auth';
+import { THEMES, THEME_IDS, loadThemeFonts, themeById } from '@/theme/skins';
 
-/** The five store themes: each is a complete look, and each can be previewed live before buying. */
-const SKINS = ['default', 'mono', 'frost', 'arcade', 'racer'];
-const THEME_COPY = {
-  default: ['Calibr8', 'Deep blue and glass. Free, in light and dark.'],
-  mono: ['Monochrome', 'Graphite and silver, no colour at all. Zero distraction.'],
-  frost: ['Frost', 'Icy mint on deep slate. Calm, cool and easy on the eyes.'],
-  arcade: ['Arcade', 'Retro cabinet lime and warm amber, with a pixel-mono voice.'],
-  racer: ['Racer', 'Carbon black, racing red and silver. Built for speed.'],
-};
+const ORDER = Object.fromEntries(THEME_IDS.map((id, i) => [id, i]));
 
+/** A miniature of the theme: its background, accent bar, panel shape and display font. */
 export function ThemePreview({ id, color, className }) {
-  const known = {
-    default: ['#02040a', 'linear-gradient(90deg,#2f8bff,#8b7bff)', 'rgba(255,255,255,.07)', 8],
-    mono: ['linear-gradient(160deg,#1b1b1b,#0b0b0b)', 'linear-gradient(180deg,#fafafa,#c8c8c8)', '#1b1b1b', 8],
-    frost: ['linear-gradient(160deg,#0c2226,#071114 70%)', 'linear-gradient(90deg,#14b8a6,#38bdf8)', 'rgba(153,246,228,.08)', 8],
-    arcade: ['linear-gradient(160deg,#151a0c,#0b0c08 70%)', 'linear-gradient(90deg,#84cc16,#fbbf24)', 'rgba(236,252,203,.07)', 6],
-    racer: ['linear-gradient(160deg,#1b1d21,#0c0d0f 70%)', 'linear-gradient(90deg,#c81e2b,#ff6a5c)', 'rgba(229,231,235,.07)', 4],
-    city: ['linear-gradient(180deg,#0b1230,#1a2450)', 'rgba(255,255,255,.08)', 'repeating-linear-gradient(90deg,#263266 0 18px,transparent 18px 24px)', 6],
-  }[id];
-  // store themes from the API come with one preview colour
-  const c = color ?? '#2F7BFF';
-  const look = known ?? [`linear-gradient(160deg, color-mix(in srgb, ${c} 22%, #05070d), #05070d 75%)`, `linear-gradient(90deg, ${c}, color-mix(in srgb, ${c} 55%, #ffffff))`, `color-mix(in srgb, ${c} 14%, rgba(255,255,255,.05))`, 8];
+  const t = themeById(id);
+  const c = color ?? '#777777';
+  const [bg, bar, panel, radius, font, shadow] = t?.preview ??
+    (id === 'city'
+      ? ['linear-gradient(180deg,#0b1230,#1a2450)', 'rgba(255,255,255,.08)', 'repeating-linear-gradient(90deg,#263266 0 18px,transparent 18px 24px)', 6]
+      : [`linear-gradient(160deg, color-mix(in srgb, ${c} 22%, #05070d), #05070d 75%)`, `linear-gradient(90deg, ${c}, color-mix(in srgb, ${c} 55%, #ffffff))`, `color-mix(in srgb, ${c} 14%, rgba(255,255,255,.05))`, 8]);
   return (
-    <div aria-hidden="true" className={cn('flex aspect-[16/10] flex-col gap-2 overflow-hidden rounded-md border border-line p-3', className)} style={{ background: look[0] }}>
-      <span className="h-3 w-[70%]" style={{ background: look[1], borderRadius: look[3] }} />
-      <span className="flex-1" style={{ background: look[2], borderRadius: look[3] }} />
-      <span className="flex gap-1.5">{[0, 1, 2].map((k) => <i key={k} className="h-6 flex-1" style={{ background: k ? look[2] : look[1], borderRadius: look[3] }} />)}</span>
+    <div aria-hidden="true" className={cn('relative flex aspect-[16/10] flex-col gap-2 overflow-hidden rounded-md border border-line p-3', className)} style={{ background: bg }}>
+      <span className="flex items-center gap-2">
+        <span className="h-3 w-[46%]" style={{ background: bar, borderRadius: radius, boxShadow: shadow }} />
+        {font && <span className="ml-auto text-[19px] leading-none font-bold opacity-90 mix-blend-difference" style={{ fontFamily: `'${font}'`, color: '#fff' }}>Aa</span>}
+      </span>
+      <span className="flex-1" style={{ background: panel, borderRadius: radius, boxShadow: shadow }} />
+      <span className="flex gap-1.5">{[0, 1, 2].map((k) => <i key={k} className="h-6 flex-1" style={{ background: k ? panel : bar, borderRadius: radius, boxShadow: shadow }} />)}</span>
     </div>
   );
 }
@@ -57,16 +49,18 @@ export function StorePage() {
   const { data: me } = useMe();
   const loc = useLocation();
   let tabs = [];
+  // load every theme's fonts here so each card's "Aa" shows the real typeface
+  useEffect(() => THEMES.forEach((t) => loadThemeFonts(t.id)), []);
 
   const confirmBuy = async () => {
     await purchase.mutateAsync(buying.id);
     toast(`Bought ${buying.name}. It is now your active theme.`);
-    if (buying.kind === 'theme' && SKINS.includes(buying.id)) setSkin(buying.id);
+    if (buying.kind === 'theme' && THEME_IDS.includes(buying.id)) setSkin(buying.id);
     setBuying(null);
   };
   const equip = async (t) => {
     if (!USE_MOCKS) await apply.mutateAsync(t.id);
-    setSkin(SKINS.includes(t.id) ? t.id : 'default');
+    setSkin(t.id);
     toast(`${t.name} applied`);
   };
 
@@ -84,13 +78,16 @@ export function StorePage() {
             ) : (
             <div className="mb-6 grid gap-4 md:grid-cols-3">
               <Card variant="feature" pad="sm"><div className="flex items-center gap-3"><Coin size={40} /><Stat label="Coin balance" value={fmt(s.coins)} delta={me.coinsEarnedToday ? `+${me.coinsEarnedToday} today` : undefined} /></div></Card>
-              <Card pad="sm"><div className="flex items-center gap-3"><IconBox><Sparkles size={18} aria-hidden="true" /></IconBox><Stat label="Themes owned" value={s.themes.filter((t) => t.owned && SKINS.includes(t.id)).length} note={`of ${SKINS.length}`} /></div></Card>
+              <Card pad="sm"><div className="flex items-center gap-3"><IconBox><Sparkles size={18} aria-hidden="true" /></IconBox><Stat label="Themes owned" value={s.themes.filter((t) => t.owned && THEME_IDS.includes(t.id)).length} note={`of ${THEME_IDS.length}`} /></div></Card>
               <Card pad="sm"><div className="flex items-center gap-3"><IconBox><Star size={18} aria-hidden="true" /></IconBox><Stat label="Score (not spendable)" value={fmt(s.score ?? me.score)} /></div></Card>
             </div>
             )}
+            {s.offline && (
+              <Banner tone="warn" className="mb-4">Could not load your coins and owned themes right now. You can still browse; try again in a moment.</Banner>
+            )}
             {previewSkin && (
               <Banner icon={Eye} className="mb-4">
-                Previewing <b>{THEME_COPY[previewSkin]?.[0] ?? previewSkin}</b> on this page. <button type="button" className="cursor-pointer font-semibold text-accent-text underline" onClick={() => setPreviewSkin(null)}>Stop preview</button>
+                Previewing <b>{themeById(previewSkin)?.name ?? previewSkin}</b> on this page. <button type="button" className="cursor-pointer font-semibold text-accent-text underline" onClick={() => setPreviewSkin(null)}>Stop preview</button>
               </Banner>
             )}
             <Tabs
@@ -100,9 +97,9 @@ export function StorePage() {
                 {
                   id: 'themes', label: 'Themes', icon: Sparkles, content: (
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                      {s.themes.filter((t) => SKINS.includes(t.id)).map((t) => ({ ...t, name: THEME_COPY[t.id][0], note: THEME_COPY[t.id][1] })).map((t) => {
+                      {s.themes.filter((t) => THEME_IDS.includes(t.id)).sort((x, y) => ORDER[x.id] - ORDER[y.id]).map((t) => ({ ...t, name: themeById(t.id).name, note: themeById(t.id).note })).map((t) => {
                         const equipped = USE_MOCKS ? skin === t.id : t.applied;
-                        const canPreview = SKINS.includes(t.id);
+                        const canPreview = true;
                         return (
                           <Card key={t.id} pad="sm" className="flex flex-col">
                             <ThemePreview id={t.id} color={t.previewColor} />

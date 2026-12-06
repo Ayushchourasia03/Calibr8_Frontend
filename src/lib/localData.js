@@ -19,6 +19,12 @@ export const drafts = {
   set: (problemId, lang, code) => storage.set(key('draft', `${problemId}.${lang}`), code),
 };
 
+/** Strict-mode rules accepted on this device (the backend has no field for it yet). */
+export const strictConsent = {
+  get: () => storage.get(key('strict-consent', 'at'), null),
+  set: (at) => storage.set(key('strict-consent', 'at'), at),
+};
+
 export const attemptLog = {
   list: (problemId) => storage.get(key('attempts', problemId), []),
   add(problemId, entry) {

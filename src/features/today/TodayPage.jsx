@@ -9,6 +9,7 @@ import { cn, fmt } from '@/lib/utils';
 import { Banner, Button, Card, CardHead, DiffTag, ErrorState, Eyebrow, HealthLegend, Icon, IconBox, List, PageHeader, PageSkeleton, SectionHead, Stat, Status, Tag, TierBadge, TierTrack } from '@/components/ui';
 import { WeekStrip } from '@/components/layout/WeekStrip';
 import { LevelPickerModal } from '@/components/modals/LevelPickerModal';
+import { DailyPractice } from './DailyPractice';
 
 function greeting() {
   const h = new Date().getHours();
@@ -73,6 +74,33 @@ function DailyCard({ daily }) {
   );
 }
 
+const TIERS_INFO = [
+  ['Tier 1', 'Brute force', 'Small inputs: is it correct?'],
+  ['Tier 2', 'Better', 'Medium inputs: is it efficient?'],
+  ['Tier 3', 'Optimal', 'Large inputs: is it the best approach?'],
+];
+
+/** How every submission is judged, explained once here instead of on every problem. */
+function JudgingCard() {
+  return (
+    <Card pad="sm">
+      <h3 className="m-0 text-[16px]">How solutions are judged</h3>
+      <ol className="mt-3 mb-0 flex list-none flex-col gap-1.5 p-0">
+        {TIERS_INFO.map(([tier, name, note], i) => (
+          <li key={tier} className="flex items-center gap-2.5 rounded-md bg-fill px-2.5 py-1.5">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-grad font-display text-[13px] font-extrabold text-on-accent" style={{ opacity: 0.55 + i * 0.22 }}>{i + 1}</span>
+            <span className="min-w-0">
+              <b className="block text-[13.5px] leading-tight">{name}</b>
+              <span className="block text-[12px] text-muted">{note}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-2.5 mb-0 text-[12.5px] text-muted">Each tier runs bigger tests than the last. Clear all three for full points and a rating gain on your first solve.</p>
+    </Card>
+  );
+}
+
 export function TodayPage() {
   const me = useMe().data;
   const daily = useDaily();
@@ -97,22 +125,32 @@ export function TodayPage() {
       {me.calibrating && (
         <Banner className="mb-4">Calibrating: day {me.calibrationDay} of about 15. Your tier is revealed once your score passes the threshold. <Link to="/reveal">Preview the reveal</Link></Banner>
       )}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="flex flex-col gap-4">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-6">
           <DailyCard daily={d} />
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHead as="h3" title="This week"><span className="text-[13px] text-muted">{me.streak}-day streak</span></CardHead>
-              <WeekStrip />
-              <p className="mt-4 mb-0 flex items-center gap-1.5 text-[13px] text-muted">{me.freezes > 0 ? <><Snowflake size={14} aria-hidden="true" /> {me.freezes} streak freezes left.</> : <>Longest streak: <b className="text-fg">{me.longestStreak} days</b></>}</p>
-            </Card>
-            <Card>
-              <CardHead as="h3" title="Your tier"><TierBadge tier={tp.tier.name} /></CardHead>
-              <TierTrack current={tp.tier.name} progress={tp.progress} />
-              <div className="mt-4 flex justify-between text-[13px] text-muted"><span>Rating <b className="text-fg">{fmt(me.rating)}</b></span>{tp.next && <span>{tp.next.name} at <b className="text-fg">{fmt(tp.next.min)}</b></span>}</div>
-              {me.demotionShieldDays > 0 && <p className="mt-2 mb-0 text-[13px] text-muted">Demotion shield: {me.demotionShieldDays} days left.</p>}
-            </Card>
-          </div>
+
+          <Card pad="sm" className="flex flex-wrap items-center gap-3">
+            <b className="mr-auto text-[15px]">Keep learning</b>
+            <Button size="sm" variant="soft" to="/study"><Video size={15} aria-hidden="true" /> CS fundamentals lessons</Button>
+            <Button size="sm" variant="ghost" to="/library">Problems by topic</Button>
+          </Card>
+
+          {d.history && (
+            <section aria-labelledby="hist-t">
+              <SectionHead id="hist-t" title="Recent daily questions"><Link to="/problems" className="inline-flex items-center gap-1">All problems <ChevronRight size={14} aria-hidden="true" /></Link></SectionHead>
+              <div className="grid gap-3 md:grid-cols-3">
+                {d.history.filter((h) => h.istDate !== d.istDate).slice(0, 3).map((h) => (
+                  <Card key={h.istDate} pad="sm" to={`/problems/${h.problemId}`}>
+                    <div className="flex items-center justify-between"><Tag tone={h.completed ? 'ok' : 'warn'}>{h.completed ? 'Solved' : 'Missed'}</Tag><span className="text-xs text-muted">{new Date(`${h.istDate}T12:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span></div>
+                    <h4 className="mt-3 mb-0">{h.title}</h4>
+                    <p className="m-0 text-[13px] text-muted">{LEVEL_LABEL[h.difficulty] ?? h.difficulty}{h.topic ? ` · ${h.topic}` : ''}</p>
+                  </Card>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <DailyPractice />
 
           {d.stretch?.length > 0 && <section aria-labelledby="st-t">
             <SectionHead id="st-t" title="Stretch chain"><span>Solve one and the next appears</span></SectionHead>
@@ -127,20 +165,7 @@ export function TodayPage() {
             </div>
           </section>}
 
-          {d.history ? (
-            <section aria-labelledby="hist-t">
-              <SectionHead id="hist-t" title="Recent daily questions"><Link to="/problems" className="inline-flex items-center gap-1">All problems <ChevronRight size={14} aria-hidden="true" /></Link></SectionHead>
-              <div className="grid gap-3 md:grid-cols-3">
-                {d.history.filter((h) => h.istDate !== d.istDate).slice(0, 3).map((h) => (
-                  <Card key={h.istDate} pad="sm" to={`/problems/${h.problemId}`}>
-                    <div className="flex items-center justify-between"><Tag tone={h.completed ? 'ok' : 'warn'}>{h.completed ? 'Solved' : 'Missed'}</Tag><span className="text-xs text-muted">{new Date(`${h.istDate}T12:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span></div>
-                    <h4 className="mt-3 mb-0">{h.title}</h4>
-                    <p className="m-0 text-[13px] text-muted">{LEVEL_LABEL[h.difficulty] ?? h.difficulty}{h.topic ? ` · ${h.topic}` : ''}</p>
-                  </Card>
-                ))}
-              </div>
-            </section>
-          ) : <section aria-labelledby="rv-t">
+          {!d.history && <section aria-labelledby="rv-t">
             <SectionHead id="rv-t" title="Revise"><Link to="/revise" className="inline-flex items-center gap-1">Revision queue <ChevronRight size={14} aria-hidden="true" /></Link></SectionHead>
             <div className="grid gap-3 md:grid-cols-3">
               {revision.data?.queue.slice(0, 3).map((r) => (
@@ -152,33 +177,42 @@ export function TodayPage() {
               ))}
             </div>
           </section>}
-
-          <section aria-labelledby="lv-t">
-            <SectionHead id="lv-t" title="Your levels"><button type="button" className="cursor-pointer text-accent-text" onClick={() => setLevelsOpen(true)}>Edit levels</button></SectionHead>
-            <Card>
-              <ul className="m-0 grid list-none gap-x-8 p-0 sm:grid-cols-2">
-                {(topics.data ?? []).filter((t) => t.chosen !== false).slice(0, 6).map((t) => (
-                  <li key={t.slug} className="flex items-center gap-3 border-b border-line py-3 max-sm:last:border-b-0 sm:[&:nth-last-child(-n+2)]:border-b-0">
-                    <span className="grow truncate">{t.name}</span>
-                    <Status health={t.health} />
-                    <Tag tone={t.level}>{LEVEL_LABEL[t.level]}</Tag>
-                  </li>
-                ))}
-              </ul>
-              <HealthLegend className="mt-4" />
-            </Card>
-          </section>
         </div>
 
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-[94px]" aria-label="Your progress">
+        <aside className="flex flex-col gap-4" aria-label="Your progress">
+          <Card>
+            <CardHead as="h3" title="This week"><span className="text-[13px] text-muted">{me.streak}-day streak</span></CardHead>
+            <WeekStrip />
+            <p className="mt-4 mb-0 flex items-center gap-1.5 text-[13px] text-muted">{me.freezes > 0 ? <><Snowflake size={14} aria-hidden="true" /> {me.freezes} streak freezes left.</> : <>Longest streak: <b className="text-fg">{me.longestStreak} days</b></>}</p>
+          </Card>
           <Card>
             <div className="grid grid-cols-2 gap-3">
               <Stat label="Score" value={fmt(me.score)} delta={me.scoreWeek ? `+${me.scoreWeek} this week` : undefined} />
-              <Stat label="Rating" value={fmt(me.rating)} note={me.tierLabel} />
+              <Stat label="Rating" value={fmt(me.rating)} note={tp.rank.name} />
               <Stat label="Coins" value={fmt(me.coins)} delta={me.coinsEarnedToday ? `+${me.coinsEarnedToday} today` : undefined} />
               <Stat label="Streak" value={`${me.streak} days`} note={`Longest ${me.longestStreak}`} />
             </div>
           </Card>
+          <Card>
+            <CardHead as="h3" title="Your tier"><TierBadge tier={tp.rank.name} /></CardHead>
+            <TierTrack current={tp.rank.name} progress={tp.progress} />
+            <div className="mt-4 flex justify-between text-[13px] text-muted"><span>Rating <b className="text-fg">{fmt(me.rating)}</b></span>{tp.next && <span>{tp.next.name} at <b className="text-fg">{fmt(tp.next.min)}</b></span>}</div>
+            {me.demotionShieldDays > 0 && <p className="mt-2 mb-0 text-[13px] text-muted">Demotion shield: {me.demotionShieldDays} days left.</p>}
+          </Card>
+          <Card>
+            <CardHead as="h3" title="Your levels"><button type="button" className="cursor-pointer text-[13px] font-semibold text-accent-text" onClick={() => setLevelsOpen(true)}>Edit</button></CardHead>
+            <ul className="m-0 list-none p-0">
+              {(topics.data ?? []).filter((t) => t.chosen !== false).slice(0, 6).map((t) => (
+                <li key={t.slug} className="flex items-center gap-2.5 border-b border-line py-2 text-[14px] last:border-b-0">
+                  <span className="grow truncate">{t.name}</span>
+                  <Status health={t.health} />
+                  <Tag tone={t.level}>{LEVEL_LABEL[t.level]}</Tag>
+                </li>
+              ))}
+            </ul>
+            <HealthLegend className="mt-3" />
+          </Card>
+          <JudgingCard />
           {weak.length > 0 && <Card>
             <CardHead as="h3" title="Weak spots"><Link to="/revise?tab=weak" className="text-[13px]">Dashboard</Link></CardHead>
             <List>
@@ -195,11 +229,6 @@ export function TodayPage() {
             <div className="flex items-center gap-3"><IconBox grad><Video size={18} aria-hidden="true" /></IconBox><div><b>Up next: {d.nextVideo.title}</b><p className="m-0 text-[13px] text-muted">{d.nextVideo.minutes}-minute concept video before your next idea.</p></div></div>
             <Button variant="soft" block className="mt-3" to={`/videos/${d.nextVideo.topic}`}><Play size={15} aria-hidden="true" /> Watch</Button>
           </Card>}
-          <Card>
-            <CardHead as="h3" title="Keep learning" />
-            <Button variant="soft" block to="/study"><Video size={15} aria-hidden="true" /> CS fundamentals lessons</Button>
-            <Button variant="ghost" block className="mt-2" to="/library">Problems by topic</Button>
-          </Card>
           {USE_MOCKS && <p className="flex items-center gap-1.5 text-xs text-subtle"><Info size={13} aria-hidden="true" /> Numbers are sample data from the mock API.</p>}
         </aside>
       </div>

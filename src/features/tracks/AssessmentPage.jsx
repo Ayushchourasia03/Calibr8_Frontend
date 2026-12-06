@@ -54,7 +54,7 @@ export function AssessmentPage() {
             <div className="grid grid-cols-5 gap-1.5">
               {a.questions.map((qq, k) => (
                 <button key={qq.id} type="button" onClick={() => setI(k)} aria-current={k === i ? 'true' : undefined} aria-label={`Question ${k + 1}${answers[qq.id] != null ? ', answered' : ''}${flags.has(k) ? ', flagged' : ''}`}
-                  className={cn('grid aspect-square cursor-pointer place-items-center rounded-[10px] border font-mono text-[13px] font-bold', k === i ? 'border-0 bg-grad text-white' : flags.has(k) ? 'border-warn text-warn' : answers[qq.id] != null ? 'border-transparent bg-fill-2 text-accent-text' : 'border-line bg-card-2 text-muted')}>
+                  className={cn('grid aspect-square cursor-pointer place-items-center rounded-[10px] border font-mono text-[13px] font-bold', k === i ? 'border-0 bg-grad text-on-accent' : flags.has(k) ? 'border-warn text-warn' : answers[qq.id] != null ? 'border-transparent bg-fill-2 text-accent-text' : 'border-line bg-card-2 text-muted')}>
                   {k + 1}
                 </button>
               ))}

@@ -9,8 +9,8 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#050914" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#2f8bff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Calibr8" />
     <meta property="og:title" content="Calibr8 · The right question, at your level, every day" />
@@ -31,7 +31,8 @@
         var s = localStorage.getItem('calibr8.skin');
         var d = document.documentElement;
         d.dataset.theme = t || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-        if (s && s !== 'default') d.dataset.skin = s;
+        var retired = { mono: 1, pixel: 1, neon: 1, race: 1 };
+        if (s && s !== 'default' && !retired[s]) d.dataset.skin = s;
       } catch (e) {}
     </script>
   </head>

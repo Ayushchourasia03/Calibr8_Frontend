@@ -13,7 +13,7 @@ const initials = (name) => name.replace(/[^A-Za-z ]/g, ' ').split(' ').filter(Bo
  * Company logo: /logos/<slug>.svg (or .png) from /public when the file exists, shown white on the
  * company colour. Falls back to initials until a logo file is added.
  */
-function Logo({ c, d }) {
+export function Logo({ c, d }) {
   const [src, setSrc] = useState(`/logos/${c.slug}.svg`);
   if (!src) return <span className="font-display font-extrabold" style={{ fontSize: d * 0.28 }}>{initials(c.name)}</span>;
   return (

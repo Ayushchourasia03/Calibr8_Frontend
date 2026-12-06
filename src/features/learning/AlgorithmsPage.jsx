@@ -32,7 +32,7 @@ function AlgoList({ data, text, setText, cat, setCat }) {
         <div className="min-w-[240px] flex-1"><label htmlFor="aq" className="sr-only">Search algorithms</label><Input id="aq" icon={Search} type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search algorithms and patterns" /></div>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Category">
           {['All', ...Object.keys(data)].map((c) => (
-            <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)} className={cn('h-9 cursor-pointer rounded-pill border px-3.5 text-[13.5px] font-medium', cat === c ? 'border-transparent bg-grad text-white shadow-btn' : 'border-line bg-card-2 hover:border-accent')}>{c}</button>
+            <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)} className={cn('h-9 cursor-pointer rounded-pill border px-3.5 text-[13.5px] font-medium', cat === c ? 'border-transparent bg-grad text-on-accent shadow-btn' : 'border-line bg-card-2 hover:border-accent')}>{c}</button>
           ))}
         </div>
       </div>

@@ -351,10 +351,17 @@ export const badges = [
 
 export const store = {
   themes: [
-    { id: 'default', name: 'Default', note: 'Light and dark', owned: true },
-    { id: 'pixel', name: 'Pixel world', note: 'Blocky and warm', coins: 1200, inr: 99 },
-    { id: 'neon', name: 'Tactical neon', note: 'Sharp glow', coins: 1500, inr: 129 },
-    { id: 'race', name: 'Racing dashboard', note: 'Fast lines', coins: 1500, inr: 129 },
+    // same slugs and prices as the backend theme catalogue
+    { id: 'default', name: 'Monochrome', owned: true, coins: 0 },
+    { id: 'pearl', name: 'Pearl', coins: 350 },
+    { id: 'frost', name: 'Frost', coins: 400 },
+    { id: 'editorial', name: 'Editorial', coins: 400 },
+    { id: 'orbit', name: 'Orbit', coins: 450 },
+    { id: 'anime', name: 'Sakura Manga', coins: 700 },
+    { id: 'comic', name: 'Hero Comic', coins: 700 },
+    { id: 'storybook', name: 'Storybook Kingdom', coins: 700 },
+    { id: 'arcade', name: 'Arcade', coins: 800 },
+    { id: 'racer', name: 'Racer', coins: 800 },
   ],
   editorLooks: [
     { id: 'midnight', name: 'Midnight', coins: 300, colors: ['#030712', '#dbe5f7', '#c792ea', '#f78c6c'] },

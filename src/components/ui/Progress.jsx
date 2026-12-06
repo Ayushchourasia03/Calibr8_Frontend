@@ -1,4 +1,4 @@
-import { TIERS } from '@/config';
+import { TIER_STEPS, TIERS } from '@/config';
 import { cn } from '@/lib/utils';
 
 const fills = { accent: 'bg-grad', good: 'bg-good', better: 'bg-better', weak: 'bg-weak', none: 'bg-none' };
@@ -51,22 +51,62 @@ export function Ring({ value, size = 88, stroke = 9, children, className }) {
   );
 }
 
-/** Seed → Zenith band with the current tier partly filled. */
+/**
+ * Seed → Zenith in the landing page's visual language: the seven tier gems on one rail
+ * (passed ones lit, the current one ringed), then the current tier's three steps up close.
+ * `current` is a rank ("Spark 2"); `progress` is 0..1 through the current tier.
+ */
 export function TierTrack({ current, progress }) {
-  const idx = TIERS.findIndex((t) => t.name === current);
+  const [name, stepText] = String(current).split(' ');
+  const idx = Math.max(0, TIERS.findIndex((t) => t.name === name));
+  const step = Number(stepText) || 1;
+  const tier = TIERS[idx];
+  const gem = `tier-gem-${tier.name.toLowerCase()}`;
+  const stepFill = (k) => (k < step - 1 ? 1 : k > step - 1 ? 0 : Math.min(1, Math.max(0.04, progress * TIER_STEPS - (step - 1))));
+  const railFill = (idx + progress) / (TIERS.length - 1);
   return (
     <div>
-      <div className="grid grid-cols-6 gap-1" aria-hidden="true">
-        {TIERS.map((t, i) => (
-          <span
-            key={t.name}
-            className={cn('h-2 rounded-full', i < idx ? 'bg-grad' : i > idx && 'bg-fill-2')}
-            style={i === idx ? { background: `linear-gradient(90deg, var(--accent) ${progress * 100}%, var(--fill-2) 0)` } : undefined}
-          />
-        ))}
+      <ol className="relative m-0 flex list-none items-center justify-between p-0 px-1" aria-label={`Tier ${idx + 1} of ${TIERS.length}`}>
+        <span aria-hidden="true" className="absolute inset-x-2 top-1/2 h-[2px] -translate-y-1/2 rounded-full bg-fill-2" />
+        <span aria-hidden="true" className={cn('absolute left-2 top-1/2 h-[2px] -translate-y-1/2 rounded-full bg-[image:var(--tier-c)] transition-[width] duration-700', gem)} style={{ width: `calc((100% - 16px) * ${Math.min(1, railFill)})` }} />
+        {TIERS.map((t, i) => {
+          const on = i === idx;
+          return (
+            <li key={t.name} className="relative grid size-5 place-items-center" title={`${t.name} · ${t.label}`}>
+              <span
+                className={cn(
+                  `tier-gem-${t.name.toLowerCase()} block rotate-45 rounded-[3px] bg-[image:var(--tier-c)] transition-transform duration-300`,
+                  on ? 'size-3.5 ring-2 ring-[var(--card-solid)] ring-offset-0 shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent)_35%,transparent),0_4px_12px_-2px_rgba(0,0,0,.5)]' : 'size-2.5',
+                  i > idx && 'opacity-30 grayscale',
+                )}
+              />
+              <span className="sr-only">{t.name}{on ? ', current' : i < idx ? ', reached' : ''}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="mt-1.5 flex justify-between text-[10.5px] font-medium text-subtle" aria-hidden="true">
+        <span>Seed</span>
+        <span>Zenith</span>
       </div>
-      <div className="mt-1.5 grid grid-cols-6 gap-1 text-[11px] text-muted">
-        {TIERS.map((t, i) => <span key={t.name} className={cn(i === idx && 'font-bold text-fg')}>{t.name}</span>)}
+
+      <div className="mt-4 rounded-[12px] border border-line bg-fill p-3">
+        <div className="grid grid-cols-3 gap-1.5">
+          {Array.from({ length: TIER_STEPS }, (_, k) => {
+            const f = stepFill(k);
+            const here = k === step - 1;
+            return (
+              <div key={k} className="min-w-0">
+                <span className="block h-1.5 overflow-hidden rounded-full bg-fill-2">
+                  <span className={cn('block h-full rounded-full bg-[image:var(--tier-c)] transition-[width] duration-700', gem)} style={{ width: `${f * 100}%` }} />
+                </span>
+                <span className={cn('mt-1.5 block truncate text-[11.5px]', here ? 'font-bold text-fg' : f === 1 ? 'text-muted' : 'text-subtle')}>
+                  {tier.name} {k + 1}
+                </span>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

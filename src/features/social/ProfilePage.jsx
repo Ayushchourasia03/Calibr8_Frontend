@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
-import { Building2, Copy, Download, Globe, Lightbulb, Settings, Share2, ShieldCheck, Video } from 'lucide-react';
+import { Building2, Copy, Download, Lightbulb, Settings, Share2, ShieldCheck, Video } from 'lucide-react';
 import { useProfile } from '@/api/hooks';
 import { LEVEL_LABEL } from '@/config';
-import { tierFor, tierProgress } from '@/lib/scoring';
+import { rankFor, tierProgress } from '@/lib/scoring';
 import { cn, fmt } from '@/lib/utils';
 import { Avatar, Button, Card, CardHead, ErrorState, Icon, IconBox, List, Modal, PageSkeleton, Segmented, Stat, Status, Table, Tag, TierBadge, TierTrack, Verified, useToast } from '@/components/ui';
 import { LogoMark } from '@/components/layout/Logo';
@@ -53,14 +53,14 @@ function ShareCards({ p }) {
           <div className="flex items-center justify-between"><span className="inline-flex items-center gap-2 font-display text-xl font-bold"><LogoMark size={28} />Calibr<b className="text-[#7cc0ff]">8</b></span><span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-white/8 px-2.5 py-0.5 text-xs text-[#cfe3ff]"><ShieldCheck size={13} aria-hidden="true" /> Verified stats</span></div>
           <div><div className="font-display text-[26px] font-bold">{p.name}</div><div className="text-[13px] text-[#9fb4d6]">{[p.college?.name, [p.branch, p.batch].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}</div></div>
           <div className="grid grid-cols-4 gap-2.5 max-sm:grid-cols-2">
-            {[[tierFor(p.rating).name, 'Tier'], [fmt(p.rating), 'Rating'], [p.solved ?? p.verifiedSolves ?? 0, 'Solved'], [p.streak, 'Day streak']].map(([v, l]) => <div key={l}><b className="block font-display text-[22px]">{v}</b><span className="text-[11px] text-[#9fb4d6]">{l}</span></div>)}
+            {[[rankFor(p.rating).name, 'Tier'], [fmt(p.rating), 'Rating'], [p.solved ?? p.verifiedSolves ?? 0, 'Solved'], [p.streak, 'Day streak']].map(([v, l]) => <div key={l}><b className="block font-display text-[22px]">{v}</b><span className="text-[11px] text-[#9fb4d6]">{l}</span></div>)}
           </div>
           <div className="text-[11px] text-[#9fb4d6]">calibr8.app/u/{p.handle}</div>
         </div>
         <div className="relative aspect-[9/16] w-full max-w-[200px] shrink-0 overflow-hidden max-sm:mx-auto rounded-[24px] text-white shadow-[0_30px_60px_-24px_rgba(139,123,255,.8)]" style={{ background: 'linear-gradient(165deg, var(--accent), var(--accent-3) 55%, #ff4f9a)' }} role="img" aria-label="Instagram clip preview">
           <div className="absolute inset-x-0 top-3.5 z-1 flex items-center justify-center gap-1.5 font-display text-[13px] font-extrabold opacity-95"><LogoMark size={18} />Calibr8</div>
           <div className="h-full animate-clip">
-            {[['Rank up', tierFor(p.rating).name, 'after 14 days'], ['Streak', `${p.streak}`, 'days in a row'], ['Solved', p.solved ?? p.verifiedSolves ?? 0, 'problems']].map(([a, b, c]) => (
+            {[['Rank up', rankFor(p.rating).name, 'after 14 days'], ['Streak', `${p.streak}`, 'days in a row'], ['Solved', p.solved ?? p.verifiedSolves ?? 0, 'problems']].map(([a, b, c]) => (
               <div key={a} className="flex h-full flex-col items-center justify-center gap-1.5 p-5 text-center">
                 <span className="text-[13px] font-bold tracking-[0.08em] uppercase opacity-90">{a}</span><b className="font-display text-[46px] leading-none tracking-tight">{b}</b><span className="text-[13px] font-bold tracking-[0.08em] uppercase opacity-90">{c}</span>
               </div>
@@ -88,7 +88,7 @@ export function ProfileView({ handle = 'me', own = true }) {
   if (q.isError) return <ErrorState error={q.error} onRetry={q.refetch} />;
   if (q.isPending) return <PageSkeleton />;
   const p = q.data;
-  const tier = tierFor(p.rating).name;
+  const tier = rankFor(p.rating).name;
   const strongest = [...p.topics].sort((a, b) => b.rating - a.rating).slice(0, 5);
   return (
     <>
@@ -106,7 +106,6 @@ export function ProfileView({ handle = 'me', own = true }) {
               {p.calibrating ? <Tag tone="accent">Calibrating</Tag> : <TierBadge tier={tier} />}
               {p.verifiedSolves != null ? <Tag tone="ok"><ShieldCheck size={13} aria-hidden="true" /> {p.verifiedSolves} verified solves</Tag> : <Tag tone="ok"><ShieldCheck size={13} aria-hidden="true" /> {p.solved} solved</Tag>}
               {p.ideasLearned != null && <Tag><Lightbulb size={13} aria-hidden="true" /> {p.ideasLearned} ideas learned</Tag>}
-              {p.tierLabel && <Tag><Globe size={13} aria-hidden="true" /> {p.tierLabel}</Tag>}
             </div>
           </div>
           {own && <div className="flex gap-2"><Button variant="ghost" to="/settings"><Settings size={16} aria-hidden="true" /> Edit profile</Button><Button href="#share"><Share2 size={16} aria-hidden="true" /> Share</Button></div>}
@@ -151,7 +150,7 @@ export function ProfileView({ handle = 'me', own = true }) {
             <div className="grid grid-cols-[repeat(auto-fill,minmax(110px,1fr))] gap-3">
               {p.badges.map(([ic, name, earned]) => (
                 <div key={name} className={cn('flex flex-col items-center gap-2 rounded-lg border border-line bg-card-2 px-2.5 py-4 text-center text-[12.5px] font-semibold', !earned && 'opacity-45')}>
-                  <span className={cn('grid size-13 place-items-center rounded-full', earned ? 'bg-grad text-white shadow-btn' : 'bg-fill-2 text-muted')}><Icon name={ic} size={22} /></span>
+                  <span className={cn('grid size-13 place-items-center rounded-full', earned ? 'bg-grad text-on-accent shadow-btn' : 'bg-fill-2 text-muted')}><Icon name={ic} size={22} /></span>
                   {name}<span className="sr-only">{earned ? '(earned)' : '(locked)'}</span>
                 </div>
               ))}

@@ -140,7 +140,7 @@ function ItemRow({ item, n, checked, onToggle, bank }) {
         onClick={onToggle}
         aria-pressed={checked}
         aria-label={`${checked ? 'Mark not done' : 'Mark done'}: ${item.title}`}
-        className={cn('grid size-[22px] shrink-0 place-items-center rounded-[7px] border-2 transition', checked ? 'border-transparent bg-grad text-white' : 'border-line-strong hover:border-accent')}
+        className={cn('grid size-[22px] shrink-0 place-items-center rounded-[7px] border-2 transition', checked ? 'border-transparent bg-grad text-on-accent' : 'border-line-strong hover:border-accent')}
       >
         {checked && <Check size={14} strokeWidth={3} aria-hidden="true" />}
       </button>

@@ -11,7 +11,7 @@ const tagTones = {
   strict: 'bg-danger-bg border-transparent text-danger',
   ok: 'bg-success-bg border-transparent text-success',
   warn: 'bg-warn-bg border-transparent text-warn',
-  solid: 'bg-grad border-0 text-white',
+  solid: 'bg-grad border-0 text-on-accent',
 };
 
 export function Tag({ tone = 'default', className, children, ...rest }) {
@@ -45,7 +45,7 @@ export function HealthLegend({ className }) {
 
 export function TierBadge({ tier = 'Spark', className }) {
   return (
-    <span className={cn('inline-flex items-center gap-2 rounded-pill border border-line-strong bg-fill-2 py-1 pr-3 pl-1 text-[13px] font-bold', `tier-gem-${tier.toLowerCase()}`, className)}>
+    <span className={cn('inline-flex items-center gap-2 rounded-pill border border-line-strong bg-fill-2 py-1 pr-3 pl-1 text-[13px] font-bold', `tier-gem-${String(tier).split(' ')[0].toLowerCase()}`, className)}>
       <span className="grid size-6 rotate-45 place-items-center rounded-[8px] text-white" style={{ background: 'var(--tier-c)' }}>
         <Gem size={13} className="-rotate-45" aria-hidden="true" />
       </span>
@@ -56,7 +56,7 @@ export function TierBadge({ tier = 'Spark', className }) {
 
 export function Verified({ className, label = 'Verified strict solve' }) {
   return (
-    <span className={cn('inline-grid size-[18px] place-items-center rounded-full bg-accent align-[-3px] text-white', className)} title={label} role="img" aria-label={label}>
+    <span className={cn('inline-grid size-[18px] place-items-center rounded-full bg-accent align-[-3px] text-on-accent', className)} title={label} role="img" aria-label={label}>
       <Check size={11} strokeWidth={3.2} aria-hidden="true" />
     </span>
   );
@@ -77,7 +77,7 @@ export function Coin({ size = 18, className }) {
 export function Avatar({ initials, size = 40, className, style, ...rest }) {
   return (
     <span
-      className={cn('inline-grid shrink-0 place-items-center rounded-full border-2 border-card-solid bg-grad font-bold text-white no-underline ring-1 ring-line-strong', className)}
+      className={cn('inline-grid shrink-0 place-items-center rounded-full border-2 border-card-solid bg-grad font-bold text-on-accent no-underline ring-1 ring-line-strong', className)}
       style={{ width: size, height: size, fontSize: size * 0.36, ...style }}
       {...rest}
     >

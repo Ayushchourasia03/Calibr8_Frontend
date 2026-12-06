@@ -51,15 +51,15 @@ export function StatDetailsModal({ kind, me, onClose }) {
       title: 'Tier',
       body: (
         <>
-          <div className="flex flex-wrap items-center gap-3"><TierBadge tier={tp.tier.name} /><span className="text-muted">Overall rating <b className="text-fg tabular-nums">{fmt(me.rating)}</b></span></div>
-          <div className="mt-4"><TierTrack current={tp.tier.name} progress={tp.progress} /></div>
-          {tp.next && <p className="mt-3 text-[13px] text-muted">{tp.toNext} rating to {tp.next.name}. Your tier comes from your overall rating, which grows when you solve questions at the right level.</p>}
+          <div className="flex flex-wrap items-center gap-3"><TierBadge tier={tp.rank.name} /><span className="text-muted">Overall rating <b className="text-fg tabular-nums">{fmt(me.rating)}</b></span></div>
+          <div className="mt-4"><TierTrack current={tp.rank.name} progress={tp.progress} /></div>
+          {tp.next && <p className="mt-3 text-[13px] text-muted">{tp.toNext} rating to {tp.next.name}. Each tier has three steps, 1 to 3. Your tier comes from your overall rating, which grows when you solve questions at the right level.</p>}
           <List className="mt-3">
             {TIERS.map((t) => (
               <Fragment key={t.name}>
                 <TierBadge tier={t.name} />
                 <span className="grow text-right text-[13px] text-muted">{t.label}</span>
-                {t.name === tp.tier.name && <Tag tone="accent">You</Tag>}
+                {t.name === tp.tier.name && <Tag tone="accent">You · {tp.rank.step}</Tag>}
               </Fragment>
             ))}
           </List>
