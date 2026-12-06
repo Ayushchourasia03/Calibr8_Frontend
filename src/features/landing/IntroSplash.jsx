@@ -281,9 +281,6 @@ export function IntroSplash({ onDone, oncePerSession = false }) {
     >
       <style>{CSS}</style>
       <span className="c8-sr">Loading Calibr8</span>
-      <div className="c8-bg" aria-hidden="true" />
-      <div className="c8-grid" aria-hidden="true" />
-
       <div className="c8-through">
         <div className="c8-lockup">
           <svg className="c8-svg" viewBox="0 0 200 200" aria-hidden="true">
@@ -402,15 +399,6 @@ export function IntroSplash({ onDone, oncePerSession = false }) {
           </div>
         </div>
       </div>
-
-      <button
-        type="button"
-        className="c8-skipbtn"
-        onClick={skip}
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        Skip intro
-      </button>
     </div>,
     document.body,
   );
@@ -447,15 +435,6 @@ const CSS = `
 @keyframes c8-exit-skip{to{opacity:0;transform:scale(1.03)}}
 
 /* Atmosphere */
-.c8-bg{position:absolute;inset:-15%;pointer-events:none;
-  background:radial-gradient(38vmax 28vmax at 32% 38%,rgba(47,123,255,.20),transparent 70%),
-             radial-gradient(38vmax 28vmax at 68% 62%,rgba(177,107,255,.17),transparent 70%);
-  animation:c8-bg 5.4s var(--e-out) both}
-@keyframes c8-bg{0%{opacity:0;transform:scale(1.15) rotate(-6deg)}30%{opacity:1}100%{opacity:1;transform:scale(1) rotate(4deg)}}
-.c8-grid{position:absolute;inset:0;pointer-events:none;
-  background-image:radial-gradient(circle,rgba(150,165,255,.16) 1px,transparent 1.6px);background-size:26px 26px;
-  -webkit-mask-image:radial-gradient(circle at 50% 45%,#000,transparent 62%);mask-image:radial-gradient(circle at 50% 45%,#000,transparent 62%);
-  opacity:0;animation:c8-in 1.4s ease .1s forwards}
 
 /* Lockup */
 .c8-through{position:relative;transform-origin:50% calc(50% - var(--lift));
@@ -532,11 +511,6 @@ const CSS = `
 @keyframes c8-tag{from{opacity:0;letter-spacing:.7em;padding-left:.7em}to{opacity:1;letter-spacing:.3em;padding-left:.3em}}
 
 /* Chrome */
-.c8-skipbtn{position:absolute;right:clamp(16px,3vw,28px);bottom:clamp(16px,3vh,26px);
-  font:500 12px/1 'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;letter-spacing:.04em;color:var(--mu,#8A90A6);
-  background:transparent;border:1px solid var(--ln,rgba(255,255,255,.14));border-radius:999px;padding:8px 14px;cursor:pointer;
-  opacity:0;animation:c8-in 400ms ease 900ms forwards;transition:color .2s,border-color .2s}
-.c8-skipbtn:hover,.c8-skipbtn:focus-visible{color:var(--fg,#EEF1FF);border-color:currentColor;outline:none}
 .c8-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 `;
 
