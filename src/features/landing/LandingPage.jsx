@@ -7,6 +7,7 @@ import { LANGUAGES } from '@/config';
 import { Button, Card, Eyebrow, IconBox, Icon, Tag } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { LandingBackground } from './LandingBackground';
+import { IntroSplash } from './IntroSplash';
 import { ConceptVideo } from './ConceptVideo';
 import { PainMarquee, RankStairs, Reveal, ScrollProgress } from './LandingParts';
 import { RewardPips } from './ScoringExplorer';
@@ -149,6 +150,7 @@ export function LandingPage() {
 
   return (
     <div className="relative isolate overflow-x-clip">
+      <IntroSplash />
       <ScrollProgress />
       <LandingBackground />
       <section aria-labelledby="hero-t" className="mx-auto grid max-w-[1360px] items-center gap-16 px-[8vw] pt-20 pb-28 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] max-md:gap-12 max-md:px-5 max-md:pt-12 max-md:pb-20">
