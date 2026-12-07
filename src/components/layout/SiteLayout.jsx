@@ -1,14 +1,12 @@
 import { Link, Outlet, ScrollRestoration } from 'react-router';
 import { Button } from '@/components/ui';
-import { TopBar } from './AppShell';
 import { Logo } from './Logo';
 
-/** Public pages (landing, legal, auth): the same top bar as the app, no side rail. */
+/** Public pages (landing, legal, auth) use a standalone layout without app navigation. */
 export function SiteLayout({ footer = true }) {
   return (
     <div className="min-h-screen">
       <a href="#main" className="fixed -top-16 left-4 z-100 rounded-pill bg-accent px-4 py-2.5 font-semibold text-on-accent no-underline focus:top-3">Skip to content</a>
-      <TopBar />
       <main id="main" tabIndex={-1} className="focus:outline-none">
         <Outlet />
       </main>
