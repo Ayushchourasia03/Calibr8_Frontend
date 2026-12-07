@@ -47,7 +47,8 @@ function Standing({ me, board, scope, loc }) {
   const mine = rows.find((r) => r.me);
   const ahead = mine ? rows.find((r) => r.rank === mine.rank - 1) : rows.at(-1);
   const gap = ahead ? Math.max(1, ahead.score - (mine?.score ?? me.score) + 1) : 0;
-  const complete = rows.length > 0 && rows.length < 100; // the whole board is in view, so a percentile is honest
+  const total = board?.total ?? rows.length;
+  const partial = rows.length < total; // more of the board can still be loaded
   const rank = rankFor(me.rating);
   return (
     <Card className="relative overflow-hidden p-0">
@@ -57,10 +58,10 @@ function Standing({ me, board, scope, loc }) {
           <span className="text-[12px] font-bold tracking-[0.08em] text-subtle uppercase">Your {RANKING_SCOPE_LABEL[scope].toLowerCase()} rank</span>
           <div className="mt-1 flex items-baseline gap-2">
             <b className="font-display text-[44px] leading-none font-bold tracking-[-0.04em] tabular-nums">{mine ? `#${fmt(mine.rank)}` : '—'}</b>
-            {mine && complete && <span className="text-[13px] font-semibold text-muted">Top {Math.max(1, Math.round((mine.rank / rows.length) * 100))}%</span>}
+            {mine && total > 0 && <span className="text-[13px] font-semibold text-muted">Top {Math.max(1, Math.round((mine.rank / total) * 100))}%</span>}
           </div>
           <p className="m-0 mt-2 text-[13px] text-muted">
-            {!board ? 'Loading…' : mine ? (ahead ? <><ArrowUp size={13} className="mr-0.5 inline align-[-2px] text-success" aria-hidden="true" /><b className="text-fg tabular-nums">{fmt(gap)}</b> {gap === 1 ? 'point' : 'points'} to pass {publicName(ahead.name)}</> : 'You lead this board.') : rows.length >= 100 ? <>Not in the top {rows.length} yet. <b className="text-fg tabular-nums">{fmt(gap)}</b> {gap === 1 ? 'point' : 'points'} to get on the board.</> : 'Solve a problem to join this board.'}
+            {!board ? 'Loading…' : mine ? (ahead ? <><ArrowUp size={13} className="mr-0.5 inline align-[-2px] text-success" aria-hidden="true" /><b className="text-fg tabular-nums">{fmt(gap)}</b> {gap === 1 ? 'point' : 'points'} to pass {publicName(ahead.name)}</> : 'You lead this board.') : partial ? <>Not in the top {rows.length}. <b className="text-fg tabular-nums">{fmt(gap)}</b> {gap === 1 ? 'point' : 'points'} to enter the top {rows.length}.</> : 'Solve a problem to join this board.'}
           </p>
         </div>
         <div className="bg-card-solid p-5">
@@ -162,7 +163,7 @@ function BoardRow({ r, leader }) {
   );
 }
 
-function Board({ board, query, onQuery }) {
+function Board({ board, query, onQuery, hasMore, loadingMore, loadError, onLoadMore }) {
   const [shown, setShown] = useState(PAGE);
   const rows = board.rows;
   const leader = rows[0]?.score ?? 0;
@@ -171,11 +172,17 @@ function Board({ board, query, onQuery }) {
   const visible = q ? filtered : filtered.slice(0, shown);
   const mine = rows.find((r) => r.me);
   const mineHidden = mine && !visible.includes(mine);
+  const total = board.total ?? rows.length;
+  const more = filtered.length > shown || hasMore;
+  const showMore = () => {
+    if (shown + PAGE > rows.length && hasMore) onLoadMore();
+    setShown((n) => n + PAGE);
+  };
   return (
     <Card className="overflow-hidden p-0">
       <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 sm:px-5">
         <b className="text-[15px]">Leaderboard</b>
-        <span className="text-[13px] text-muted">{fmt(rows.length)} {rows.length === 1 ? 'person' : 'people'}{rows.length >= 100 ? ' · top 100' : ''}</span>
+        <span className="text-[13px] text-muted">{fmt(total)} {total === 1 ? 'person' : 'people'}{q && rows.length < total ? ` · searching the top ${fmt(rows.length)}` : ''}</span>
         <label className="relative ml-auto w-full max-w-[240px] max-sm:max-w-none">
           <span className="sr-only">Search the board</span>
           <Search size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-subtle" aria-hidden="true" />
@@ -197,9 +204,10 @@ function Board({ board, query, onQuery }) {
           <ol className="m-0 list-none p-0" aria-label="Your row"><BoardRow r={mine} leader={leader} /></ol>
         </div>
       )}
-      {!q && filtered.length > shown && (
+      {!q && more && (
         <div className="border-t border-line p-3 text-center">
-          <Button size="sm" variant="ghost" onClick={() => setShown((n) => n + PAGE)}>Show {Math.min(PAGE, filtered.length - shown)} more</Button>
+          {loadError && <p role="alert" className="m-0 mb-2 text-[13px] text-danger">Could not load more. Try again.</p>}
+          <Button size="sm" variant="ghost" loading={loadingMore} onClick={loadError ? onLoadMore : showMore}>Show more</Button>
         </div>
       )}
     </Card>
@@ -214,7 +222,7 @@ function TierSpread({ rows }) {
   return (
     <Card>
       <b className="text-[15px]">Tiers on this board</b>
-      <p className="m-0 mt-0.5 mb-4 text-[12.5px] text-muted">How skill is spread among these {fmt(rows.length)} people.</p>
+      <p className="m-0 mt-0.5 mb-4 text-[12.5px] text-muted">How skill is spread among the {fmt(rows.length)} people loaded.</p>
       <ul className="m-0 grid list-none gap-2 p-0">
         {counts.map(({ t, n }) => (
           <li key={t.name} className="grid grid-cols-[84px_1fr_28px] items-center gap-2.5 text-[13px]">
@@ -258,7 +266,7 @@ function BoardArea({ scope, period, strictOnly, me, loc }) {
   const d = q.data;
   const body = useMemo(() => {
     if (q.isPending) return <div className="h-[420px] animate-pulse rounded-xl bg-fill" />;
-    if (q.isError) return <ErrorState error={q.error} onRetry={q.refetch} />;
+    if (q.isError && !d) return <ErrorState error={q.error} onRetry={q.refetch} />;
     const label = { college: 'college', state: 'state', batch: 'batch', country: 'country' }[d.missingField];
     if (d.needsSignIn) return <Card><EmptyState title="Sign in to see this board" action={<Button to={signInPath(loc)}>Log in</Button>}>Regional boards compare you with people from your own college, state or batch.</EmptyState></Card>;
     if (d.missingField) return <Card><EmptyState title={`Add your ${label} to see this board`} action={<Button to="/settings#college">Add it in Settings</Button>}>This board lists people with the same {label} as you.</EmptyState></Card>;
@@ -274,7 +282,7 @@ function BoardArea({ scope, period, strictOnly, me, loc }) {
           <>
             {scope === 'college' && d.college?.verified && <p className="m-0 inline-flex items-center gap-2 text-[13px] text-muted"><Building2 size={15} aria-hidden="true" /><b className="text-fg">{d.college.name}</b> · verified by institutional email</p>}
             <Card className="px-4 pt-8 pb-0 sm:px-8"><Podium rows={d.rows} /></Card>
-            <Board key={scope} board={d} query={query} onQuery={setQuery} />
+            <Board key={scope} board={d} query={query} onQuery={setQuery} hasMore={q.hasNextPage} loadingMore={q.isFetchingNextPage} loadError={q.isFetchNextPageError} onLoadMore={() => q.fetchNextPage()} />
           </>
         )}
       </div>

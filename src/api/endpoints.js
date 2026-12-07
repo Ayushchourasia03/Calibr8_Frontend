@@ -211,15 +211,15 @@ const real = {
 
   // ---------- social ----------
   /** query: { scope, me } — scope is a front-end scope id; non-global boards use the user's own college/state/… */
-  async rankings({ scope = 'global', me } = {}) {
+  async rankings({ scope = 'global', me, page = 1 } = {}) {
     const field = { india: 'country', state: 'state', college: 'college', batch: 'batch' }[scope];
     if (field && !getToken()) return { scope, rows: [], around: [], me: null, needsSignIn: true };
     const value = field === 'college' ? me?.college?.name : field ? me?.[field] : undefined;
     if (field && !value) return { scope, rows: [], around: [], me: null, missingField: field };
-    const res = await api.get('/rankings', { query: { scope: field ? (field === 'country' ? 'country' : field) : 'global', [field]: value, limit: 100 } });
+    const res = await api.get('/rankings', { query: { scope: field ? (field === 'country' ? 'country' : field) : 'global', [field]: value, page, limit: 100 } });
     const rows = res.data.map(A.toRankingRow);
     const mine = rows.find((r) => r.me);
-    return { scope, rows, around: [], me: mine ? { rank: mine.rank } : null };
+    return { scope, rows, around: [], me: mine ? { rank: mine.rank } : null, total: res.total ?? rows.length, nextPage: page < res.totalPages ? page + 1 : undefined };
   },
   async profile(handle = 'me') {
     if (handle !== 'me') return preview('GET', `/profiles/${handle}`);
@@ -259,13 +259,17 @@ const real = {
     if (!getToken()) return catalogue;
     try {
       const [themes, history] = await Promise.all([api.get('/themes'), api.get('/coins/history', { query: { limit: 50 } }).catch(() => ({ transactions: [] }))]);
-      return { ...empty, themes: themes.themes.map(toStoreTheme), coins: themes.coins, ledger: history.transactions.map(A.toLedgerRow) };
+      return { ...empty, themes: themes.themes.map(toStoreTheme), coins: themes.coins, ledger: history.transactions.map(A.toLedgerRow), ledgerHasMore: !!history.hasMore };
     } catch (err) {
       if (err?.name === 'AbortError') throw err;
       // Session ended (the client already dropped the token) or the server is unreachable:
       // the catalogue is static, so the Store still opens; only coins and owned themes are missing.
       return getToken() ? { ...catalogue, offline: true } : catalogue;
     }
+  },
+  async coinHistory(offset) {
+    const res = await api.get('/coins/history', { query: { limit: 50, offset } });
+    return { rows: res.transactions.map(A.toLedgerRow), nextOffset: res.hasMore ? offset + res.transactions.length : undefined };
   },
   purchase: (itemId) => api.post(`/themes/${encodeURIComponent(itemId)}/buy`),
   applyTheme: (slug) => api.put('/themes/apply', { slug }),
