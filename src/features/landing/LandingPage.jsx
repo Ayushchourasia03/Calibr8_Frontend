@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import {
-  ArrowRight, BookOpen, Building2, CalendarCheck, Check, CircleHelp, GitBranch, Puzzle, Trophy, Video, Clock, Copy, Eye, Flame, Gem, Lightbulb, Maximize, Minus, NotebookPen, Play, ShieldCheck, Snowflake, Sparkles, Target, Waypoints, X, Zap,
+  BookOpen, ChevronDown, Building2, CalendarCheck, Check, CircleHelp, GitBranch, Puzzle, Trophy, Video, Clock, Copy, Eye, Flame, Gem, Lightbulb, Maximize, Minus, NotebookPen, Play, ShieldCheck, Snowflake, Sparkles, Target, Waypoints, X, Zap,
 } from 'lucide-react';
 import { LANGUAGES } from '@/config';
-import { Button, Card, Eyebrow, IconBox, Icon, Tag } from '@/components/ui';
+import { Card, Eyebrow, IconBox, Icon, Tag } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { LandingBackground } from './LandingBackground';
 import { IntroSplash } from './IntroSplash';
@@ -168,13 +168,15 @@ export function LandingPage() {
           <p className="mb-8 max-w-[500px] animate-rise text-[clamp(17px,1.4vw,19px)] leading-relaxed text-muted [animation-delay:.36s]">
             One personalised question a day, at exactly your level. Coding, SQL, aptitude, CS fundamentals and verbal, all in one place, so you improve without noticing the climb.
           </p>
-          <div className="flex animate-rise flex-wrap items-center gap-3 [animation-delay:.44s]">
-            <Button size="lg" to="/auth">Get started <ArrowRight size={18} aria-hidden="true" /></Button>
-            <Button size="lg" variant="ghost" href="#how" className="bg-topbar glass">See how it works</Button>
-          </div>
           <div className="mt-7 flex animate-rise flex-wrap gap-x-5 gap-y-2 text-[13px] text-subtle [animation-delay:.52s]">
             {['No sign-up to look around', 'No entry test', `${LANGUAGES.length} languages`].map((t) => <span key={t} className="inline-flex items-center gap-1.5"><Check size={14} className="text-success" aria-hidden="true" />{t}</span>)}
           </div>
+          <a href="#how" className="group mt-12 inline-flex animate-rise items-center gap-3 text-[14px] font-semibold text-muted no-underline [animation-delay:.6s] hover:text-fg max-md:mt-9">
+            <span className="grid size-10 place-items-center rounded-full border border-line-strong bg-topbar glass transition-colors group-hover:border-accent">
+              <ChevronDown size={18} aria-hidden="true" className="animate-nudge" />
+            </span>
+            Explore how it works
+          </a>
         </div>
         <HeroPreview />
       </section>
@@ -387,11 +389,7 @@ export function LandingPage() {
             <div className="mx-auto max-w-[640px] text-center">
               <Eyebrow className="mb-3">Seven ranks. One honest climb.</Eyebrow>
               <h2 id="ranks-t" className="text-[clamp(40px,6vw,76px)] leading-[0.98] font-light tracking-[-0.05em]">Find your rank.<br /><span className="text-grad-flow font-semibold">Beginner to Zenith.</span></h2>
-              <p className="mx-auto mt-4 mb-7 max-w-[500px] text-[17px] text-muted">Everyone starts as a Beginner. Each rank means you can actually do something new, and Zenith takes a year or two of steady, honest work.</p>
-              <div className="flex flex-wrap justify-center gap-3">
-                <Button size="lg" to="/auth">Start as a Beginner <ArrowRight size={18} aria-hidden="true" /></Button>
-                <Button size="lg" variant="ghost" to="/problems" className="bg-topbar glass">Look around first</Button>
-              </div>
+              <p className="mx-auto mt-4 mb-0 max-w-[500px] text-[17px] text-muted">Everyone starts as a Beginner. Each rank means you can actually do something new, and Zenith takes a year or two of steady, honest work.</p>
             </div>
             <RankStairs />
           </div>

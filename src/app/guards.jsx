@@ -44,3 +44,11 @@ export function RedirectIfAuthed() {
   if (me) return <Navigate to={me.onboarded ? safeNext(params.get('next')) : '/onboarding'} replace />;
   return <Outlet />;
 }
+
+/** The marketing page is for guests. Signed-in users land on Today instead. */
+export function RedirectHomeIfAuthed() {
+  const { data: me, isPending } = useMe();
+  if (isPending) return <Splash />;
+  if (me) return <Navigate to={me.onboarded ? '/today' : '/onboarding'} replace />;
+  return <Outlet />;
+}

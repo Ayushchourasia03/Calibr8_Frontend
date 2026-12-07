@@ -2,7 +2,7 @@ import { createBrowserRouter, createMemoryRouter, isRouteErrorResponse, useRoute
 import { AppShell } from '@/components/layout/AppShell';
 import { SiteLayout } from '@/components/layout/SiteLayout';
 import { Button } from '@/components/ui';
-import { RedirectIfAuthed, RequireAuth, RequireOnboarded } from './guards';
+import { RedirectHomeIfAuthed, RedirectIfAuthed, RequireAuth, RequireOnboarded } from './guards';
 import { RootLayout } from './OAuthReturn';
 import { LogoMark } from '@/components/layout/Logo';
 
@@ -46,7 +46,7 @@ export const routes = [
       {
         element: <SiteLayout />,
         children: [
-          { path: '/', lazy: page(landing, 'LandingPage') },
+          { element: <RedirectHomeIfAuthed />, children: [{ path: '/', lazy: page(landing, 'LandingPage') }] },
           { path: '/privacy', lazy: page(legal, 'PrivacyPage') },
           { path: '/terms', lazy: page(legal, 'TermsPage') },
           { path: '/u/:handle', lazy: page(social, 'PublicProfilePage') },

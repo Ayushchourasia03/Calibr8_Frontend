@@ -7,6 +7,7 @@ import { cn, fmt } from '@/lib/utils';
 import { useHotkey } from '@/hooks';
 import { Avatar, Button, IconButton, Kbd } from '@/components/ui';
 import { signInPath } from '@/lib/auth';
+import { getToken } from '@/lib/session';
 import { StatDetailsModal } from '@/components/modals/StatDetailsModal';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
@@ -81,6 +82,15 @@ function SearchBox() {
   );
 }
 
+/**
+ * True for signed-out visitors. While /me is still loading, a stored token means
+ * "probably signed in", so signed-in chrome doesn't flash away on reload.
+ */
+export function useIsGuest() {
+  const { data: me } = useMe();
+  return me === null || (me === undefined && !getToken());
+}
+
 export function TopBar() {
   const { data: me } = useMe();
   const { data: daily } = useDaily();
@@ -88,47 +98,50 @@ export function TopBar() {
   const loc = useLocation();
   const [stat, setStat] = useState(null);
   const tier = me ? rankFor(me.rating).name : '—';
+  // signed-out visitors get just the logo and one way in
+  const guest = useIsGuest();
   return (
     <header className="sticky top-2.5 z-30 col-span-full mx-3.5 mt-2.5 mb-3.5 flex h-[60px] items-center gap-3 rounded-pill border border-line bg-topbar pr-2.5 pl-4.5 shadow-glow glass max-md:mx-2 max-md:gap-1.5 max-md:pl-3">
       <Logo compact />
-      <nav aria-label="Primary" className="ml-2 flex gap-1 max-md:ml-0">
-        <TopNavLink to="/today" icon={CalendarCheck}>Today</TopNavLink>
-        <TopNavLink to={daily?.problemId ? `/solve/${daily.problemId}` : '/problems'} icon={Code2}>Solve</TopNavLink>
-      </nav>
-      <Link
-        to={me?.dailyDone ? '/today' : dailyHref}
-        className="inline-flex h-[38px] items-center gap-2 rounded-pill border border-line-strong bg-fill px-3.5 text-sm font-medium whitespace-nowrap text-fg no-underline hover:border-accent max-lg:px-2.5 max-sm:hidden"
-        aria-label={me?.dailyDone ? 'Daily question done' : "Open today's daily question"}
-      >
-        {me?.dailyDone ? (
-          <span className="grid size-[18px] place-items-center rounded-full bg-success text-[#04120b]"><Check size={12} strokeWidth={3} aria-hidden="true" /></span>
-        ) : (
-          <span className="size-2 rounded-full bg-accent-2 shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent-2)_25%,transparent)]" />
+      {!guest && (
+        <>
+        <nav aria-label="Primary" className="ml-2 flex gap-1 max-md:ml-0">
+          <TopNavLink to="/today" icon={CalendarCheck}>Today</TopNavLink>
+          <TopNavLink to={daily?.problemId ? `/solve/${daily.problemId}` : '/problems'} icon={Code2}>Solve</TopNavLink>
+        </nav>
+        <Link
+          to={me?.dailyDone ? '/today' : dailyHref}
+          className="inline-flex h-[38px] items-center gap-2 rounded-pill border border-line-strong bg-fill px-3.5 text-sm font-medium whitespace-nowrap text-fg no-underline hover:border-accent max-lg:px-2.5 max-sm:hidden"
+          aria-label={me?.dailyDone ? 'Daily question done' : "Open today's daily question"}
+        >
+          {me?.dailyDone ? (
+            <span className="grid size-[18px] place-items-center rounded-full bg-success text-[#04120b]"><Check size={12} strokeWidth={3} aria-hidden="true" /></span>
+          ) : (
+            <span className="size-2 rounded-full bg-accent-2 shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent-2)_25%,transparent)]" />
+          )}
+          <span className="max-lg:sr-only">{me?.dailyDone ? 'Daily done' : 'Daily'}</span>
+        </Link>
+        <SearchBox />
+        <IconButton label="Search" to="/problems" className="ml-auto xl:hidden max-md:ml-0">
+          <Search size={18} aria-hidden="true" />
+        </IconButton>
+        {me && (
+          <div className="flex gap-1.5 max-md:ml-auto" role="group" aria-label="Your stats">
+            <StatChip icon={Star} label="Score" value={fmt(me.score)} onClick={() => setStat('score')} className="max-sm:hidden" />
+            <StatChip icon={Gem} label="Tier" value={me.calibrating ? 'Calibrating' : tier} onClick={() => setStat('tier')} className="max-md:hidden" />
+            <StatChip icon={Coins} label="Coins" value={fmt(me.coins)} onClick={() => setStat('coins')} className="max-md:hidden" />
+            <StatChip icon={Flame} label="Streak" value={me.streak} onClick={() => setStat('streak')} iconClass="text-[#ff8a3d] animate-flame origin-bottom" />
+          </div>
         )}
-        <span className="max-lg:sr-only">{me?.dailyDone ? 'Daily done' : 'Daily'}</span>
-      </Link>
-      <SearchBox />
-      <IconButton label="Search" to="/problems" className="ml-auto xl:hidden max-md:ml-0">
-        <Search size={18} aria-hidden="true" />
-      </IconButton>
-      {me && (
-        <div className="flex gap-1.5 max-md:ml-auto" role="group" aria-label="Your stats">
-          <StatChip icon={Star} label="Score" value={fmt(me.score)} onClick={() => setStat('score')} className="max-sm:hidden" />
-          <StatChip icon={Gem} label="Tier" value={me.calibrating ? 'Calibrating' : tier} onClick={() => setStat('tier')} className="max-md:hidden" />
-          <StatChip icon={Coins} label="Coins" value={fmt(me.coins)} onClick={() => setStat('coins')} className="max-md:hidden" />
-          <StatChip icon={Flame} label="Streak" value={me.streak} onClick={() => setStat('streak')} iconClass="text-[#ff8a3d] animate-flame origin-bottom" />
-        </div>
+        <ThemeToggle />
+        </>
       )}
-      <ThemeToggle />
       {me ? (
         <Link to="/profile" aria-label="Your profile" className="no-underline">
           <Avatar initials={me.initials ?? '··'} />
         </Link>
       ) : (
-        <div className="flex items-center gap-1.5 max-md:ml-auto">
-          <Button size="sm" variant="ghost" to={signInPath(loc)} className="max-sm:hidden">Log in</Button>
-          <Button size="sm" to="/auth">Get started</Button>
-        </div>
+        <Button size="sm" to={signInPath(loc)} className={guest ? 'ml-auto' : 'max-md:ml-auto'}>Get started</Button>
       )}
       <StatDetailsModal kind={stat} me={me} onClose={() => setStat(null)} />
     </header>

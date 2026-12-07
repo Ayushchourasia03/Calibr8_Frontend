@@ -225,6 +225,7 @@
   --animate-orb: orb-morph 14s ease-in-out infinite alternate;
   --animate-ticker: ticker 40s linear infinite;
   --animate-grow: bar-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-nudge: nudge-down 1.8s ease-in-out infinite;
   --animate-reveal: reveal-glow 3s ease-in-out infinite;
   --animate-float: float-y 8s ease-in-out infinite;
   --animate-clip: clip-slide 9s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
@@ -451,6 +452,7 @@
 /* ---------- Keyframes ---------- */
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes rise-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes nudge-down { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(3px); } }
 @keyframes pop-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
 @keyframes flame-pulse {
   0%, 100% { transform: scale(1) rotate(-2deg); filter: drop-shadow(0 0 4px rgba(255, 140, 50, 0.6)); }
