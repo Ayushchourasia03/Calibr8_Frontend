@@ -144,6 +144,7 @@ const real = {
     if (query.sort === 'points') items = [...items].sort((a, b) => b.points - a.points);
     return { items, total: items.length };
   },
+  problemCompanies: (id) => api.get(`/problems/${encodeURIComponent(id)}/companies`),
   async problem(id) {
     // the detail has no topic or acceptance; the catalogue row (cached by the API) does
     const [res, catalogue] = await Promise.all([api.get(`/problems/${encodeURIComponent(id)}`), api.get('/problems').catch(() => null)]);
@@ -289,6 +290,7 @@ const mock = {
   revision: () => api.get('/revision'),
   problems: (query) => api.get('/problems', { query }),
   problem: (id) => api.get(`/problems/${id}`),
+  problemCompanies: async () => ({ companies: [] }),
   sqlProblem: (id) => api.get(`/sql/${id}`),
   report: (id, payload) => api.post(`/problems/${id}/reports`, payload),
   openAttempt: (problemId, mode) => api.post('/attempts', { problemId, mode }),

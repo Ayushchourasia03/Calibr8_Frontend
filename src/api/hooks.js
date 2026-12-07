@@ -46,6 +46,7 @@ export const useDaily = () => useQuery({ queryKey: qk.daily, queryFn: E.daily })
 export const useRevision = (opts) => useQuery({ queryKey: qk.revision, queryFn: E.revision, ...opts });
 export const useProblems = (q) => useQuery({ queryKey: qk.problems(q), queryFn: () => E.problems(q), placeholderData: (prev) => prev });
 export const useProblem = (id) => useQuery({ queryKey: qk.problem(id), queryFn: () => E.problem(id), enabled: !!id });
+export const useProblemCompanies = (id) => useQuery({ queryKey: ['problem-companies', id], queryFn: () => E.problemCompanies(id), enabled: !!id, staleTime: 5 * 60_000 });
 export const useSqlProblem = (id) => useQuery({ queryKey: qk.sql(id), queryFn: () => E.sqlProblem(id), enabled: !!id });
 export const usePractice = () => useQuery({ queryKey: qk.practice, queryFn: E.practice });
 export const useLibrary = () => useQuery({ queryKey: qk.library, queryFn: E.library });

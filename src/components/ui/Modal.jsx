@@ -54,14 +54,14 @@ export function Modal({ open, onClose, title, icon, children, footer, size = 'md
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
         className={cn(
-          'relative max-h-[calc(100vh-32px)] animate-pop overflow-auto rounded-xl border border-line-strong bg-sheet p-6 shadow-pop focus:outline-none sm:p-8',
+          'relative max-h-[calc(100vh-32px)] animate-pop overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-xl border border-line-strong bg-sheet p-6 shadow-pop focus:outline-none sm:p-8',
           widths[size],
           center && 'text-center',
           className,
         )}
       >
         {dismissable && (
-          <button type="button" onClick={onClose} aria-label="Close" className="absolute top-4 right-4 grid size-[38px] cursor-pointer place-items-center rounded-full border border-line-strong bg-card-2 hover:border-accent">
+          <button type="button" onClick={onClose} aria-label="Close" className="absolute top-4 right-4 z-10 grid size-[38px] cursor-pointer place-items-center rounded-full border border-line-strong bg-card-2 hover:border-accent">
             <X size={18} aria-hidden="true" />
           </button>
         )}
