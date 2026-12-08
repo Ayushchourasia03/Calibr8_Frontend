@@ -9,7 +9,7 @@ import { signInPath } from '@/lib/auth';
 import { duration } from '@/lib/utils';
 import { useElapsed, useHotkey, useSignInGate } from '@/hooks';
 import { drafts, notes } from '@/lib/localData';
-import { Statement } from '@/features/problems';
+import { AskedAt, Statement } from '@/features/problems';
 import { Banner, Button, ErrorState, Field, IconButton, Kbd, List, Modal, PageSkeleton, Select, Tabs, Tag, TextArea } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { CodeEditor } from './CodeEditor';
@@ -166,7 +166,7 @@ export function SolvePage() {
 
   const solved = lastSubmit?.verdict === 'accepted';
   const leftTabs = [
-    { id: 'statement', label: 'Statement', icon: BookOpen, content: <><Statement blocks={p.statement} /><ProblemDetails p={p} signedIn={!!me} loc={loc} /></> },
+    { id: 'statement', label: 'Statement', icon: BookOpen, content: <><Statement blocks={p.statement} /><AskedAt key={problemId} problemId={problemId} className="mt-5" /><ProblemDetails p={p} signedIn={!!me} loc={loc} /></> },
     { id: 'hints', label: 'Hints', icon: Lightbulb, content: attemptId ? <Hints attemptId={attemptId} problem={p} /> : !me ? <p className="text-[13px] text-muted"><Link to={signInPath(loc)}>Sign in</Link> to use the hint ladder on this problem.</p> : null },
     ...(solved && p.explanation?.length ? [{ id: 'solution', label: 'Solution', icon: Sparkles, content: <Solution p={p} /> }] : []),
     { id: 'notes', label: 'Notes', icon: NotebookPen, content: <Notes problemId={problemId} /> },

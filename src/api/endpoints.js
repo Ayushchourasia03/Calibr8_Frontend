@@ -137,13 +137,14 @@ const real = {
   async problems(query = {}) {
     const status = query.status === 'solved' || query.status === 'todo' ? query.status : query.hideSolved === 'true' ? 'todo' : undefined;
     const res = await api.get('/problems', {
-      query: { search: query.q, difficulty: A.toApiDifficulty(query.difficulty), topic: query.topic, status: getToken() || status !== 'solved' ? status : undefined },
+      query: { search: query.q, difficulty: A.toApiDifficulty(query.difficulty), topic: query.topic, status: getToken() || status !== 'solved' ? status : undefined, sort: query.sort, page: query.page, limit: query.limit },
     });
     let items = res.data.map(A.toProblemRow);
     if (query.sort === 'acceptance') items = [...items].sort((a, b) => (b.acceptance ?? -1) - (a.acceptance ?? -1));
     if (query.sort === 'points') items = [...items].sort((a, b) => b.points - a.points);
-    return { items, total: items.length };
+    return { items, total: res.total ?? items.length, page: res.page ?? 1, limit: res.limit ?? items.length, totalPages: res.totalPages ?? 1 };
   },
+  problemCompanies: (id) => api.get(`/problems/${encodeURIComponent(id)}/companies`),
   async problem(id) {
     // the detail has no topic or acceptance; the catalogue row (cached by the API) does
     const [res, catalogue] = await Promise.all([api.get(`/problems/${encodeURIComponent(id)}`), api.get('/problems').catch(() => null)]);
@@ -210,15 +211,15 @@ const real = {
 
   // ---------- social ----------
   /** query: { scope, me } — scope is a front-end scope id; non-global boards use the user's own college/state/… */
-  async rankings({ scope = 'global', me } = {}) {
+  async rankings({ scope = 'global', me, page = 1 } = {}) {
     const field = { india: 'country', state: 'state', college: 'college', batch: 'batch' }[scope];
     if (field && !getToken()) return { scope, rows: [], around: [], me: null, needsSignIn: true };
     const value = field === 'college' ? me?.college?.name : field ? me?.[field] : undefined;
     if (field && !value) return { scope, rows: [], around: [], me: null, missingField: field };
-    const res = await api.get('/rankings', { query: { scope: field ? (field === 'country' ? 'country' : field) : 'global', [field]: value, limit: 100 } });
+    const res = await api.get('/rankings', { query: { scope: field ? (field === 'country' ? 'country' : field) : 'global', [field]: value, page, limit: 100 } });
     const rows = res.data.map(A.toRankingRow);
     const mine = rows.find((r) => r.me);
-    return { scope, rows, around: [], me: mine ? { rank: mine.rank } : null };
+    return { scope, rows, around: [], me: mine ? { rank: mine.rank } : null, total: res.total ?? rows.length, nextPage: page < res.totalPages ? page + 1 : undefined };
   },
   async profile(handle = 'me') {
     if (handle !== 'me') return preview('GET', `/profiles/${handle}`);
@@ -258,13 +259,17 @@ const real = {
     if (!getToken()) return catalogue;
     try {
       const [themes, history] = await Promise.all([api.get('/themes'), api.get('/coins/history', { query: { limit: 50 } }).catch(() => ({ transactions: [] }))]);
-      return { ...empty, themes: themes.themes.map(toStoreTheme), coins: themes.coins, ledger: history.transactions.map(A.toLedgerRow) };
+      return { ...empty, themes: themes.themes.map(toStoreTheme), coins: themes.coins, ledger: history.transactions.map(A.toLedgerRow), ledgerHasMore: !!history.hasMore };
     } catch (err) {
       if (err?.name === 'AbortError') throw err;
       // Session ended (the client already dropped the token) or the server is unreachable:
       // the catalogue is static, so the Store still opens; only coins and owned themes are missing.
       return getToken() ? { ...catalogue, offline: true } : catalogue;
     }
+  },
+  async coinHistory(offset) {
+    const res = await api.get('/coins/history', { query: { limit: 50, offset } });
+    return { rows: res.transactions.map(A.toLedgerRow), nextOffset: res.hasMore ? offset + res.transactions.length : undefined };
   },
   purchase: (itemId) => api.post(`/themes/${encodeURIComponent(itemId)}/buy`),
   applyTheme: (slug) => api.put('/themes/apply', { slug }),
@@ -289,6 +294,7 @@ const mock = {
   revision: () => api.get('/revision'),
   problems: (query) => api.get('/problems', { query }),
   problem: (id) => api.get(`/problems/${id}`),
+  problemCompanies: async () => ({ companies: [] }),
   sqlProblem: (id) => api.get(`/sql/${id}`),
   report: (id, payload) => api.post(`/problems/${id}/reports`, payload),
   openAttempt: (problemId, mode) => api.post('/attempts', { problemId, mode }),

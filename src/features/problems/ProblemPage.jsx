@@ -11,6 +11,7 @@ import { USE_MOCKS } from '@/api/client';
 import { hintCost } from '@/lib/scoring';
 import { Banner, Button, Card, CardHead, Field, List, Modal, OptionCard, PageHeader, PickDot, Query, Tag, TextArea, TierLadder, useToast } from '@/components/ui';
 import { Statement } from './Statement';
+import { AskedAt } from './AskedAt';
 import { useSignInGate } from '@/hooks';
 
 const reportSchema = z.object({ reason: z.enum(['unclear', 'wrong-test', 'time-limit', 'other']), details: z.string().trim().min(10, 'Tell us a little more (10+ characters)').max(1000) });
@@ -80,7 +81,7 @@ export function ProblemPage() {
           </div>
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
             <div className="flex flex-col gap-4">
-              <Card><Statement blocks={p.statement} /></Card>
+              <Card><Statement blocks={p.statement} /><AskedAt key={problemId} problemId={problemId} className="mt-5 border-t border-line pt-4" /></Card>
               <Card aria-labelledby="mode-t">
                 <h2 id="mode-t" className="text-xl">Choose your mode</h2>
                 <fieldset className="mt-3 grid gap-4 md:grid-cols-2">

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { Check, Code2, Coins, Eye, History, Play, Shield, Sparkles, Star, User } from 'lucide-react';
-import { useApplyTheme, useMe, usePurchase, useStore } from '@/api/hooks';
+import { useApplyTheme, useMe, useOlderCoinHistory, usePurchase, useStore } from '@/api/hooks';
 import { USE_MOCKS } from '@/api/client';
 import { useTheme } from '@/theme/ThemeProvider';
 import { cn, fmt } from '@/lib/utils';
@@ -34,6 +34,26 @@ export function ThemePreview({ id, color, className }) {
 
 function Price({ coins, inr }) {
   return <span className="inline-flex items-center gap-1.5 font-bold tabular-nums"><Coin />{fmt(coins)}{inr && <span className="text-[13px] font-medium text-muted">or ₹{inr}</span>}</span>;
+}
+
+function Ledger({ first, hasMore }) {
+  const older = useOlderCoinHistory(first.length, String(first[0]));
+  const rows = [...first, ...(older.data?.pages.flatMap((p) => p.rows) ?? [])];
+  const more = older.data ? older.hasNextPage : hasMore;
+  return (
+    <>
+      <Table head={['Date', 'What', ['Coins', 'right'], ['Balance', 'right']]} caption="Coin ledger">
+        {rows.map(([d, w, c, b], i) => <tr key={i}><td>{d}</td><td>{w}</td><td className={cn('text-right tabular-nums', c > 0 ? 'text-success' : c < 0 ? 'text-danger' : 'text-muted')}>{c > 0 ? `+${c}` : c < 0 ? `−${-c}` : '0'}</td><td className="text-right tabular-nums">{b}</td></tr>)}
+      </Table>
+      {older.isError && <p role="alert" className="mt-2 text-[13px] text-danger">Could not load older entries. Try again.</p>}
+      {more && (
+        <div className="mt-3 text-center">
+          <Button size="sm" variant="ghost" loading={older.isFetching} onClick={() => (older.data ? older.fetchNextPage() : older.refetch())}>Load older entries</Button>
+        </div>
+      )}
+      <p className="mt-2 text-xs text-muted">Every change is a ledger entry; nothing is overwritten.</p>
+    </>
+  );
 }
 
 export function StorePage() {
@@ -176,12 +196,7 @@ export function StorePage() {
                 },
                 {
                   id: 'history', label: 'History', icon: History, content: (
-                    <>
-                      <Table head={['Date', 'What', ['Coins', 'right'], ['Balance', 'right']]} caption="Coin ledger">
-                        {s.ledger.map(([d, w, c, b], i) => <tr key={i}><td>{d}</td><td>{w}</td><td className={cn('text-right tabular-nums', c > 0 ? 'text-success' : c < 0 ? 'text-danger' : 'text-muted')}>{c > 0 ? `+${c}` : c < 0 ? `−${-c}` : '0'}</td><td className="text-right tabular-nums">{b}</td></tr>)}
-                      </Table>
-                      <p className="mt-2 text-xs text-muted">Every change is a ledger entry; nothing is overwritten.</p>
-                    </>
+                    <Ledger first={s.ledger} hasMore={s.ledgerHasMore} />
                   ),
                 },
               ].filter((t) => ({ themes: 1, editor: s.editorLooks?.length, avatars: s.avatars?.length, dry: s.dryRuns?.length, coins: s.coinPacks?.length, history: me ? 1 : 0 })[t.id] > 0))}

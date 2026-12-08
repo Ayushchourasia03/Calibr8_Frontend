@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { endpoints as E } from './endpoints';
 
 /** Query keys in one place so invalidation stays consistent. */
@@ -46,6 +46,7 @@ export const useDaily = () => useQuery({ queryKey: qk.daily, queryFn: E.daily })
 export const useRevision = (opts) => useQuery({ queryKey: qk.revision, queryFn: E.revision, ...opts });
 export const useProblems = (q) => useQuery({ queryKey: qk.problems(q), queryFn: () => E.problems(q), placeholderData: (prev) => prev });
 export const useProblem = (id) => useQuery({ queryKey: qk.problem(id), queryFn: () => E.problem(id), enabled: !!id });
+export const useProblemCompanies = (id) => useQuery({ queryKey: ['problem-companies', id], queryFn: () => E.problemCompanies(id), enabled: !!id, staleTime: 5 * 60_000 });
 export const useSqlProblem = (id) => useQuery({ queryKey: qk.sql(id), queryFn: () => E.sqlProblem(id), enabled: !!id });
 export const usePractice = () => useQuery({ queryKey: qk.practice, queryFn: E.practice });
 export const useLibrary = () => useQuery({ queryKey: qk.library, queryFn: E.library });
@@ -57,11 +58,28 @@ export const useTrack = (id) => useQuery({ queryKey: qk.track(id), queryFn: () =
 export const useAssessment = (id) => useQuery({ queryKey: qk.assessment(id), queryFn: () => E.assessment(id) });
 export function useRankings(q) {
   const { data: me } = useMe();
-  return useQuery({ queryKey: [...qk.rankings(q), me?.id ?? 'guest'], queryFn: () => E.rankings({ ...q, me }) });
+  return useInfiniteQuery({
+    queryKey: [...qk.rankings(q), me?.id ?? 'guest'],
+    queryFn: ({ pageParam }) => E.rankings({ ...q, me, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (last) => last.nextPage,
+    // one board: the first page's details plus the rows of every page loaded so far
+    select: ({ pages }) => ({ ...pages[0], rows: pages.flatMap((p) => p.rows) }),
+  });
 }
 export const useProfile = (h = 'me') => useQuery({ queryKey: qk.profile(h), queryFn: () => E.profile(h) });
 export const useSubmission = (id, initialData) => useQuery({ queryKey: ['submission', id], queryFn: () => E.submission(id), initialData, enabled: !!id });
 export const useStore = () => useQuery({ queryKey: qk.store, queryFn: E.store });
+/** Ledger entries after the ones the store already loaded; fetches only when asked. */
+export const useOlderCoinHistory = (start, newest) =>
+  useInfiniteQuery({
+    // a new entry shifts every offset, so it starts a fresh list
+    queryKey: [...qk.store, 'ledger', start, newest],
+    queryFn: ({ pageParam }) => E.coinHistory(pageParam),
+    initialPageParam: start,
+    getNextPageParam: (last) => last.nextOffset,
+    enabled: false,
+  });
 export const useCategories = () => useQuery({ queryKey: ['categories'], queryFn: E.categories, staleTime: 5 * 60_000 });
 export const useCategoryProblems = (slug) => useQuery({ queryKey: ['category', slug], queryFn: () => E.categoryProblems(slug), enabled: !!slug });
 export const useStudySubjects = () => useQuery({ queryKey: ['study'], queryFn: E.studySubjects, staleTime: 5 * 60_000 });
