@@ -926,7 +926,7 @@ const MONO = "'Geist Mono',ui-monospace,'JetBrains Mono',SFMono-Regular,Menlo,mo
 const CSS = `
 .c8-root{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;
   color:#F5F5F2;-webkit-user-select:none;user-select:none;cursor:default;-webkit-tap-highlight-color:transparent;
-  --ink:#0A0A0A;--mark:clamp(260px,56vmin,460px);--lift:calc(var(--mark) * .14);
+  --ink:#0A0A0A;--mark:clamp(200px,42vmin,345px);--lift:calc(var(--mark) * .14);
   --e-out:cubic-bezier(.2,.8,.2,1);--e-io:cubic-bezier(.65,0,.35,1)}
 .c8-root *{box-sizing:border-box}
 .c8-root.c8-skip{animation:c8-exit-skip ${SKIP_MS}ms var(--e-out) forwards}
@@ -982,7 +982,7 @@ const CSS = `
 .c8-below{position:absolute;left:50%;top:72%;transform:translateX(-50%);
   display:flex;flex-direction:column;align-items:center;gap:clamp(10px,1.8vmin,14px);white-space:nowrap;pointer-events:none}
 .c8-word{display:flex;align-items:flex-end;font-family:'Geist','Inter',system-ui,sans-serif;font-weight:650;
-  font-size:clamp(36px,7.4vmin,64px);line-height:1.1;letter-spacing:-.045em}
+  font-size:clamp(28px,5.6vmin,50px);line-height:1.1;letter-spacing:-.045em}
 .c8-k{display:inline-block;overflow:hidden;max-width:0;animation:c8-type 1ms steps(1,end) var(--d) forwards}
 .c8-gone{animation:c8-type 1ms steps(1,end) var(--d) forwards,c8-untype 1ms steps(1,end) var(--x) forwards}
 @keyframes c8-type{to{max-width:1em}}
