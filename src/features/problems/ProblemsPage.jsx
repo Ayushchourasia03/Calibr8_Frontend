@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { ArrowUpDown, ChevronDown, ChevronRight, Search, Shuffle, X } from 'lucide-react';
+import { ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, Search, Shuffle, X } from 'lucide-react';
 import { useCategories, useProblems } from '@/api/hooks';
 import { cn } from '@/lib/utils';
 import { ErrorState, Skeleton } from '@/components/ui';
@@ -11,7 +11,7 @@ const STATUS_OPTIONS = [['', 'Any status'], ['todo', 'Not solved'], ['solved', '
 const SORT_OPTIONS = [['', 'Default order'], ['acceptance', 'Acceptance'], ['points', 'Points']];
 
 /** Rows are rendered in batches as you scroll, so a long catalogue stays fast without pages. */
-const BATCH = 60;
+const PAGE_SIZE = 30;
 
 /* ---------------- header progress ---------------- */
 
@@ -74,6 +74,7 @@ export function ProblemsPage() {
   const [text, setText] = useState(params.get('q') ?? '');
   const set = (k, v) => {
     const n = new URLSearchParams(params);
+    if (k !== 'page') n.delete('page');
     if (v) n.set(k, v); else n.delete(k);
     setParams(n, { replace: true });
   };
@@ -84,7 +85,8 @@ export function ProblemsPage() {
   });
 
   const query = Object.fromEntries(params);
-  const q = useProblems(query);
+  const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
+  const q = useProblems({ ...query, page, limit: PAGE_SIZE });
   const allQ = useProblems({});
   const categories = useCategories();
   const items = useMemo(() => q.data?.items ?? [], [q.data]);
@@ -93,16 +95,14 @@ export function ProblemsPage() {
   const topics = (categories.data ?? []).filter((c) => c.totalProblems > 0);
   const difficulty = params.get('difficulty') ?? '';
 
-  const [shown, setShown] = useState(BATCH);
-  useEffect(() => setShown(BATCH), [params]);
-  const sentinel = useRef(null);
-  useEffect(() => {
-    const el = sentinel.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setShown((n) => n + BATCH), { rootMargin: '600px' });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [items.length, shown]);
+  const total = q.data?.total ?? items.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const goPage = (next) => {
+    const n = new URLSearchParams(params);
+    if (next <= 1) n.delete('page'); else n.set('page', String(next));
+    setParams(n);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const random = () => {
     const pool = items.filter((p) => p.status !== 'solved');
@@ -174,16 +174,20 @@ export function ProblemsPage() {
               </div>
             ) : (
               <ol className="m-0 list-none divide-y divide-line p-0" aria-label="Problems">
-                {items.slice(0, shown).map((p, i) => <ProblemRow key={p.id} p={p} i={i} />)}
+                {items.map((p, i) => <ProblemRow key={p.id} p={p} i={(page - 1) * PAGE_SIZE + i} />)}
               </ol>
             )}
-            {shown < items.length && <div ref={sentinel} className="h-10" aria-hidden="true" />}
           </div>
           {items.length > 0 && (
             <p className="m-0 border-t border-line px-5 py-2.5 text-[12.5px] text-subtle">
-              Showing {items.length} of {all.length || items.length} problems{filtered ? ' · filtered' : ''}.
+              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total} problems{filtered ? ' · filtered' : ''}.
             </p>
           )}
+          {totalPages > 1 && <nav aria-label="Problem pages" className="flex items-center justify-between border-t border-line px-4 py-3">
+            <button type="button" onClick={() => goPage(page - 1)} disabled={page <= 1} className="inline-flex h-9 items-center gap-1 rounded-pill border border-line px-3 text-sm disabled:opacity-40"><ChevronLeft size={15} />Previous</button>
+            <span className="text-sm text-muted">Page {page} of {totalPages}</span>
+            <button type="button" onClick={() => goPage(page + 1)} disabled={page >= totalPages} className="inline-flex h-9 items-center gap-1 rounded-pill border border-line px-3 text-sm disabled:opacity-40">Next<ChevronRight size={15} /></button>
+          </nav>}
         </div>
       </div>
 

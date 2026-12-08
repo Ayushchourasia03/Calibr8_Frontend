@@ -1,5 +1,20 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
+
+/* ───────────── Logo geometry (inlined, 64-unit grid) ─────────────
+   The Calibr8 mark: two stacked diamonds crossing at the waist, with the accent
+   node on the crossing. If you also keep brand/Mark.jsx, import MARK from there
+   instead of this block so there is a single source of truth. */
+const MARK = {
+  box: 64,
+  stroke: 6,
+  top: 'M32 7L44 19L32 31L20 19Z',
+  bottom: 'M32 27L47 42L32 57L17 42Z',
+  topV: [[32, 7], [44, 19], [32, 31], [20, 19]],
+  bottomV: [[32, 27], [47, 42], [32, 57], [17, 42]],
+  node: { cx: 32, cy: 29, side: 7.6, rx: 0.6, rot: 45 },
+  crop: { x: 12, y: 2, w: 40, h: 60 },
+};
 
 /**
  * Calibr8 brand intro — monochrome, code-flavoured.
@@ -15,24 +30,25 @@ import { createPortal, flushSync } from 'react-dom';
  *   2.12s  QUEUE        Stack tips into a tube; front dequeues and re-enqueues at the rear.
  *   2.94s  EDITOR       An editor window draws (solve.cpp); the seven nodes become its seven
  *                       lines of code, line numbers tick in, a caret blinks.
- *   3.56s  RUN          `$ run --tests` …
- *   3.72s  ERROR        Window shakes, line 4 gets an error squiggle and an inverted "✗ WA" tag,
+ *   3.52s  RUN          `$ run --tests` …
+ *   3.66s  ERROR        Window shakes, line 4 gets an error squiggle and an inverted "✗ WA" tag,
  *                       terminal: "✗ wrong answer · test 7/12".
- *   3.98s  FIX          Line 4 is deleted and retyped.
- *   4.22s  ACCEPTED     "✓ accepted · 12ms", a highlight sweeps down the code.
- *   4.44s  COMPILE      The editor dissolves and the seven lines fold into the logo  < 8 / >
- *                       (two chevrons = 4 nodes, the 8 = two stacked nodes, the slash = 1).
- *   5.00s  WORDMARK     "Calibrate" is typed with a caret, "ate" is backspaced, "8" typed.
- *   6.15s  RENDER       Glitch + flash, the black tears away in strips (like lines being
+ *   3.90s  FIX          Line 4 is deleted and retyped.
+ *   4.12s  ACCEPTED     "✓ accepted · 12ms", a highlight sweeps down the code.
+ *   4.32s  COMPILE      The editor dissolves; six lines fly to the corners of the Calibr8 mark's
+ *                       two diamonds, the diamonds draw through them, and the line you fixed
+ *                       lands on the crossing as the lime node: the one accent in the intro.
+ *   5.20s  WORDMARK     "Calibrate" is typed with a caret, "ate" is backspaced, "8" typed.
+ *   6.33s  RENDER       Glitch + flash, the black tears away in strips (like lines being
  *                       re-rendered) while the logo glides into the header logo
  *                       ([data-intro-mark] / [data-intro-word] inside [data-intro-logo]).
- *   ~7.1s  DONE         Overlay removed in the same frame the last exit animation finishes.
+ *   ~7.3s  DONE         Overlay removed in the same frame the last exit animation finishes.
  *
  * For the landing page itself: wrap content in <IntroReveal> (staggered rise-in as the strips
  * tear away) and use <DecodeText> for headlines (code glyphs scramble into the real text).
  *
- *   - Black & white only: pure #FFF on #000 (see --ink / color in CSS).
- *   - Shown once per page load by default (`oncePerLoad`); never under reduced motion.
+ *   - Ink #0A0A0A and warm white, plus the brand accent on the node only (--c8-accent).
+ *   - Shown once per tab session by default (`oncePerSession`); never under reduced motion.
  *   - "Press any key to skip" / "Tap anywhere to skip"; any key or tap skips.
  *   - `useIntroPhase()` → 'intro' | 'revealing' | 'done'.
  */
@@ -60,25 +76,28 @@ const T = {
   editor: 2940,
   edStagger: 30,
   edDur: 400,
-  run: 3560,
-  error: 3720,
-  fix: 3980,
-  accept: 4220,
-  collapse: 4440,
-  colStagger: 35,
-  colDur: 520,
-  lock: 5120,
-  lift: 5140,
+  run: 3520,
+  error: 3660,
+  fix: 3900,
+  accept: 4120,
+  collapse: 4320,
+  colStagger: 30,
+  colDur: 460,
+  markDraw: 4860,
+  markDur: 480,
+  lock: 5360,
+  lift: 5380,
   liftDur: 600,
-  type: 5000,
-  typeStep: 48,
-  del: 5520,
-  delStep: 60,
-  eight: 5740,
-  tag: 5800,
+  type: 5200,
+  typeStep: 46,
+  del: 5700,
+  delStep: 55,
+  eight: 5900,
+  tag: 5940,
   tagDur: 500,
-  exit: 6150,
+  exit: 6330,
 };
+// Exit choreography (ms, relative to T.exit)
 // Exit choreography (ms, relative to T.exit)
 const X = { glitch: 220, flashAt: 110, flashDur: 220, stripsAt: 200, stripStagger: 30, stripDur: 560, glideAt: 260, glideDur: 660, fadeDur: 200 };
 const STRIPS = 12;
@@ -89,8 +108,7 @@ export const INTRO_DURATION_MS =
   T.exit + Math.max(X.stripsAt + (STRIPS / 2) * X.stripStagger + X.stripDur, X.glideAt + X.glideDur);
 export const INTRO_REVEAL_EVENT = 'calibr8:intro-reveal';
 export const INTRO_DONE_EVENT = 'calibr8:intro-done';
-// Held in memory: a refresh replays the intro, in-app navigation does not.
-let seen = false;
+const SEEN_KEY = 'calibr8:intro-seen';
 
 /* ─────────────────────────────── Easing ─────────────────────────────── */
 function bezier(x1, y1, x2, y2) {
@@ -126,8 +144,6 @@ const E = {
   back: (p) => 1 + 2.4 * (p - 1) ** 3 + 1.4 * (p - 1) ** 2,
   lin: (p) => p,
 };
-const EASE_IO = 'cubic-bezier(.65,0,.35,1)';
-const EASE_TEAR = 'cubic-bezier(.76,0,.24,1)';
 
 /** Evaluate sorted segments {at, dur, ease, to:{...}} on top of `init` at time t. */
 function resolve(init, segs, t) {
@@ -144,6 +160,8 @@ function resolve(init, segs, t) {
   }
   return st;
 }
+const EASE_IO = 'cubic-bezier(.65,0,.35,1)';
+const EASE_TEAR = 'cubic-bezier(.76,0,.24,1)';
 const seg = (at, dur, ease, to) => ({ at, dur, ease: E[ease] ?? E.lin, to });
 
 /* ─────────────────────────────── Layouts (viewBox 0 0 200 200) ─────────────────────────────── */
@@ -175,25 +193,31 @@ const BUG_FIXED_W = 40;
 // After the queue shift the nodes sit left→right as 1,2,3,4,5,6,0 → they become lines top→bottom.
 const TOKEN_LINE = [6, 0, 1, 2, 3, 4, 5];
 
-/* Logo  < 8 / >  — line j folds into LOGO[j] */
-const LOGO = [
-  { x: 59.3, y: 86.4, w: 30, h: 6.5, rx: 3.25, rot: -35 }, //  <  upper
-  { x: 59.3, y: 103.6, w: 30, h: 6.5, rx: 3.25, rot: 35 }, //  <  lower
-  { x: 89, y: 85.5, w: 16, h: 16, rx: 8, rot: 0 }, //          8  top
-  { x: 89, y: 104, w: 19, h: 19, rx: 9.5, rot: 0 }, //         8  bottom (the fixed bug line)
-  { x: 113, y: 95, w: 6.5, h: 42, rx: 3.25, rot: 22 }, //      /
-  { x: 142.7, y: 86.4, w: 30, h: 6.5, rx: 3.25, rot: 35 }, //  >  upper
-  { x: 142.7, y: 103.6, w: 30, h: 6.5, rx: 3.25, rot: -35 }, // > lower
-];
-const LOGO_HOLES = [
-  { cx: 89, cy: 85.5, r: 3.4 },
-  { cx: 89, cy: 104, r: 4.2 },
-];
-const LOGO_BOX = { x: 40, y: 70, w: 122, h: 52 }; // the part of the 200-box the static logo shows
-const LOGO_LAND = T.collapse + 6 * T.colStagger + T.colDur;
+/* Logo — the Calibr8 mark (src/brand/Mark.jsx), drawn at MK scale inside the 200-unit canvas.
+   Six code lines become beads on the 8's two loops; the loops draw through them. The line you just
+   fixed (the bug) becomes the node: the one accent in the whole intro. */
+const MK = 1.5;
+const MK_CX = 100;
+const MK_CY = 92;
+const mk = (x, y) => [MK_CX + (x - 32) * MK, MK_CY + (y - 32) * MK];
+const MK_T = `translate(${MK_CX} ${MK_CY}) scale(${MK}) translate(-32 -32)`;
+const MK_SW = MARK.stroke * MK;
+// where each code line lands: a corner of the two diamonds. Line BUG becomes the node on the crossing.
+const BEADS = {
+  0: mk(...MARK.topV[0]),
+  1: mk(...MARK.topV[3]),
+  2: mk(...MARK.topV[1]),
+  4: mk(...MARK.bottomV[3]),
+  5: mk(...MARK.bottomV[1]),
+  6: mk(...MARK.bottomV[2]),
+};
+const NODE_AT = mk(MARK.node.cx, MARK.node.cy);
+// the part of the 200-unit canvas that the header's <Calibr8Mark crop> shows, for the glide
+const LOGO_BOX = { x: mk(MARK.crop.x, 0)[0], y: mk(0, MARK.crop.y)[1], w: MARK.crop.w * MK, h: MARK.crop.h * MK };
+const LOGO_LAND = T.markDraw + 100 + T.markDur;
 
 /* ─────────────────────────────── Token (node) timelines ─────────────────────────────── */
-const TOKEN_INIT = TREE_POS.map(([x, y]) => ({ x, y, w: 12, h: 12, rx: 6, s: 0, o: 1, a: 1, rot: 0 }));
+const TOKEN_INIT = TREE_POS.map(([x, y]) => ({ x, y, w: 12, h: 12, rx: 6, s: 0, o: 1, a: 1, rot: 0, ac: 0 }));
 const TOKEN_SEGS = TREE_POS.map((_, i) => {
   const base = SHADE(i);
   const s = [
@@ -230,8 +254,18 @@ const TOKEN_SEGS = TREE_POS.map((_, i) => {
   // accepted: a highlight sweeps down the code
   s.push(seg(T.accept + j * 30, 90, 'out', { a: 1 }));
   s.push(seg(T.accept + j * 30 + 90, 200, 'out', { a: L.a }));
-  // compile: fold into the logo
-  s.push(seg(T.collapse + j * T.colStagger, T.colDur, 'io', { ...LOGO[j], a: 1 }));
+  // compile: fold into the mark
+  const at = T.collapse + j * T.colStagger;
+  if (j === BUG) {
+    const side = MARK.node.side * MK;
+    s.push(seg(at, T.colDur, 'io', { x: NODE_AT[0], y: NODE_AT[1], w: side, h: side, rx: MARK.node.rx * MK, rot: MARK.node.rot, a: 1 }));
+    s.push(seg(at + T.colDur - 120, 260, 'out', { ac: 1 }));
+  } else {
+    const [bx, by] = BEADS[j];
+    const bead = MK_SW * 1.15;
+    s.push(seg(at, T.colDur, 'io', { x: bx, y: by, w: bead, h: bead, rx: 0.8, rot: 45, a: 1 }));
+    s.push(seg(T.markDraw + 100 + T.markDur - 60, 200, 'out', { o: 0 }));
+  }
   return s.sort((m, n) => m.at - n.at);
 });
 const ZOOM_SEGS = [seg(T.editor - 120, 620, 'io', { z: 1.18 }), seg(T.collapse, 600, 'io', { z: 1 })];
@@ -333,7 +367,7 @@ const DECOS = [
   {
     tag: 'rect', cls: 'c8-fill', x: 58.5, y: LINE_Y(6) - 3, w: 1.4, h: 6, rx: 0.4,
     init: { o: 0 },
-    segs: [show(T.editor + 6 * T.edStagger + T.edDur - 40), show(3480, 0), show(3540), show(T.run, 0)],
+    segs: [show(T.editor + 6 * T.edStagger + T.edDur - 40), show(T.run - 120, 0), show(T.run - 60), show(T.run, 0)],
   },
   // terminal
   {
@@ -361,11 +395,9 @@ const DECOS = [
     tag: 'text', cls: 'c8-mono c8-badge', x: 137, y: LINE_Y(BUG) + 1.9, text: '✗ WA', layer: 'front',
     init: { o: 0 }, segs: [show(T.error + 20), fadeOut(T.fix, 120)],
   },
-  // logo: the holes that make two stacked nodes read as an "8"
-  ...LOGO_HOLES.map((h, k) => ({
-    tag: 'circle', cls: 'c8-cut', ...h, layer: 'front',
-    init: { o: 0 }, segs: [fadeIn(T.collapse + (2 + k) * T.colStagger + T.colDur - 80, 160)],
-  })),
+  // the mark's two diamonds draw through the beads
+  { tag: 'path', cls: 'c8-markline', d: MARK.top, transform: MK_T, init: HIDDEN_LINE, segs: drawIn(T.markDraw, T.markDur, 'io') },
+  { tag: 'path', cls: 'c8-markline', d: MARK.bottom, transform: MK_T, init: HIDDEN_LINE, segs: drawIn(T.markDraw + 100, T.markDur, 'io') },
 ].map((dc) => ({ ...dc, segs: dc.segs.sort((a, b) => a.at - b.at) }));
 const CLOCK_END = LOGO_LAND + 200;
 
@@ -393,56 +425,31 @@ export function useIntroPhase() {
   return value;
 }
 
-function shouldShow(oncePerLoad) {
+/** True once the intro has finished, or straight away when this page has no intro. */
+export function useIntroDone() {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    const check = () => setDone(phase === 'done' || !splashPresent);
+    check();
+    listeners.add(check);
+    return () => listeners.delete(check);
+  }, []);
+  return done;
+}
+
+function shouldShow(oncePerSession) {
   if (typeof window === 'undefined') return false;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
-  return !(oncePerLoad && seen);
+  if (oncePerSession) {
+    try {
+      if (window.sessionStorage.getItem(SEEN_KEY)) return false;
+    } catch {
+      /* storage blocked — just show it */
+    }
+  }
+  return true;
 }
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-/* ─────────────────────────────── Static logo ─────────────────────────────── */
-/**
- * The logo  < 8 / >  — the seven nodes folded into a code tag. Single colour (inherits `color`),
- * the 8's counters are knocked out with a mask so it works on any background.
- * `size` is the height; width follows the logo's proportions. Extra props go to the <svg>.
- */
-export function CalibrateMark({ size = 28, className, title = 'Calibr8', ...rest }) {
-  const uid = useId().replace(/:/g, '');
-  const { x, y, w, h } = LOGO_BOX;
-  return (
-    <svg
-      width={(size * w) / h}
-      height={size}
-      viewBox={`${x} ${y} ${w} ${h}`}
-      className={className}
-      role="img"
-      aria-label={title}
-      {...rest}
-    >
-      <defs>
-        <mask id={`${uid}m`} maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
-          <rect width="200" height="200" fill="#fff" />
-          {LOGO_HOLES.map((c, k) => (
-            <circle key={k} cx={c.cx} cy={c.cy} r={c.r} fill="#000" />
-          ))}
-        </mask>
-      </defs>
-      <g fill="currentColor" mask={`url(#${uid}m)`}>
-        {LOGO.map((p, k) => (
-          <rect
-            key={k}
-            x={p.x - p.w / 2}
-            y={p.y - p.h / 2}
-            width={p.w}
-            height={p.h}
-            rx={p.rx}
-            transform={p.rot ? `rotate(${p.rot} ${p.x} ${p.y})` : undefined}
-          />
-        ))}
-      </g>
-    </svg>
-  );
-}
 
 /* ─────────────────────────────── Landing-page helpers ─────────────────────────────── */
 const REVEAL_CSS =
@@ -539,9 +546,9 @@ function findHeaderTargets() {
   return mark || word ? { host, mark, word } : null;
 }
 
-export function IntroSplash({ onDone, oncePerLoad = true }) {
+export function IntroSplash({ onDone, oncePerSession = true }) {
   const [visible, setVisible] = useState(() => {
-    const v = shouldShow(oncePerLoad);
+    const v = shouldShow(oncePerSession);
     if (v) splashPresent = true;
     return v;
   });
@@ -630,10 +637,10 @@ export function IntroSplash({ onDone, oncePerLoad = true }) {
 
     // 4. glide the mark and the wordmark into the header logo (or dip out if there is none)
     const tg = targetsRef.current || findHeaderTargets();
-    const glide = (el, from, to, s, lag = 0) => {
+    const glide = (el, from, to, sc, lag = 0) => {
       el.style.transformOrigin = '0 0';
       return el.animate(
-        [{ transform: 'none' }, { transform: `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${s})` }],
+        [{ transform: 'none' }, { transform: `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${sc})` }],
         opt(X.glideAt + lag, X.glideDur - lag),
       );
     };
@@ -642,15 +649,15 @@ export function IntroSplash({ onDone, oncePerLoad = true }) {
       const br = svg.getBoundingClientRect();
       const u = br.width / 200;
       const mr = tg.mark.getBoundingClientRect();
-      const s = mr.width / (LOGO_BOX.w * u);
-      anims.push(glide(svg, { left: br.left + LOGO_BOX.x * u * s, top: br.top + LOGO_BOX.y * u * s }, mr, s));
+      const sc = mr.height / (LOGO_BOX.h * u);
+      anims.push(glide(svg, { left: br.left + LOGO_BOX.x * u * sc, top: br.top + LOGO_BOX.y * u * sc }, mr, sc));
       glided = true;
     }
     if (tg?.word) {
       const wr = word.getBoundingClientRect();
       const tr = tg.word.getBoundingClientRect();
-      const s = parseFloat(getComputedStyle(tg.word).fontSize) / parseFloat(getComputedStyle(word).fontSize);
-      anims.push(glide(word, { left: wr.left, top: wr.top + (wr.height * s) / 2 }, { left: tr.left, top: tr.top + tr.height / 2 }, s, 90));
+      const sc = parseFloat(getComputedStyle(tg.word).fontSize) / parseFloat(getComputedStyle(word).fontSize);
+      anims.push(glide(word, { left: wr.left, top: wr.top + (wr.height * sc) / 2 }, { left: tr.left, top: tr.top + tr.height / 2 }, sc, 90));
       glided = true;
     }
     if (!glided && throughRef.current) {
@@ -675,7 +682,13 @@ export function IntroSplash({ onDone, oncePerLoad = true }) {
 
   useEffect(() => {
     if (!visible) return undefined;
-    seen = true;
+    if (oncePerSession) {
+      try {
+        window.sessionStorage.setItem(SEEN_KEY, '1');
+      } catch {
+        /* ignore */
+      }
+    }
     const root = document.documentElement;
     const prevOverflow = root.style.overflow;
     root.style.overflow = 'hidden';
@@ -690,7 +703,7 @@ export function IntroSplash({ onDone, oncePerLoad = true }) {
       window.removeEventListener('keydown', onKey);
       root.style.overflow = prevOverflow;
     };
-  }, [visible, finish, skip]);
+  }, [visible, oncePerSession, finish, skip]);
 
   useEffect(() => {
     if (!skipping) return undefined;
@@ -708,7 +721,11 @@ export function IntroSplash({ onDone, oncePerLoad = true }) {
     if (tg?.word) tg.word.style.visibility = 'hidden';
 
     const fg = parseRGB(getComputedStyle(rootRef.current).color);
-    const FG = `rgb(${(fg.length === 3 ? fg : [255, 255, 255]).join(',')})`;
+    const FGc = fg.length === 3 ? fg : [245, 245, 242];
+    const accRaw = (getComputedStyle(document.documentElement).getPropertyValue('--c8-accent') || '').trim();
+    const ACc = /^#[0-9a-f]{6}$/i.test(accRaw) ? [1, 3, 5].map((k) => parseInt(accRaw.slice(k, k + 2), 16)) : [198, 255, 61];
+    const mixc = (t) => `rgb(${FGc.map((v, k) => Math.round(v + (ACc[k] - v) * t)).join(',')})`;
+    const FG = mixc(0);
     const f = (n) => n.toFixed(2);
     let staticDone = false;
 
@@ -728,7 +745,7 @@ export function IntroSplash({ onDone, oncePerLoad = true }) {
         r.setAttribute('width', f(Math.max(0, s.w)));
         r.setAttribute('height', f(s.h));
         r.setAttribute('rx', f(Math.max(0, Math.min(s.rx, s.w / 2, s.h / 2))));
-        r.setAttribute('fill', FG);
+        r.setAttribute('fill', s.ac > 0 ? mixc(s.ac) : FG);
         r.setAttribute('fill-opacity', s.a.toFixed(3));
       }
       for (let k = 0; k < DECOS.length; k++) {
@@ -737,7 +754,10 @@ export function IntroSplash({ onDone, oncePerLoad = true }) {
         const dc = DECOS[k];
         const s = resolve(dc.init, dc.segs, t);
         el.setAttribute('opacity', s.o.toFixed(3));
-        if (s.d !== undefined) el.setAttribute('stroke-dashoffset', (1 - s.d).toFixed(4));
+        if (s.d !== undefined) {
+          el.setAttribute('stroke-dashoffset', (1 - s.d).toFixed(4));
+          el.setAttribute('stroke-dasharray', s.d >= 0.999 ? 'none' : '1');
+        }
         if (dc.move) el.setAttribute('transform', `translate(${f(s.x)} ${f(s.y)})`);
       }
     };
@@ -797,7 +817,7 @@ export function IntroSplash({ onDone, oncePerLoad = true }) {
             pathLength={drawable ? 1 : undefined}
             strokeDasharray={drawable ? 1 : undefined}
             strokeDashoffset={drawable ? 1 : undefined}
-            transform={moveT}
+            transform={moveT || dc.transform}
           />
         );
       }
@@ -902,11 +922,11 @@ export function IntroSplash({ onDone, oncePerLoad = true }) {
 }
 
 /* ─────────────────────────────── Styles ─────────────────────────────── */
-const MONO = "ui-monospace,'JetBrains Mono',SFMono-Regular,Menlo,monospace";
+const MONO = "'Geist Mono',ui-monospace,'JetBrains Mono',SFMono-Regular,Menlo,monospace";
 const CSS = `
 .c8-root{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;
-  color:#FFFFFF;-webkit-user-select:none;user-select:none;cursor:default;-webkit-tap-highlight-color:transparent;
-  --ink:#000000;--mark:clamp(180px,38vmin,320px);--lift:calc(var(--mark) * .1);
+  color:#F5F5F2;-webkit-user-select:none;user-select:none;cursor:default;-webkit-tap-highlight-color:transparent;
+  --ink:#0A0A0A;--mark:clamp(200px,42vmin,345px);--lift:calc(var(--mark) * .14);
   --e-out:cubic-bezier(.2,.8,.2,1);--e-io:cubic-bezier(.65,0,.35,1)}
 .c8-root *{box-sizing:border-box}
 .c8-root.c8-skip{animation:c8-exit-skip ${SKIP_MS}ms var(--e-out) forwards}
@@ -947,6 +967,7 @@ const CSS = `
 .c8-fill{fill:currentColor}
 .c8-dim{fill-opacity:.45}
 .c8-cut{fill:var(--ink)}
+.c8-markline{fill:none;stroke:currentColor;stroke-width:${MARK.stroke};stroke-linejoin:miter}
 .c8-window{fill:none;stroke:currentColor;stroke-opacity:.55;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
 .c8-rule{fill:none;stroke:currentColor;stroke-opacity:.22;stroke-width:1}
 .c8-mono{font-family:${MONO};fill:currentColor}
@@ -958,10 +979,10 @@ const CSS = `
 .c8-badge{font-size:4.8px;font-weight:700;fill:var(--ink)}
 
 /* Wordmark: typed */
-.c8-below{position:absolute;left:50%;top:64%;transform:translateX(-50%);
+.c8-below{position:absolute;left:50%;top:72%;transform:translateX(-50%);
   display:flex;flex-direction:column;align-items:center;gap:clamp(10px,1.8vmin,14px);white-space:nowrap;pointer-events:none}
-.c8-word{display:flex;align-items:flex-end;font-family:'Space Grotesk','Segoe UI',system-ui,sans-serif;font-weight:700;
-  font-size:clamp(26px,5vmin,44px);line-height:1.1;letter-spacing:-.035em}
+.c8-word{display:flex;align-items:flex-end;font-family:'Geist','Inter',system-ui,sans-serif;font-weight:650;
+  font-size:clamp(28px,5.6vmin,50px);line-height:1.1;letter-spacing:-.045em}
 .c8-k{display:inline-block;overflow:hidden;max-width:0;animation:c8-type 1ms steps(1,end) var(--d) forwards}
 .c8-gone{animation:c8-type 1ms steps(1,end) var(--d) forwards,c8-untype 1ms steps(1,end) var(--x) forwards}
 @keyframes c8-type{to{max-width:1em}}

@@ -137,12 +137,12 @@ const real = {
   async problems(query = {}) {
     const status = query.status === 'solved' || query.status === 'todo' ? query.status : query.hideSolved === 'true' ? 'todo' : undefined;
     const res = await api.get('/problems', {
-      query: { search: query.q, difficulty: A.toApiDifficulty(query.difficulty), topic: query.topic, status: getToken() || status !== 'solved' ? status : undefined },
+      query: { search: query.q, difficulty: A.toApiDifficulty(query.difficulty), topic: query.topic, status: getToken() || status !== 'solved' ? status : undefined, sort: query.sort, page: query.page, limit: query.limit },
     });
     let items = res.data.map(A.toProblemRow);
     if (query.sort === 'acceptance') items = [...items].sort((a, b) => (b.acceptance ?? -1) - (a.acceptance ?? -1));
     if (query.sort === 'points') items = [...items].sort((a, b) => b.points - a.points);
-    return { items, total: items.length };
+    return { items, total: res.total ?? items.length, page: res.page ?? 1, limit: res.limit ?? items.length, totalPages: res.totalPages ?? 1 };
   },
   problemCompanies: (id) => api.get(`/problems/${encodeURIComponent(id)}/companies`),
   async problem(id) {
