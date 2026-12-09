@@ -5,6 +5,7 @@ import { qk, useCompleteGithubLink, useOAuthComplete } from '@/api/hooks';
 import { useToast } from '@/components/ui';
 import { safeNext } from '@/lib/auth';
 import { OAUTH_ERRORS, startGithubProfileLink, takeOAuthState } from '@/lib/oauth';
+import { ThemeProvider } from '@/theme/ThemeProvider';
 
 /**
  * Root of every route.
@@ -110,5 +111,9 @@ export function RootLayout() {
     );
   }, [loc.search]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <Outlet />;
+  return (
+    <ThemeProvider defaultTheme={loc.pathname === '/' ? 'dark' : 'light'}>
+      <Outlet />
+    </ThemeProvider>
+  );
 }

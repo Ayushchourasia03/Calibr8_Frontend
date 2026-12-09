@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { loadThemeFonts, normaliseSkin } from './skins';
 
 /**
- * Theme = dark | light (saved; falls back to the system setting when nothing is saved).
+ * Theme = dark | light (saved; otherwise defaults per route, or follows the system when selected).
  * Skin  = a store theme from ./skins.js ('default' is Monochrome).
  * Both are attributes on <html>, so every token swaps in CSS — no re-render needed.
  * index.html applies the saved values before first paint to avoid a flash.
@@ -28,12 +28,12 @@ function write(key, value) {
 }
 const systemTheme = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 
-export function ThemeProvider({ children }) {
+export function ThemeProvider({ children, defaultTheme = 'light' }) {
   const [saved, setSaved] = useState(() => read(KEY_THEME));
   const [system, setSystem] = useState(systemTheme);
   const [skin, setSkinState] = useState(() => normaliseSkin(read(KEY_SKIN)));
   const [previewSkin, setPreviewSkin] = useState(null);
-  const theme = saved ?? system;
+  const theme = saved === 'system' ? system : saved ?? defaultTheme;
 
   useEffect(() => {
     const m = matchMedia('(prefers-color-scheme: light)');
@@ -59,6 +59,7 @@ export function ThemeProvider({ children }) {
     setSaved(t);
   }, []);
   const toggleTheme = useCallback(() => setTheme(theme === 'dark' ? 'light' : 'dark'), [theme, setTheme]);
+  const followSystem = useCallback(() => setTheme('system'), [setTheme]);
   const setSkin = useCallback((s) => {
     const id = normaliseSkin(s);
     write(KEY_SKIN, id);
@@ -67,8 +68,8 @@ export function ThemeProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ theme, setTheme, toggleTheme, followsSystem: saved == null, followSystem: () => (write(KEY_THEME, null), setSaved(null)), skin, setSkin, previewSkin, setPreviewSkin, activeSkin }),
-    [theme, setTheme, toggleTheme, saved, skin, setSkin, previewSkin, activeSkin],
+    () => ({ theme, setTheme, toggleTheme, followsSystem: saved === 'system', followSystem, skin, setSkin, previewSkin, setPreviewSkin, activeSkin }),
+    [theme, setTheme, toggleTheme, saved, followSystem, skin, setSkin, previewSkin, activeSkin],
   );
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
 }

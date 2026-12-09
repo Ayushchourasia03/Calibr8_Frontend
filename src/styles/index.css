@@ -3,7 +3,7 @@
 /* ==========================================================================
    Calibr8 design tokens
    Themes and store skins are token swaps on <html>:
-     data-theme="dark" | "light"   (set by ThemeProvider, saved to localStorage)
+     data-theme="dark" | "light"   (set by ThemeProvider; saved preference or route default)
      data-skin="frost" | "arcade" | "racer" | "pearl" | "editorial" | "orbit" | "anime" | "comic" | "storybook"
      Each store theme changes colours, fonts, shapes, background effects and the editor (see skins.css).
    Tailwind utilities read the tokens through @theme inline below, so

@@ -25,12 +25,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..800&family=JetBrains+Mono:wght@400..600&display=swap" rel="stylesheet" />
     <title>Calibr8 · Get better quietly</title>
     <script>
-      // Apply the saved theme before first paint (no flash). Falls back to the system setting.
+      // Apply the saved theme before first paint (no flash). Unset themes default dark on landing and light elsewhere.
       try {
         var t = localStorage.getItem('calibr8.theme');
         var s = localStorage.getItem('calibr8.skin');
         var d = document.documentElement;
-        d.dataset.theme = t || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        var fallback = location.pathname === '/' ? 'dark' : 'light';
+        d.dataset.theme = t === 'system'
+          ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+          : (t || fallback);
         var retired = { mono: 1, pixel: 1, neon: 1, race: 1 };
         if (s && s !== 'default' && !retired[s]) d.dataset.skin = s;
       } catch (e) {}
