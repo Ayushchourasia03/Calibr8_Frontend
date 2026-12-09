@@ -4,7 +4,7 @@
  * 2. The backend returns the provider URL; the provider sends the browser back to
  *    <frontend>/?auth_code=…&provider=… (or ?auth_error=CODE).
  * 3. OAuthReturn (app/OAuthReturn.jsx) posts { code, verifier } to finish signing in.
- * GitHub account linking from Settings uses the same callback with ?link_code=….
+ * GitHub profile linking redirects back with ?github=linked (or ?github_error=CODE).
  */
 import { endpoints } from '@/api/endpoints';
 
@@ -31,10 +31,10 @@ export function takeOAuthState() {
   }
 }
 
-/** Remember where to come back to after linking GitHub from Settings. */
-export async function startGithubLink() {
-  sessionStorage.setItem(`${KEY}.link`, '1');
-  const { url } = await endpoints.githubLinkUrl();
+/** Start the authenticated profile-import flow and navigate to GitHub authorization. */
+export async function startGithubProfileLink(next) {
+  const { url } = await endpoints.githubProfileLinkUrl(next);
+  if (typeof url !== 'string' || !url) throw new Error('The server did not return a GitHub authorization URL.');
   window.location.assign(url);
 }
 

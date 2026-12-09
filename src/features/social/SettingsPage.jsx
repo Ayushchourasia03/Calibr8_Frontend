@@ -4,9 +4,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate } from 'react-router';
 import { Building2, Code2, Globe, KeyRound, Link2, LogOut, Moon, ShieldCheck, Sparkles, Sun, Trash2, Unlink, User } from 'lucide-react';
-import { useChangePassword, useDeleteAccount, useLogout, useLogoutAll, useMe, useUnlinkSocial, useUpdateMe } from '@/api/hooks';
+import { useChangePassword, useDeleteAccount, useGithubProfile, useLogout, useLogoutAll, useMe, useRefreshGithubProfile, useUnlinkGithubProfile, useUpdateMe } from '@/api/hooks';
+import { USE_MOCKS } from '@/api/client';
 import { LANGUAGES } from '@/config';
-import { startGithubLink } from '@/lib/oauth';
+import { startGithubProfileLink } from '@/lib/oauth';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Banner, Button, Card, CardHead, Field, Input, List, Modal, PageHeader, PageSkeleton, Segmented, Select, Tag, useToast } from '@/components/ui';
 
@@ -52,7 +53,9 @@ export function SettingsPage() {
   const logout = useLogout();
   const logoutAll = useLogoutAll();
   const changePassword = useChangePassword();
-  const unlink = useUnlinkSocial();
+  const githubProfile = useGithubProfile();
+  const refreshGithubProfile = useRefreshGithubProfile();
+  const unlinkGithubProfile = useUnlinkGithubProfile();
   const navigate = useNavigate();
   const toast = useToast();
   const { theme, setTheme, followsSystem, followSystem } = useTheme();
@@ -64,7 +67,19 @@ export function SettingsPage() {
   if (!me) return <PageSkeleton />;
 
   const save = (patch, msg) => update.mutateAsync(patch).then(() => toast(msg));
+  const reauthorizeGithub = async () => {
+    setLinking(true);
+    try {
+      await startGithubProfileLink();
+    } catch (e) {
+      setLinking(false);
+      toast(e.message, { tone: 'danger' });
+    }
+  };
   const github = me.socialAccounts?.find((a) => a.provider === 'github');
+  const importedGithub = githubProfile.data?.extra;
+  const canRefreshGithub = !!importedGithub || !!githubProfile.data?.lastError;
+  const githubConnected = !!github || !!githubProfile.data;
   const google = me.socialAccounts?.find((a) => a.provider === 'google');
   const nav = [['account', User, 'Account'], ['college', Building2, 'College'], ['connections', Link2, 'Connected accounts'], ['security', KeyRound, 'Password and sessions'], ['appearance', Sparkles, 'Appearance'], ['data', Trash2, 'Your account']];
 
@@ -106,17 +121,23 @@ export function SettingsPage() {
           <Card id="connections">
             <CardHead title="Connected accounts" />
             <List>
-              <Row title={<span className="inline-flex items-center gap-2"><Code2 size={16} aria-hidden="true" /> GitHub</span>} meta={github ? `Linked as @${github.username ?? github.name ?? 'github user'}` : 'Link GitHub to sign in with it and show it on your profile.'}>
-                {github ? (
-                  <Button size="sm" variant="ghost" loading={unlink.isPending} onClick={() => unlink.mutate('github', { onSuccess: () => toast('GitHub unlinked'), onError: (e) => toast(e.message, { tone: 'danger' }) })}><Unlink size={14} aria-hidden="true" /> Unlink</Button>
-                ) : (
-                  <Button size="sm" loading={linking} onClick={async () => { setLinking(true); try { await startGithubLink(); } catch (e) { setLinking(false); toast(e.message, { tone: 'danger' }); } }}><Link2 size={14} aria-hidden="true" /> Link GitHub</Button>
-                )}
+              <Row title={<span className="inline-flex items-center gap-2"><Code2 size={16} aria-hidden="true" /> GitHub</span>} meta={importedGithub ? `Imported as @${githubProfile.data.login} · ${githubProfile.data.lastFetchedAt ? `synced ${new Date(githubProfile.data.lastFetchedAt).toLocaleDateString()}` : 'sync pending'}` : githubProfile.data?.lastError ? `Connected as @${githubProfile.data.login} · latest import failed` : githubConnected ? `Connected as @${github?.username ?? githubProfile.data?.login ?? github?.name ?? 'GitHub user'} · profile import not set up` : 'Connect GitHub to import your public developer profile.'}>
+                <div className="flex flex-wrap gap-2">
+                  {!githubConnected && <Button size="sm" loading={linking} disabled={USE_MOCKS} onClick={reauthorizeGithub}><Link2 size={14} aria-hidden="true" /> Connect GitHub</Button>}
+                  {canRefreshGithub && <Button size="sm" variant="ghost" loading={refreshGithubProfile.isPending} onClick={() => refreshGithubProfile.mutate()}><Link2 size={14} aria-hidden="true" /> {importedGithub ? 'Refresh data' : 'Retry import'}</Button>}
+                  {githubConnected && <Button size="sm" variant="ghost" loading={linking} disabled={USE_MOCKS} onClick={reauthorizeGithub}><Link2 size={14} aria-hidden="true" /> Update GitHub access</Button>}
+                  {githubConnected && <Button size="sm" variant="ghost" loading={unlinkGithubProfile.isPending} onClick={() => unlinkGithubProfile.mutate(undefined, { onSuccess: () => toast('GitHub unlinked and imported data removed') })}><Unlink size={14} aria-hidden="true" /> Unlink</Button>}
+                </div>
               </Row>
               <Row title={<span className="inline-flex items-center gap-2"><Globe size={16} aria-hidden="true" /> Google</span>} meta={google ? `Signed in with ${google.email ?? 'Google'}` : 'Use “Continue with Google” on the sign-in page.'}>
                 {google ? <Tag tone="ok">Connected</Tag> : <Tag>Not connected</Tag>}
               </Row>
             </List>
+            {githubProfile.isError && <Banner tone="danger" className="mt-3">{githubProfile.error.message}</Banner>}
+            {refreshGithubProfile.isError && <Banner tone="danger" className="mt-3">{refreshGithubProfile.error.message}</Banner>}
+            {unlinkGithubProfile.isError && <Banner tone="danger" className="mt-3">{unlinkGithubProfile.error.message}</Banner>}
+            {githubProfile.data?.lastError && <Banner tone="warn" className="mt-3">The last GitHub sync failed ({githubProfile.data.lastError.code}). Your saved profile is still available; try refreshing again.</Banner>}
+            <p className="mt-3 mb-0 text-[13px] text-muted">Calibr8 requests read:user and user:email. It displays public organization memberships and public repositories, without requesting access to private organization memberships or private repository code. Choose “Update GitHub access” to reauthorize without unlinking.</p>
           </Card>
 
           <Card id="security">

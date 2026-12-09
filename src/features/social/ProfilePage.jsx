@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 import { Building2, Copy, Download, Lightbulb, Settings, Share2, ShieldCheck, Video } from 'lucide-react';
-import { useProfile } from '@/api/hooks';
+import { useMe, useProfile } from '@/api/hooks';
 import { LEVEL_LABEL } from '@/config';
 import { rankFor, tierProgress } from '@/lib/scoring';
 import { cn, fmt } from '@/lib/utils';
 import { Avatar, Button, Card, CardHead, ErrorState, Icon, IconBox, List, Modal, PageSkeleton, Segmented, Stat, Status, Table, Tag, TierBadge, TierTrack, Verified, useToast } from '@/components/ui';
 import { LogoMark } from '@/components/layout/Logo';
+import { GithubProfilePanel } from './GithubProfilePanel';
+import { GithubProjectsPanel } from './GithubProjectsPanel';
 
 function RatingChart({ data }) {
   const W = 640, H = 220, pad = 34;
@@ -79,7 +81,7 @@ function ShareCards({ p }) {
   );
 }
 
-export function ProfileView({ handle = 'me', own = true }) {
+export function ProfileView({ handle = 'me', own = true, viewerId = null }) {
   const q = useProfile(handle);
   const { hash } = useLocation();
   const [range, setRange] = useState('30');
@@ -111,6 +113,14 @@ export function ProfileView({ handle = 'me', own = true }) {
           {own && <div className="flex gap-2"><Button variant="ghost" to="/settings"><Settings size={16} aria-hidden="true" /> Edit profile</Button><Button href="#share"><Share2 size={16} aria-hidden="true" /> Share</Button></div>}
         </div>
       </Card>
+      {own && <GithubProfilePanel userId={p.id} />}
+      {!own && <GithubProjectsPanel
+        userId={p.id}
+        editable={false}
+        viewerCanUpvote={!!viewerId && viewerId !== p.id}
+        viewerSignedIn={!!viewerId}
+        viewerId={viewerId}
+      />}
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Card pad="sm"><Stat label="Rating" value={fmt(p.rating)} delta={p.ratingMonth ? `+${p.ratingMonth} this month` : undefined} /></Card>
         <Card pad="sm"><Stat label="Score" value={fmt(p.score)} /></Card>
@@ -171,6 +181,11 @@ export const ProfilePage = () => <ProfileView />;
 
 /** Public profile (server-rendered with Open Graph tags in production). */
 export function PublicProfilePage() {
-  return <div className="mx-auto max-w-[1240px] px-8 py-8 max-md:px-4"><ProfileView handle="demo" own={false} /></div>;
+  const { handle } = useParams();
+  const viewer = useMe();
+  const viewerId = viewer.data?.id;
+  return <div className="mx-auto max-w-[1240px] px-8 py-8 max-md:px-4">
+    <ProfileView handle={handle} own={false} viewerId={viewerId} />
+  </div>;
 }
 

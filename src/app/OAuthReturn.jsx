@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCompleteGithubLink, useOAuthComplete } from '@/api/hooks';
+import { qk, useCompleteGithubLink, useOAuthComplete } from '@/api/hooks';
 import { useToast } from '@/components/ui';
 import { safeNext } from '@/lib/auth';
-import { OAUTH_ERRORS, takeOAuthState } from '@/lib/oauth';
+import { OAUTH_ERRORS, startGithubProfileLink, takeOAuthState } from '@/lib/oauth';
 
 /**
  * Root of every route.
@@ -35,11 +35,13 @@ export function RootLayout() {
     const authError = p.get('auth_error');
     const linkCode = p.get('link_code');
     const linkError = p.get('link_error');
-    if (!authCode && !authError && !linkCode && !linkError) return;
+    const githubOutcome = p.get('github');
+    const githubError = p.get('github_error');
+    if (!authCode && !authError && !linkCode && !linkError && !githubOutcome && !githubError) return;
     if (handled.current === loc.search) return; // StrictMode runs effects twice
     handled.current = loc.search;
     const clean = () => {
-      ['auth_code', 'auth_error', 'link_code', 'link_error', 'provider'].forEach((k) => p.delete(k));
+      ['auth_code', 'auth_error', 'link_code', 'link_error', 'provider', 'github', 'github_error'].forEach((k) => p.delete(k));
       const qs = p.toString();
       return `${loc.pathname}${qs ? `?${qs}` : ''}${loc.hash}`;
     };
@@ -47,6 +49,26 @@ export function RootLayout() {
     if (authError || linkError) {
       toast(OAUTH_ERRORS[authError || linkError] ?? 'Sign-in did not finish. Please try again.', { tone: 'danger' });
       navigate(linkError ? '/settings#account' : clean(), { replace: true });
+      return;
+    }
+    if (githubError) {
+      const messages = {
+        ACCESS_DENIED: 'GitHub authorization was cancelled.',
+        GITHUB_ALREADY_LINKED: 'That GitHub account is linked to another Calibr8 account.',
+        USER_HAS_OTHER_GITHUB: 'Unlink your current GitHub account before connecting another.',
+        INVALID_STATE: 'That GitHub authorization expired. Please try again.',
+        SESSION_REQUIRED: 'Your session expired. Sign in again before linking GitHub.',
+      };
+      toast(messages[githubError] ?? 'GitHub could not be connected. Please try again.', { tone: 'danger' });
+      navigate('/settings#connections', { replace: true });
+      return;
+    }
+    if (githubOutcome === 'linked') {
+      toast('GitHub connected; profile import is starting');
+      void qc.invalidateQueries({ queryKey: qk.githubProfile });
+      void qc.invalidateQueries({ queryKey: qk.me });
+      void qc.invalidateQueries({ queryKey: qk.profile('me') });
+      navigate(p.has('next') ? safeNext(p.get('next')) : clean(), { replace: true });
       return;
     }
     if (linkCode) {
@@ -68,6 +90,16 @@ export function RootLayout() {
       {
         onSuccess: (res) => {
           toast(res.isNewUser ? 'Welcome to Calibr8!' : 'Signed in');
+          if (saved.provider === 'github') {
+            // The legacy sign-in flow intentionally discards provider tokens.
+            // Ask GitHub for the profile-import grant after the Calibr8 session
+            // is established; if that optional step fails, keep the user signed in.
+            startGithubProfileLink(res.onboarded ? safeNext(saved.next) : '/onboarding').catch(() => {
+              toast('Signed in. Connect GitHub from Settings to import your developer profile.', { tone: 'info' });
+              navigate(res.onboarded ? safeNext(saved.next) : '/onboarding', { replace: true });
+            });
+            return;
+          }
           navigate(res.onboarded ? safeNext(saved.next) : '/onboarding', { replace: true });
         },
         onError: (e) => {
