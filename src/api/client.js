@@ -74,9 +74,9 @@ export async function request(method, path, { body, query, signal, idempotent = 
   if (!res.ok) {
     // An empty 5xx comes from the dev proxy (or a gateway) when the backend itself is not reachable.
     if (res.status >= 500 && !text) throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: 'Cannot reach the Calibr8 server. Check that the backend is running.' });
-    const err = data.error ?? data;
+    const err = typeof data.error === 'string' ? { ...data, code: data.error } : data.error ?? data;
     if (res.status === 401 && token && SESSION_ENDED.has(err.code)) clearToken();
-    const retry = Number(res.headers.get('retry-after')) || err.details?.retryAfterSeconds;
+    const retry = Number(res.headers.get('retry-after')) || err.details?.retryAfterSeconds || (err.retryAfterMs ? Math.ceil(err.retryAfterMs / 1000) : 0);
     throw new ApiError({
       status: res.status,
       code: err.code,

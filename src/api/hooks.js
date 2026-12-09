@@ -20,6 +20,8 @@ export const qk = {
   assessment: (id) => ['assessment', id],
   rankings: (q) => ['rankings', q],
   profile: (h) => ['profile', h],
+  githubProfile: ['github-profile'],
+  githubProjects: (userId, viewerId = null) => ['github-projects', userId, viewerId],
   store: ['store'],
 };
 
@@ -68,6 +70,10 @@ export function useRankings(q) {
   });
 }
 export const useProfile = (h = 'me') => useQuery({ queryKey: qk.profile(h), queryFn: () => E.profile(h) });
+export const useGithubProfile = () =>
+  useQuery({ queryKey: qk.githubProfile, queryFn: E.githubProfile, staleTime: 60_000 });
+export const useGithubProjects = (userId, viewerId = null, enabled = true) =>
+  useQuery({ queryKey: qk.githubProjects(userId, viewerId), queryFn: () => E.githubProjects(userId), enabled: !!userId && enabled });
 export const useSubmission = (id, initialData) => useQuery({ queryKey: ['submission', id], queryFn: () => E.submission(id), initialData, enabled: !!id });
 export const useStore = () => useQuery({ queryKey: qk.store, queryFn: E.store });
 /** Ledger entries after the ones the store already loaded; fetches only when asked. */
@@ -132,6 +138,58 @@ export function useUnlinkSocial() {
 export function useCompleteGithubLink() {
   const inv = useInvalidate();
   return useMutation({ mutationFn: (code) => E.completeGithubLink(code), onSuccess: () => inv(qk.me) });
+}
+export function useRefreshGithubProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: E.refreshGithubProfile,
+    onSuccess: (profile) => {
+      qc.setQueryData(qk.githubProfile, profile);
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: qk.githubProfile }),
+        qc.invalidateQueries({ queryKey: qk.me }),
+      ]);
+    },
+  });
+}
+export function useUnlinkGithubProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: E.unlinkGithubProfile,
+    onSuccess: () => Promise.all([
+      qc.setQueryData(qk.githubProfile, null),
+      qc.invalidateQueries({ queryKey: qk.githubProfile }),
+      qc.invalidateQueries({ queryKey: qk.me }),
+    ]),
+  });
+}
+export function useCreateGithubProject() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: E.createGithubProject,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['github-projects'] }),
+  });
+}
+export function useUpdateGithubProject() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...project }) => E.updateGithubProject(id, project),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['github-projects'] }),
+  });
+}
+export function useDeleteGithubProject() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: E.deleteGithubProject,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['github-projects'] }),
+  });
+}
+export function useUpvoteGithubProject() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: E.upvoteGithubProject,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['github-projects'] }),
+  });
 }
 export function useOnboarding() {
   const qc = useQueryClient();

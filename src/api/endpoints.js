@@ -104,6 +104,18 @@ const real = {
   },
   githubLinkUrl: () => api.get('/social/github/link-url'),
   completeGithubLink: (code) => api.post('/social/github/complete', { code }),
+  githubProfileLinkUrl: (next) => api.get('/auth/github/start', { query: { mode: 'link', next } }),
+  githubProfile: () => api.get('/profiles/github').catch((error) => {
+    if (error?.code === 'NOT_LINKED') return null;
+    throw error;
+  }),
+  refreshGithubProfile: () => api.post('/profiles/github/refresh'),
+  unlinkGithubProfile: () => api.del('/profiles/github'),
+  githubProjects: (userId) => api.get(`/profiles/${encodeURIComponent(userId)}/github/projects`),
+  createGithubProject: (project) => api.post('/profiles/github/projects', project),
+  updateGithubProject: (projectId, project) => api.patch(`/profiles/github/projects/${encodeURIComponent(projectId)}`, project),
+  deleteGithubProject: (projectId) => api.del(`/profiles/github/projects/${encodeURIComponent(projectId)}`),
+  upvoteGithubProject: (projectId) => api.post(`/profiles/github/projects/${encodeURIComponent(projectId)}/upvote`),
   unlinkSocial: (provider) => api.del(`/social/${provider}`),
 
   // ---------- onboarding and levels ----------
@@ -286,6 +298,15 @@ const mock = {
   login: (email) => api.post('/auth/login', { email }),
   register: (name, email) => api.post('/auth/register', { name, email }),
   oauthStart: () => notAvailable('Social sign-in in mock mode'),
+  githubProfileLinkUrl: () => notAvailable('GitHub profile linking in mock mode'),
+  githubProfile: async () => null,
+  refreshGithubProfile: () => notAvailable('GitHub profile refresh in mock mode'),
+  unlinkGithubProfile: () => notAvailable('GitHub profile unlinking in mock mode'),
+  githubProjects: async () => [],
+  createGithubProject: () => notAvailable('GitHub project editing in mock mode'),
+  updateGithubProject: () => notAvailable('GitHub project editing in mock mode'),
+  deleteGithubProject: () => notAvailable('GitHub project editing in mock mode'),
+  upvoteGithubProject: () => notAvailable('GitHub project voting in mock mode'),
   logout: () => api.post('/auth/logout'),
   onboarding: (payload) => api.post('/onboarding', payload),
   topics: () => api.get('/topics'),
