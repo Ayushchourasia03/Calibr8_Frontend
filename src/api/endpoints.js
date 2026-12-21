@@ -124,15 +124,15 @@ const real = {
       api.get('/topics', { query: { category: 'dsa' } }),
       getToken() ? api.get('/onboarding/status').catch(() => null) : null,
     ]);
-    const levels = Object.fromEntries((status?.user?.topics ?? []).map((ut) => [ut.topic.slug, ut.level]));
-    return all.topics.map((t) => A.toTopic(t, levels[t.slug]));
+    const levels = Object.fromEntries((status?.user?.topics ?? []).map((ut) => [ut.topic.slug, String(ut.level).toLowerCase()]));
+    return all.topics.map((t) => A.toTopic(t, levels[t.canonicalSlug ?? t.slug]));
   },
   /** levels: { [calibration topic slug]: 'easy' | 'medium' | 'hard' } */
   onboarding: ({ levels, bar }) =>
     api.post('/onboarding', { difficulty: bar ?? 'easy', topicSelections: Object.entries(levels ?? {}).map(([topicId, level]) => ({ topicId, level })) }),
   async setLevel(slug, level) {
     const status = await api.get('/onboarding/status');
-    const sel = new Map((status.user.topics ?? []).map((ut) => [ut.topic.slug, ut.level]));
+    const sel = new Map((status.user.topics ?? []).map((ut) => [ut.topic.slug, String(ut.level).toLowerCase()]));
     sel.set(slug, level);
     await api.post('/onboarding', { topicSelections: [...sel].map(([topicId, lv]) => ({ topicId, level: lv })) });
     return { slug, level };
@@ -143,6 +143,7 @@ const real = {
     const [d, h] = await Promise.all([api.get('/daily-problem'), api.get('/daily-problem/history', { query: { limit: 14 } }).catch(() => null)]);
     return A.toDaily(d, h?.history ?? []);
   },
+  dailyRecommendation: () => api.post('/ananya/daily-recommendation'),
   revision: () => preview('GET', '/revision'),
 
   // ---------- problems ----------
@@ -312,6 +313,10 @@ const mock = {
   topics: () => api.get('/topics'),
   setLevel: (slug, level) => api.patch(`/topics/${slug}/level`, { level }),
   daily: () => api.get('/daily'),
+  dailyRecommendation: async () => ({
+    status: 'no_candidates',
+    message: 'Daily recommendations are unavailable in mock mode.',
+  }),
   revision: () => api.get('/revision'),
   problems: (query) => api.get('/problems', { query }),
   problem: (id) => api.get(`/problems/${id}`),

@@ -6,6 +6,7 @@ import { useToast } from '@/components/ui';
 import { safeNext } from '@/lib/auth';
 import { OAUTH_ERRORS, startGithubProfileLink, takeOAuthState } from '@/lib/oauth';
 import { ThemeProvider } from '@/theme/ThemeProvider';
+import { AnanyaWidget } from '@/components/ai/AnanyaWidget';
 
 /**
  * Root of every route.
@@ -114,6 +115,7 @@ export function RootLayout() {
   return (
     <ThemeProvider defaultTheme={loc.pathname === '/' ? 'dark' : 'light'}>
       <Outlet />
+      <AnanyaWidget />
     </ThemeProvider>
   );
 }
