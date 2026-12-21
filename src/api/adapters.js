@@ -71,20 +71,21 @@ const TOPIC_ICON = {
   'dsa-arrays': 'Grid3x3', 'dsa-strings': 'Type', 'dsa-recursion': 'RefreshCw', 'dsa-graphs': 'Share2',
   'dsa-sliding-window': 'Layers', 'dsa-dp': 'Table2', 'dsa-graphs-dp': 'Network', 'dsa-linked-list': 'Route',
   'dsa-stack-queue': 'Box', 'dsa-trees': 'GitBranch',
-  array: 'Grid3x3', string: 'Type', 'linked-list': 'Route', 'stack-and-queue': 'Box', tree: 'GitBranch', graph: 'Share2',
+  array: 'Grid3x3', string: 'Type', recursion: 'RefreshCw', graphs: 'Share2', 'linked-list': 'Route',
+  stack: 'Box', 'stack-and-queue': 'Box', trees: 'GitBranch', tree: 'GitBranch', graph: 'Share2',
   'dynamic-programming': 'Table2', 'sliding-window': 'Layers', 'binary-search': 'Search', 'two-pointers': 'ArrowUpDown', math: 'Hash',
 };
 export const topicIcon = (slug) => TOPIC_ICON[slug] ?? 'Code2';
 
 /** Calibration topic + the user's level for it (from onboarding status). */
 export function toTopic(t, level) {
-  const lv = level ?? null;
+  const lv = level == null ? null : String(level).toLowerCase();
   return {
     id: t.id,
     slug: t.slug,
     name: t.name.replace(/^DSA\s*-\s*/i, ''),
     icon: topicIcon(t.slug),
-    area: lower(t.category) === 'dsa' ? 'coding' : 'cs',
+    area: t.category == null || lower(t.category) === 'dsa' ? 'coding' : 'cs',
     level: lv ?? 'easy',
     chosen: !!lv,
     health: 'none',
