@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { AccessibilityIcon, AlertTriangle, Check, Clock, Copy, Eye, EyeOff, Info, Lock, Maximize, Send, Shield, ShieldCheck, Unlock, X } from 'lucide-react';
+import { AccessibilityIcon, AlertTriangle, ArrowLeft, Check, Clock, Copy, Eye, EyeOff, Info, Lock, Maximize, Send, Shield, ShieldCheck, Unlock, X } from 'lucide-react';
 import { useMe, useProblem, useQuickCheck, useSubmit, useUnlockAttempt, useUpdateMe } from '@/api/hooks';
 import { USE_MOCKS } from '@/api/client';
 import { LANGUAGES, LEVEL_LABEL, STRICT } from '@/config';
@@ -157,7 +157,7 @@ export function StrictSolvePage() {
       {needsConsent && <ConsentDialog onAgree={() => setConsented(true)} onRelaxed={() => navigate(`/problems/${problemId}`)} />}
 
       {!needsConsent && (state.phase === PHASE.OPENED || state.notice === 'fullscreen') && state.phase !== PHASE.LOCKED && !result && (
-        <StateDialog icon={Maximize} title="Enter fullscreen to start" actions={<><Button size="lg" onClick={enterFullscreen}><Maximize size={18} aria-hidden="true" /> Enter fullscreen</Button>{state.phase === PHASE.OPENED && <Button variant="link" onClick={() => dispatch({ type: 'ENTER_FULLSCREEN', at: Date.now() })}>My browser cannot go fullscreen</Button>}</>}>
+        <StateDialog icon={Maximize} title="Enter fullscreen to start" actions={<><Button size="lg" variant="ghost" to={`/problems/${problemId}`}><ArrowLeft size={18} aria-hidden="true" /> Back to problem</Button><Button size="lg" onClick={enterFullscreen}><Maximize size={18} aria-hidden="true" /> Enter fullscreen</Button>{state.phase === PHASE.OPENED && <Button variant="link" onClick={() => dispatch({ type: 'ENTER_FULLSCREEN', at: Date.now() })}>My browser cannot go fullscreen</Button>}</>}>
           <p className="text-muted">Your browser needs a button press to go fullscreen. {state.phase === PHASE.OPENED ? 'The timer is already running on the server.' : 'Leaving fullscreen counts the same as leaving the tab.'}</p>
         </StateDialog>
       )}

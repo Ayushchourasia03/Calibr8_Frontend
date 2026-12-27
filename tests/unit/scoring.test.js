@@ -29,12 +29,15 @@ describe('tiers (Spec 9.2)', () => {
     expect(tierFor(850).name).toBe('Seed');
     expect(tierFor(900).name).toBe('Sprout');
     expect(tierFor(1184).name).toBe('Spark');
-    expect(tierFor(1700).name).toBe('Zenith');
+    expect(tierFor(1700).name).toBe('Pulsar');
+    expect(tierFor(1900).name).toBe('Zenith');
   });
-  it('reports progress to the next tier', () => {
+  it('reports progress through the band and the next step up', () => {
     const p = tierProgress(1184);
-    expect(p.next.name).toBe('Flame');
-    expect(p.toNext).toBe(116);
+    expect(p.rank.name).toBe('Spark 2');
+    expect(p.next.name).toBe('Spark 3');
+    expect(p.toNext).toBe(50);
+    expect(p.nextTier.name).toBe('Flame');
     expect(p.progress).toBeCloseTo(0.42, 2);
   });
 });

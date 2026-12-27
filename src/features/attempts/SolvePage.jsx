@@ -10,7 +10,7 @@ import { duration } from '@/lib/utils';
 import { useElapsed, useHotkey, useSignInGate } from '@/hooks';
 import { drafts, notes } from '@/lib/localData';
 import { AskedAt, Statement } from '@/features/problems';
-import { Banner, Button, ErrorState, Field, IconButton, Kbd, List, Modal, PageSkeleton, Select, Tabs, Tag, TextArea } from '@/components/ui';
+import { Banner, Button, ErrorState, Field, IconButton, Kbd, List, Modal, PageSkeleton, Select, StateIcon, Tabs, Tag, TextArea } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { CodeEditor } from './CodeEditor';
 import { ResultDrawer } from './ResultDrawer';
@@ -270,7 +270,7 @@ export function SolvePage() {
         </section>
       </div>
 
-      <Modal open={strictAsk} onClose={() => setStrictAsk(false)} title="Switch to strict mode?" icon={Shield}
+      <Modal open={strictAsk} onClose={() => setStrictAsk(false)} title="Switch to strict mode?" center icon={<StateIcon icon={Shield} tone="danger" />}
         footer={<><Button variant="ghost" onClick={() => setStrictAsk(false)}>Stay relaxed</Button><Button variant="danger" onClick={() => navigate(`/solve/${problemId}/strict`)}><Maximize size={16} aria-hidden="true" /> Open in strict · 1.5×</Button></>}>
         <p className="text-muted">Fullscreen, no hints, no dry run and no outside paste. You only see the verdict and the tier you reached. Clean solves are verified on your profile.</p>
         <Banner icon={Lock} className="mt-3"><span className="text-[13px]">Strict locks once the question opens in it, so it can't be picked only for questions you already know.</span></Banner>
