@@ -77,7 +77,7 @@ export function RootLayout() {
       link.mutate(linkCode, {
         onSuccess: () => toast('GitHub linked to your account'),
         onError: (e) => toast(e.message, { tone: 'danger' }),
-        onSettled: () => navigate('/settings#account', { replace: true }),
+        onSettled: () => navigate(p.has('next') ? safeNext(p.get('next')) : '/settings#account', { replace: true }),
       });
       return;
     }

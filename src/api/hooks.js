@@ -137,7 +137,7 @@ export function useUnlinkSocial() {
 }
 export function useCompleteGithubLink() {
   const inv = useInvalidate();
-  return useMutation({ mutationFn: (code) => E.completeGithubLink(code), onSuccess: () => inv(qk.me) });
+  return useMutation({ mutationFn: (code) => E.completeGithubLink(code), onSuccess: () => inv(qk.me, qk.githubProfile, qk.profile('me')) });
 }
 export function useRefreshGithubProfile() {
   const qc = useQueryClient();
