@@ -25,3 +25,13 @@ export function setToken(token) {
 }
 
 export const clearToken = () => setToken(null);
+
+/** Seconds since the server issued the current token (read from its "iat" claim), or null. */
+export function tokenAgeSeconds() {
+  try {
+    const payload = JSON.parse(atob(getToken().split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return payload.iat ? Math.floor(Date.now() / 1000) - payload.iat : null;
+  } catch {
+    return null;
+  }
+}

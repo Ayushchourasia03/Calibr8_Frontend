@@ -1,5 +1,5 @@
 import { idempotencyKey } from '@/lib/utils';
-import { clearToken, getToken } from '@/lib/session';
+import { clearToken, getToken, setToken, tokenAgeSeconds } from '@/lib/session';
 
 /** API base. In development Vite proxies /api to the backend (vite.config.js), so no CORS setup is needed. */
 const BASE = (import.meta.env?.VITE_API_BASE_URL ?? '/api').replace(/\/$/, '');
@@ -104,4 +104,28 @@ export function beacon(path, payload) {
   } catch {
     return false;
   }
+}
+
+/**
+ * Sliding session (like GitHub): the token lives 14 days, and whenever the app is opened or
+ * the tab is shown with a token older than an hour, it is swapped for a fresh 14-day one.
+ * Visiting at least once every 14 days keeps you signed in (up to SESSION_MAX_AGE_DAYS).
+ * A lock shared by all tabs stops two tabs renewing at once (renewing cancels the old token).
+ */
+const RENEW_AFTER_SECONDS = 3600;
+export async function renewSessionIfStale() {
+  if (USE_MOCKS || !getToken()) return;
+  const stale = () => (tokenAgeSeconds() ?? 0) > RENEW_AFTER_SECONDS;
+  if (!stale()) return;
+  const run = async () => {
+    if (!stale()) return; // another tab just renewed
+    try {
+      const data = await api.post('/auth/refresh');
+      if (data?.token) setToken(data.token);
+    } catch {
+      /* a dead session is cleared by request(); network errors are retried on the next visit */
+    }
+  };
+  if (navigator.locks?.request) await navigator.locks.request('calibr8-renew', run);
+  else await run();
 }
