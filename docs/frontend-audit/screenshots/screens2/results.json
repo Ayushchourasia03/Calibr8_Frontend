@@ -1,0 +1,763 @@
+{
+ "results": [
+  {
+   "name": "T01-topic-hashing",
+   "ms": 3632,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1366,
+   "vw": 1366,
+   "docH": 931,
+   "overflowX": false,
+   "over": [],
+   "small": 2,
+   "domNodes": 312,
+   "fcp": 232,
+   "lcp": 516,
+   "lcpEl": "P.m-0 mt-1 max-w-[560px] text-[14.5px] text-muted",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 24,
+   "dcl": 107,
+   "h": [
+    "H1:Hashing",
+    "H2:Foundations",
+    "H2:Longest Calm Window"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 14,
+   "theme": "light",
+   "path": "/library/hashing",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 34,
+    "jsKB": 5,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "T02-topic-sliding",
+   "ms": 3651,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1366,
+   "vw": 1366,
+   "docH": 931,
+   "overflowX": false,
+   "over": [],
+   "small": 2,
+   "domNodes": 311,
+   "fcp": 156,
+   "lcp": 384,
+   "lcpEl": "H1.m-0 mt-0.5 text-[clamp(28px,3.4vw,40px)] tracking-[-0.035em]",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 17,
+   "dcl": 77,
+   "h": [
+    "H1:Sliding window and two pointers",
+    "H2:Core techniques",
+    "H2:Longest Calm Window"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 14,
+   "theme": "light",
+   "path": "/library/sliding-window",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 34,
+    "jsKB": 5,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "T03-topic-array",
+   "ms": 3627,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1366,
+   "vw": 1366,
+   "docH": 931,
+   "overflowX": false,
+   "over": [],
+   "small": 2,
+   "domNodes": 313,
+   "fcp": 132,
+   "lcp": 340,
+   "lcpEl": "P.m-0 mt-1 max-w-[560px] text-[14.5px] text-muted",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 10,
+   "dcl": 52,
+   "h": [
+    "H1:Arrays",
+    "H2:Foundations",
+    "H2:Longest Calm Window"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 14,
+   "theme": "light",
+   "path": "/library/array",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 34,
+    "jsKB": 5,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "R1-revise-mistakes",
+   "ms": 4332,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1366,
+   "vw": 1366,
+   "docH": 867,
+   "overflowX": false,
+   "over": [],
+   "small": 1,
+   "domNodes": 336,
+   "fcp": 156,
+   "lcp": 352,
+   "lcpEl": "P.mt-1 max-w-[640px] text-[17px] text-muted",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 14,
+   "dcl": 71,
+   "h": [
+    "H1:Revise"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 11,
+   "theme": "light",
+   "path": "/revise?tab=mistakes",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 30,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "R2-revise-notes",
+   "ms": 4321,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1366,
+   "vw": 1366,
+   "docH": 768,
+   "overflowX": false,
+   "over": [],
+   "small": 7,
+   "domNodes": 301,
+   "fcp": 156,
+   "lcp": 480,
+   "lcpEl": "P.mt-1 max-w-[640px] text-[17px] text-muted",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 21,
+   "dcl": 62,
+   "h": [
+    "H1:Revise"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 11,
+   "theme": "light",
+   "path": "/revise?tab=notes",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 30,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "R3-revise-weak",
+   "ms": 4304,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1366,
+   "vw": 1366,
+   "docH": 1022,
+   "overflowX": false,
+   "over": [],
+   "small": 2,
+   "domNodes": 359,
+   "fcp": 160,
+   "lcp": 416,
+   "lcpEl": "P.mt-1 max-w-[640px] text-[17px] text-muted",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 13,
+   "dcl": 72,
+   "h": [
+    "H1:Revise",
+    "H3:Topic health",
+    "H3:Most common failure type",
+    "H3:What to do next"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 11,
+   "theme": "light",
+   "path": "/revise?tab=weak",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 30,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "S1-store-editor",
+   "ms": 4300,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1366,
+   "vw": 1366,
+   "docH": 768,
+   "overflowX": false,
+   "over": [],
+   "small": 0,
+   "domNodes": 297,
+   "fcp": 140,
+   "lcp": 140,
+   "lcpEl": "P.mt-1 max-w-[640px] text-[17px] text-muted",
+   "cls": 0.0116,
+   "longTaskMs": 0,
+   "ttfb": 18,
+   "dcl": 46,
+   "h": [
+    "H1:Store"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 13,
+   "theme": "light",
+   "path": "/store?tab=editor",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 36,
+    "jsKB": 2,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "S2-store-avatars",
+   "ms": 4371,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1366,
+   "vw": 1366,
+   "docH": 768,
+   "overflowX": false,
+   "over": [],
+   "small": 0,
+   "domNodes": 285,
+   "fcp": 168,
+   "lcp": 168,
+   "lcpEl": "P.mt-1 max-w-[640px] text-[17px] text-muted",
+   "cls": 0.0116,
+   "longTaskMs": 0,
+   "ttfb": 14,
+   "dcl": 81,
+   "h": [
+    "H1:Store"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 14,
+   "theme": "light",
+   "path": "/store?tab=avatars",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 36,
+    "jsKB": 2,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "S3-store-dryruns",
+   "ms": 4330,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1366,
+   "vw": 1366,
+   "docH": 768,
+   "overflowX": false,
+   "over": [],
+   "small": 0,
+   "domNodes": 281,
+   "fcp": 148,
+   "lcp": 148,
+   "lcpEl": "P.mt-1 max-w-[640px] text-[17px] text-muted",
+   "cls": 0.0116,
+   "longTaskMs": 0,
+   "ttfb": 6,
+   "dcl": 47,
+   "h": [
+    "H1:Store"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 13,
+   "theme": "light",
+   "path": "/store?tab=dry",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 36,
+    "jsKB": 2,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "S4-store-coinpacks",
+   "ms": 4304,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1366,
+   "vw": 1366,
+   "docH": 830,
+   "overflowX": false,
+   "over": [],
+   "small": 1,
+   "domNodes": 278,
+   "fcp": 152,
+   "lcp": 152,
+   "lcpEl": "P.mt-1 max-w-[640px] text-[17px] text-muted",
+   "cls": 0.0116,
+   "longTaskMs": 0,
+   "ttfb": 13,
+   "dcl": 58,
+   "h": [
+    "H1:Store"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 14,
+   "theme": "light",
+   "path": "/store?tab=coins",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 37,
+    "jsKB": 2,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "S5-store-history",
+   "ms": 4345,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1366,
+   "vw": 1366,
+   "docH": 870,
+   "overflowX": false,
+   "over": [],
+   "small": 0,
+   "domNodes": 293,
+   "fcp": 156,
+   "lcp": 156,
+   "lcpEl": "P.mt-1 max-w-[640px] text-[17px] text-muted",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 10,
+   "dcl": 69,
+   "h": [
+    "H1:Store"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 12,
+   "theme": "light",
+   "path": "/store?tab=history",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 37,
+    "jsKB": 2,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "SE1-settings-full",
+   "ms": 3653,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1366,
+   "vw": 1366,
+   "docH": 1943,
+   "overflowX": false,
+   "over": [],
+   "small": 4,
+   "domNodes": 399,
+   "fcp": 284,
+   "lcp": 572,
+   "lcpEl": "DIV.mb-6 flex flex-wrap items-end justify-between gap-4",
+   "cls": 0,
+   "longTaskMs": 37,
+   "ttfb": 15,
+   "dcl": 71,
+   "h": [
+    "H1:Settings",
+    "H2:Account",
+    "H2:College and location",
+    "H2:Connected accounts",
+    "H2:Password and sessions",
+    "H2:Appearance",
+    "H2:Your account"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 8,
+   "theme": "light",
+   "path": "/settings",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 32,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "D1-drawer-run",
+   "ms": 6109,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1366,
+   "vw": 1366,
+   "docH": 768,
+   "overflowX": false,
+   "over": [],
+   "small": 0,
+   "domNodes": 94,
+   "fcp": 132,
+   "lcp": 876,
+   "lcpEl": "PRE.mt-2 rounded-md border border-line bg-code px-3.5 py-3 font-",
+   "cls": 0.0103,
+   "longTaskMs": 47,
+   "ttfb": 8,
+   "dcl": 52,
+   "h": [
+    "H1:Something went wrong"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 1,
+   "fontSizes": 3,
+   "theme": "light",
+   "path": "/solve/longest-calm-window",
+   "focus": "BODY:Something went wrongPlease try",
+   "network": {
+    "requests": 43,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com",
+     "cdn.jsdelivr.net"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "D2-drawer-submit",
+   "ms": 6682,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1366,
+   "vw": 1366,
+   "docH": 768,
+   "overflowX": false,
+   "over": [
+    "DIV.lines-content monaco-editor-background",
+    "DIV.view-rulers"
+   ],
+   "small": 2,
+   "domNodes": 680,
+   "fcp": 128,
+   "lcp": 620,
+   "lcpEl": "PRE.mt-2 rounded-md border border-line bg-code px-3.5 py-3 font-",
+   "cls": 0.0113,
+   "longTaskMs": 3,
+   "ttfb": 9,
+   "dcl": 41,
+   "h": [
+    "H1:Longest Calm Window",
+    "H3:Example",
+    "H3:Constraints",
+    "H2:Your attempts",
+    "H2:Before you start",
+    "H3:"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 4,
+   "fontSizes": 12,
+   "theme": "light",
+   "path": "/solve/longest-calm-window",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 43,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com",
+     "cdn.jsdelivr.net"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "ST1-study-subject",
+   "ms": 3590,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1366,
+   "vw": 1366,
+   "docH": 768,
+   "overflowX": false,
+   "over": [],
+   "small": 0,
+   "domNodes": 183,
+   "fcp": 128,
+   "lcp": 336,
+   "lcpEl": "P.font-semibold text-fg",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 21,
+   "dcl": 86,
+   "h": [],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 7,
+   "theme": "light",
+   "path": "/study/dbms",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 15,
+    "jsKB": 1,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "ST2-study-topic",
+   "ms": 3556,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1366,
+   "vw": 1366,
+   "docH": 768,
+   "overflowX": false,
+   "over": [],
+   "small": 0,
+   "domNodes": 183,
+   "fcp": 92,
+   "lcp": 384,
+   "lcpEl": "P.font-semibold text-fg",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 10,
+   "dcl": 46,
+   "h": [],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 7,
+   "theme": "light",
+   "path": "/study/dbms/normalization",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 15,
+    "jsKB": 1,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  }
+ ],
+ "logs": [
+  {
+   "at": "",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "T01-topic-hashing",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "T02-topic-sliding",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "T03-topic-array",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "R1-revise-mistakes",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "R2-revise-notes",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "R3-revise-weak",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "S1-store-editor",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "S2-store-avatars",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "S3-store-dryruns",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "S4-store-coinpacks",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "S5-store-history",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "SE1-settings-full",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "D1-drawer-run",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "D1-drawer-run",
+   "type": "error",
+   "text": "TypeError: Cannot read properties of undefined (reading 'findIndex')\n    at kt (http://localhost:4199/assets/SolvePage-DP4rNwZI.js:1:5383)\n    at Qc (http://localhost:4199/assets/index-LFT3tVWG.js:9:49680)\n    at co (http://localhost:4199/assets/index-LFT3tVWG.js:9:72669)\n    at Am (http://localhost"
+  },
+  {
+   "at": "D1-drawer-run",
+   "type": "error",
+   "text": "React Router caught the following error during render TypeError: Cannot read properties of undefined (reading 'findIndex')\n    at kt (http://localhost:4199/assets/SolvePage-DP4rNwZI.js:1:5383)\n    at Qc (http://localhost:4199/assets/index-LFT3tVWG.js:9:49680)\n    at co (http://localhost:4199/assets/"
+  },
+  {
+   "at": "D2-drawer-submit",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "ST1-study-subject",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "ST2-study-topic",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  }
+ ],
+ "apiLog": []
+}

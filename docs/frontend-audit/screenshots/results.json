@@ -1,0 +1,2340 @@
+{
+ "results": [
+  {
+   "name": "01-landing-intro-desktop",
+   "ms": 1796,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 6930,
+   "overflowX": false,
+   "over": [
+    "DIV.landing-bg__aurora",
+    "DIV.flex w-max animate-ticker gap-10 font-semibold tex",
+    "SPAN.inline-flex items-center gap-2.5 whitespace-nowrap",
+    "svg.[object SVGAnimatedString]",
+    "SPAN.inline-flex items-center gap-2.5 whitespace-nowrap",
+    "svg.[object SVGAnimatedString]"
+   ],
+   "small": 32,
+   "domNodes": 1594,
+   "fcp": 688,
+   "lcp": 688,
+   "lcpEl": "SPAN.font-display font-bold tracking-[-0.03em] whitespace-nowrap ",
+   "cls": 0,
+   "longTaskMs": 327,
+   "ttfb": 9,
+   "dcl": 299,
+   "h": [
+    "H1:Get betterquietly.",
+    "H3:Longest Calm Window",
+    "H2:The right question, every day.",
+    "H3:Pick a topic and a level",
+    "H3:Get your daily question",
+    "H3:Stretch if you want",
+    "H3:Earn your rank",
+    "H2:Everything placement prep needs, in one ",
+    "H3:One question. Your level. Every day.",
+    "H3:Brute → Better → Optimal",
+    "H3:Strict mode is proof",
+    "H3:Learn how to think"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 4,
+   "fontSizes": 26,
+   "theme": "dark",
+   "path": "/",
+   "focus": "BODY:Skip to contentCalibr8Get star",
+   "network": {
+    "requests": 29,
+    "jsKB": 208,
+    "cssKB": 31,
+    "fontKB": 102,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "02-landing-desktop",
+   "ms": 5914,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 6930,
+   "overflowX": false,
+   "over": [
+    "DIV.landing-bg__aurora",
+    "DIV.flex w-max animate-ticker gap-10 font-semibold tex",
+    "SPAN.inline-flex items-center gap-2.5 whitespace-nowrap",
+    "SPAN.inline-flex items-center gap-2.5 whitespace-nowrap",
+    "svg.[object SVGAnimatedString]",
+    "circle.[object SVGAnimatedString]"
+   ],
+   "small": 32,
+   "domNodes": 1481,
+   "fcp": 212,
+   "lcp": 580,
+   "lcpEl": "SPAN.inline-flex items-center gap-2.5 whitespace-nowrap",
+   "cls": 0,
+   "longTaskMs": 70,
+   "ttfb": 8,
+   "dcl": 59,
+   "h": [
+    "H1:Get betterquietly.",
+    "H3:Longest Calm Window",
+    "H2:The right question, every day.",
+    "H3:Pick a topic and a level",
+    "H3:Get your daily question",
+    "H3:Stretch if you want",
+    "H3:Earn your rank",
+    "H2:Everything placement prep needs, in one ",
+    "H3:One question. Your level. Every day.",
+    "H3:Brute → Better → Optimal",
+    "H3:Strict mode is proof",
+    "H3:Learn how to think"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 19,
+   "theme": "dark",
+   "path": "/",
+   "focus": "BODY:Skip to contentCalibr8Get star",
+   "network": {
+    "requests": 28,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "03-landing-mobile",
+   "ms": 4520,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 375,
+   "vw": 375,
+   "docH": 11677,
+   "overflowX": false,
+   "over": [
+    "DIV.landing-bg__aurora",
+    "I.landing-bg__beam landing-bg__beam--v",
+    "I.landing-bg__beam landing-bg__beam--v",
+    "I.landing-bg__beam landing-bg__beam--v",
+    "I.landing-bg__beam landing-bg__beam--v",
+    "DIV.glow-orb top-1/2 left-1/2 w-[115%] -translate-x-1/"
+   ],
+   "small": 32,
+   "domNodes": 1481,
+   "fcp": 172,
+   "lcp": 172,
+   "lcpEl": "SPAN.font-display font-bold tracking-[-0.03em] whitespace-nowrap ",
+   "cls": 0,
+   "longTaskMs": 29,
+   "ttfb": 9,
+   "dcl": 57,
+   "h": [
+    "H1:Get betterquietly.",
+    "H3:Longest Calm Window",
+    "H2:The right question, every day.",
+    "H3:Pick a topic and a level",
+    "H3:Get your daily question",
+    "H3:Stretch if you want",
+    "H3:Earn your rank",
+    "H2:Everything placement prep needs, in one ",
+    "H3:One question. Your level. Every day.",
+    "H3:Brute → Better → Optimal",
+    "H3:Strict mode is proof",
+    "H3:Learn how to think"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 18,
+   "theme": "dark",
+   "path": "/",
+   "focus": "BODY:Skip to contentCalibr8Get star",
+   "network": {
+    "requests": 28,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "04-landing-throttled-cold",
+   "ms": 9380,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 375,
+   "vw": 375,
+   "docH": 11677,
+   "overflowX": false,
+   "over": [
+    "DIV.landing-bg__aurora",
+    "I.landing-bg__beam landing-bg__beam--v",
+    "I.landing-bg__beam landing-bg__beam--v",
+    "I.landing-bg__beam landing-bg__beam--v",
+    "I.landing-bg__beam landing-bg__beam--v",
+    "I.landing-bg__beam landing-bg__beam--h"
+   ],
+   "small": 32,
+   "domNodes": 1481,
+   "fcp": 1276,
+   "lcp": 1276,
+   "lcpEl": "SPAN.font-display font-bold tracking-[-0.03em] whitespace-nowrap ",
+   "cls": 0,
+   "longTaskMs": 486,
+   "ttfb": 156,
+   "dcl": 509,
+   "h": [
+    "H1:Get betterquietly.",
+    "H3:Longest Calm Window",
+    "H2:The right question, every day.",
+    "H3:Pick a topic and a level",
+    "H3:Get your daily question",
+    "H3:Stretch if you want",
+    "H3:Earn your rank",
+    "H2:Everything placement prep needs, in one ",
+    "H3:One question. Your level. Every day.",
+    "H3:Brute → Better → Optimal",
+    "H3:Strict mode is proof",
+    "H3:Learn how to think"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 18,
+   "theme": "dark",
+   "path": "/",
+   "focus": "BODY:Skip to contentCalibr8Get star",
+   "network": {
+    "requests": 28,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "05-auth-desktop",
+   "ms": 2612,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 1019,
+   "overflowX": false,
+   "over": [],
+   "small": 4,
+   "domNodes": 161,
+   "fcp": 156,
+   "lcp": 156,
+   "lcpEl": "SPAN.font-display font-bold tracking-[-0.03em] whitespace-nowrap ",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 7,
+   "dcl": 62,
+   "h": [
+    "H1:Create your account"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 1,
+   "fontSizes": 9,
+   "theme": "light",
+   "path": "/auth?next=%2Fsolve%2Flongest-calm-window",
+   "focus": "BODY:Skip to contentCalibr8Sign upL",
+   "network": {
+    "requests": 30,
+    "jsKB": 48,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "06-auth-validation",
+   "ms": 2848,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 1105,
+   "overflowX": false,
+   "over": [],
+   "small": 4,
+   "domNodes": 177,
+   "fcp": 116,
+   "lcp": 2092,
+   "lcpEl": "LABEL.flex items-center gap-2 text-[13px]",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 7,
+   "dcl": 32,
+   "h": [
+    "H1:Create your account"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 1,
+   "fontSizes": 9,
+   "theme": "light",
+   "path": "/auth",
+   "focus": "INPUT:",
+   "network": {
+    "requests": 30,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "07-auth-mobile",
+   "ms": 2532,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 375,
+   "vw": 375,
+   "docH": 1007,
+   "overflowX": false,
+   "over": [],
+   "small": 4,
+   "domNodes": 161,
+   "fcp": 148,
+   "lcp": 148,
+   "lcpEl": "SPAN.font-display font-bold tracking-[-0.03em] whitespace-nowrap ",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 11,
+   "dcl": 47,
+   "h": [
+    "H1:Create your account"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 1,
+   "fontSizes": 9,
+   "theme": "light",
+   "path": "/auth",
+   "focus": "BODY:Skip to contentCalibr8Sign upL",
+   "network": {
+    "requests": 30,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "08-problems-guest",
+   "ms": 3159,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 1849,
+   "overflowX": false,
+   "over": [],
+   "small": 1,
+   "domNodes": 875,
+   "fcp": 320,
+   "lcp": 320,
+   "lcpEl": "P.m-0 mt-1 max-w-[520px] text-[14.5px] text-muted",
+   "cls": 0.0263,
+   "longTaskMs": 0,
+   "ttfb": 20,
+   "dcl": 78,
+   "h": [
+    "H1:Problems",
+    "H2:Up next",
+    "H2:Prepare by company"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 1,
+   "fontSizes": 12,
+   "theme": "light",
+   "path": "/problems",
+   "focus": "BODY:Skip to contentCalibr8Get star",
+   "network": {
+    "requests": 31,
+    "jsKB": 23,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "09-solve-guest",
+   "ms": 6123,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 900,
+   "overflowX": false,
+   "over": [
+    "DIV.lines-content monaco-editor-background",
+    "DIV.view-rulers"
+   ],
+   "small": 3,
+   "domNodes": 346,
+   "fcp": 168,
+   "lcp": 1636,
+   "lcpEl": "PRE.mt-2 rounded-md border border-line bg-code px-3.5 py-3 font-",
+   "cls": 0,
+   "longTaskMs": 347,
+   "ttfb": 8,
+   "dcl": 42,
+   "h": [
+    "H1:Longest Calm Window",
+    "H3:Example",
+    "H3:Constraints",
+    "H2:Your attempts",
+    "H2:Before you start"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 3,
+   "fontSizes": 10,
+   "theme": "light",
+   "path": "/problems/longest-calm-window",
+   "focus": "BODY:Skip to contentCalibr8Get star",
+   "network": {
+    "requests": 41,
+    "jsKB": 789,
+    "cssKB": 86,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com",
+     "cdn.jsdelivr.net"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "10-onboarding",
+   "ms": 3097,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 1005,
+   "overflowX": false,
+   "over": [],
+   "small": 25,
+   "domNodes": 349,
+   "fcp": 144,
+   "lcp": 416,
+   "lcpEl": "P.text-[17px] text-muted",
+   "cls": 0.1774,
+   "longTaskMs": 0,
+   "ttfb": 7,
+   "dcl": 57,
+   "h": [
+    "H1:Pick a topic. Get better quietly.",
+    "H2:Choose your starting level",
+    "H3:I'm just starting",
+    "H3:I know the basics",
+    "H3:I want a challenge",
+    "H3:Start from scratch"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 9,
+   "theme": "light",
+   "path": "/onboarding",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 30,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "11-today-desktop",
+   "ms": 3714,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 2373,
+   "overflowX": false,
+   "over": [],
+   "small": 3,
+   "domNodes": 742,
+   "fcp": 160,
+   "lcp": 548,
+   "lcpEl": "DIV.mb-6 flex flex-wrap items-end justify-between gap-4",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 9,
+   "dcl": 60,
+   "h": [
+    "H1:Good evening, Demo",
+    "H2:Longest Calm Window",
+    "H2:Daily practice",
+    "H3:Aptitude",
+    "H3:Verbal",
+    "H3:CS core",
+    "H2:Stretch chain",
+    "H2:Revise",
+    "H3:This week",
+    "H3:Your tier",
+    "H3:Your levels",
+    "H3:How solutions are judged"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 16,
+   "theme": "light",
+   "path": "/today",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 30,
+    "jsKB": 18,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "12-today-dark",
+   "ms": 3225,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 2373,
+   "overflowX": false,
+   "over": [],
+   "small": 3,
+   "domNodes": 750,
+   "fcp": 144,
+   "lcp": 396,
+   "lcpEl": "DIV.mb-6 flex flex-wrap items-end justify-between gap-4",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 9,
+   "dcl": 40,
+   "h": [
+    "H1:Good evening, Demo",
+    "H2:Longest Calm Window",
+    "H2:Daily practice",
+    "H3:Aptitude",
+    "H3:Verbal",
+    "H3:CS core",
+    "H2:Stretch chain",
+    "H2:Revise",
+    "H3:This week",
+    "H3:Your tier",
+    "H3:Your levels",
+    "H3:How solutions are judged"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 16,
+   "theme": "dark",
+   "path": "/today",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 30,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "13-today-mobile",
+   "ms": 3645,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 375,
+   "vw": 375,
+   "docH": 5170,
+   "overflowX": false,
+   "over": [
+    "SPAN.pointer-events-none absolute -top-16 -right-16 siz",
+    "SPAN.pointer-events-none absolute -top-16 -right-16 siz",
+    "SPAN.pointer-events-none absolute -top-16 -right-16 siz"
+   ],
+   "small": 3,
+   "domNodes": 742,
+   "fcp": 172,
+   "lcp": 576,
+   "lcpEl": "P.mt-1 max-w-[640px] text-[17px] text-muted",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 9,
+   "dcl": 53,
+   "h": [
+    "H1:Good evening, Demo",
+    "H2:Longest Calm Window",
+    "H2:Daily practice",
+    "H3:Aptitude",
+    "H3:Verbal",
+    "H3:CS core",
+    "H2:Stretch chain",
+    "H2:Revise",
+    "H3:This week",
+    "H3:Your tier",
+    "H3:Your levels",
+    "H3:How solutions are judged"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 17,
+   "theme": "light",
+   "path": "/today",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 30,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "14-problems-signedin",
+   "ms": 2682,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 1849,
+   "overflowX": false,
+   "over": [],
+   "small": 1,
+   "domNodes": 989,
+   "fcp": 160,
+   "lcp": 160,
+   "lcpEl": "P.m-0 mt-1 max-w-[520px] text-[14.5px] text-muted",
+   "cls": 0.0527,
+   "longTaskMs": 0,
+   "ttfb": 9,
+   "dcl": 45,
+   "h": [
+    "H1:Problems",
+    "H2:Longest Calm Window",
+    "H2:Up next",
+    "H2:Prepare by company"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 15,
+   "theme": "light",
+   "path": "/problems",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 31,
+    "jsKB": 2,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "15-problems-mobile",
+   "ms": 3168,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 375,
+   "vw": 375,
+   "docH": 3325,
+   "overflowX": false,
+   "over": [],
+   "small": 1,
+   "domNodes": 989,
+   "fcp": 188,
+   "lcp": 188,
+   "lcpEl": "P.m-0 mt-1 max-w-[520px] text-[14.5px] text-muted",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 7,
+   "dcl": 56,
+   "h": [
+    "H1:Problems",
+    "H2:Longest Calm Window",
+    "H2:Up next",
+    "H2:Prepare by company"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 16,
+   "theme": "light",
+   "path": "/problems",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 31,
+    "jsKB": 2,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "16-solve-desktop",
+   "ms": 7206,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 900,
+   "overflowX": false,
+   "over": [
+    "DIV.lines-content monaco-editor-background",
+    "DIV.view-rulers"
+   ],
+   "small": 2,
+   "domNodes": 685,
+   "fcp": 144,
+   "lcp": 704,
+   "lcpEl": "PRE.mt-2 rounded-md border border-line bg-code px-3.5 py-3 font-",
+   "cls": 0,
+   "longTaskMs": 80,
+   "ttfb": 15,
+   "dcl": 54,
+   "h": [
+    "H1:Longest Calm Window",
+    "H3:Example",
+    "H3:Constraints",
+    "H2:Your attempts",
+    "H2:Before you start"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 4,
+   "fontSizes": 11,
+   "theme": "light",
+   "path": "/solve/longest-calm-window",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "extra": {
+    "monaco": true
+   },
+   "network": {
+    "requests": 42,
+    "jsKB": 6,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com",
+     "cdn.jsdelivr.net"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "17-solve-dark",
+   "ms": 7192,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 900,
+   "overflowX": false,
+   "over": [
+    "DIV.lines-content monaco-editor-background",
+    "DIV.view-rulers"
+   ],
+   "small": 2,
+   "domNodes": 690,
+   "fcp": 156,
+   "lcp": 716,
+   "lcpEl": "PRE.mt-2 rounded-md border border-line bg-code px-3.5 py-3 font-",
+   "cls": 0,
+   "longTaskMs": 16,
+   "ttfb": 8,
+   "dcl": 58,
+   "h": [
+    "H1:Longest Calm Window",
+    "H3:Example",
+    "H3:Constraints",
+    "H2:Your attempts",
+    "H2:Before you start"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 4,
+   "fontSizes": 11,
+   "theme": "dark",
+   "path": "/solve/longest-calm-window",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 42,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com",
+     "cdn.jsdelivr.net"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "18-solve-laptop-1280",
+   "ms": 6171,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1280,
+   "vw": 1280,
+   "docH": 720,
+   "overflowX": false,
+   "over": [
+    "DIV.lines-content monaco-editor-background",
+    "DIV.view-rulers"
+   ],
+   "small": 2,
+   "domNodes": 679,
+   "fcp": 132,
+   "lcp": 684,
+   "lcpEl": "PRE.mt-2 rounded-md border border-line bg-code px-3.5 py-3 font-",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 6,
+   "dcl": 55,
+   "h": [
+    "H1:Longest Calm Window",
+    "H3:Example",
+    "H3:Constraints",
+    "H2:Your attempts",
+    "H2:Before you start"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 4,
+   "fontSizes": 11,
+   "theme": "light",
+   "path": "/solve/longest-calm-window",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 42,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com",
+     "cdn.jsdelivr.net"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "19-solve-tablet",
+   "ms": 6584,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 795,
+   "vw": 768,
+   "docH": 1513,
+   "overflowX": true,
+   "over": [
+    "A.no-underline",
+    "SPAN.inline-grid shrink-0 place-items-center rounded-fu",
+    "DIV.lines-content monaco-editor-background",
+    "DIV.view-rulers"
+   ],
+   "small": 2,
+   "domNodes": 446,
+   "fcp": 184,
+   "lcp": 620,
+   "lcpEl": "P.mb-3",
+   "cls": 0,
+   "longTaskMs": 7,
+   "ttfb": 11,
+   "dcl": 75,
+   "h": [
+    "H1:Longest Calm Window",
+    "H3:Example",
+    "H3:Constraints",
+    "H2:Your attempts",
+    "H2:Before you start"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 3,
+   "fontSizes": 11,
+   "theme": "light",
+   "path": "/solve/longest-calm-window",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 42,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com",
+     "cdn.jsdelivr.net"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "20-solve-mobile",
+   "ms": 6530,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 375,
+   "vw": 375,
+   "docH": 1514,
+   "overflowX": false,
+   "over": [
+    "BUTTON.inline-flex cursor-pointer items-center gap-1.5 te",
+    "DIV.lines-content monaco-editor-background",
+    "DIV.view-rulers"
+   ],
+   "small": 2,
+   "domNodes": 446,
+   "fcp": 104,
+   "lcp": 440,
+   "lcpEl": "PRE.mt-2 rounded-md border border-line bg-code px-3.5 py-3 font-",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 4,
+   "dcl": 40,
+   "h": [
+    "H1:Longest Calm Window",
+    "H3:Example",
+    "H3:Constraints",
+    "H2:Your attempts",
+    "H2:Before you start"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 3,
+   "fontSizes": 11,
+   "theme": "light",
+   "path": "/solve/longest-calm-window",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 42,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com",
+     "cdn.jsdelivr.net"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "21-strict",
+   "ms": 6215,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 900,
+   "overflowX": false,
+   "over": [
+    "DIV.lines-content monaco-editor-background",
+    "DIV.view-rulers"
+   ],
+   "small": 1,
+   "domNodes": 507,
+   "fcp": 112,
+   "lcp": 612,
+   "lcpEl": "P.mb-3",
+   "cls": 0.0023,
+   "longTaskMs": 17,
+   "ttfb": 10,
+   "dcl": 50,
+   "h": [
+    "H3:Example",
+    "H3:Constraints",
+    "H2:Enter fullscreen to start"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 4,
+   "fontSizes": 9,
+   "theme": "light",
+   "path": "/solve/longest-calm-window/strict",
+   "focus": "A:Back to problem",
+   "network": {
+    "requests": 42,
+    "jsKB": 10,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com",
+     "cdn.jsdelivr.net"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "22-dry-run",
+   "ms": 3067,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 900,
+   "overflowX": false,
+   "over": [],
+   "small": 4,
+   "domNodes": 238,
+   "fcp": 140,
+   "lcp": 348,
+   "lcpEl": "P.mt-1 max-w-[640px] text-[17px] text-muted",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 8,
+   "dcl": 69,
+   "h": [
+    "H1:Dry run",
+    "H2:Choose an input"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 9,
+   "theme": "light",
+   "path": "/solve/longest-calm-window/dry-run",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 27,
+    "jsKB": 3,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "23-library",
+   "ms": 3125,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 1357,
+   "overflowX": false,
+   "over": [],
+   "small": 2,
+   "domNodes": 584,
+   "fcp": 168,
+   "lcp": 168,
+   "lcpEl": "P.m-0 mt-1 max-w-[580px] text-[15px] text-muted",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 8,
+   "dcl": 39,
+   "h": [
+    "H1:Library",
+    "H2:Coding roadmap",
+    "H3:Foundations",
+    "H3:Core techniques",
+    "H3:Data structures",
+    "H3:Advanced",
+    "H2:CS fundamentals",
+    "H2:Aptitude and verbal",
+    "H2:Algorithms"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 13,
+   "theme": "light",
+   "path": "/library",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 34,
+    "jsKB": 16,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "24-prep",
+   "ms": 3179,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 1392,
+   "overflowX": false,
+   "over": [],
+   "small": 1,
+   "domNodes": 583,
+   "fcp": 176,
+   "lcp": 176,
+   "lcpEl": "P.mt-1 mb-0 line-clamp-2 text-[13px] text-muted",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 9,
+   "dcl": 60,
+   "h": [
+    "H1:Prep Hub",
+    "H2:Where should I start?",
+    "H2:Study plans",
+    "H3:Placement Interview Plan",
+    "H3:JavaScript Study Plan",
+    "H2:Must-do question lists",
+    "H3:Top 100 Interview Questions",
+    "H3:Top 200 Interview Questions",
+    "H2:In-depth topics",
+    "H3:Graph Theory",
+    "H3:Dynamic Programming",
+    "H3:Mastering Patterns"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 10,
+   "theme": "light",
+   "path": "/prep",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 26,
+    "jsKB": 19,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "25-tracks",
+   "ms": 3374,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 957,
+   "overflowX": false,
+   "over": [],
+   "small": 0,
+   "domNodes": 476,
+   "fcp": 136,
+   "lcp": 136,
+   "lcpEl": "P.m-0 mt-1 max-w-[560px] text-[14.5px] text-muted",
+   "cls": 0.0024,
+   "longTaskMs": 0,
+   "ttfb": 18,
+   "dcl": 56,
+   "h": [
+    "H1:Company tracks"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 14,
+   "theme": "light",
+   "path": "/tracks",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 90,
+    "jsKB": 19,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "26-rankings",
+   "ms": 3161,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 1488,
+   "overflowX": false,
+   "over": [],
+   "small": 4,
+   "domNodes": 628,
+   "fcp": 224,
+   "lcp": 224,
+   "lcpEl": "SPAN.",
+   "cls": 0.046,
+   "longTaskMs": 0,
+   "ttfb": 12,
+   "dcl": 77,
+   "h": [
+    "H1:Rankings"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 18,
+   "theme": "light",
+   "path": "/rankings",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 30,
+    "jsKB": 23,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "27-rankings-mobile",
+   "ms": 3127,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 375,
+   "vw": 375,
+   "docH": 2681,
+   "overflowX": false,
+   "over": [
+    "BUTTON.h-9 shrink-0 cursor-pointer rounded-pill px-4 text",
+    "SPAN.pointer-events-none absolute -top-24 -right-20 siz"
+   ],
+   "small": 4,
+   "domNodes": 628,
+   "fcp": 184,
+   "lcp": 184,
+   "lcpEl": "P.m-0 mt-1 max-w-[560px] text-[15px] text-muted",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 13,
+   "dcl": 64,
+   "h": [
+    "H1:Rankings"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 17,
+   "theme": "light",
+   "path": "/rankings",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 30,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "28-profile",
+   "ms": 3250,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 2063,
+   "overflowX": false,
+   "over": [],
+   "small": 4,
+   "domNodes": 935,
+   "fcp": 120,
+   "lcp": 676,
+   "lcpEl": "P.mb-0 max-w-lg text-sm",
+   "cls": 0.0513,
+   "longTaskMs": 0,
+   "ttfb": 12,
+   "dcl": 44,
+   "h": [
+    "H1:Demo Learner",
+    "H2:GitHub developer profile",
+    "H2:Rating",
+    "H2:Activity",
+    "H2:Share your progress",
+    "H3:Strongest topics",
+    "H3:Badges"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 16,
+   "theme": "light",
+   "path": "/profile",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 30,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "29-settings",
+   "ms": 3124,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 1943,
+   "overflowX": false,
+   "over": [],
+   "small": 4,
+   "domNodes": 399,
+   "fcp": 116,
+   "lcp": 436,
+   "lcpEl": "DIV.mb-6 flex flex-wrap items-end justify-between gap-4",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 8,
+   "dcl": 35,
+   "h": [
+    "H1:Settings",
+    "H2:Account",
+    "H2:College and location",
+    "H2:Connected accounts",
+    "H2:Password and sessions",
+    "H2:Appearance",
+    "H2:Your account"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 8,
+   "theme": "light",
+   "path": "/settings",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 31,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "30-store",
+   "ms": 4238,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 2065,
+   "overflowX": false,
+   "over": [],
+   "small": 0,
+   "domNodes": 493,
+   "fcp": 124,
+   "lcp": 124,
+   "lcpEl": "P.mt-1 max-w-[640px] text-[17px] text-muted",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 11,
+   "dcl": 42,
+   "h": [
+    "H1:Store"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 11,
+   "fontSizes": 14,
+   "theme": "light",
+   "path": "/store",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 36,
+    "jsKB": 8,
+    "cssKB": 209,
+    "fontKB": 224,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "31-store-mobile",
+   "ms": 3611,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 375,
+   "vw": 375,
+   "docH": 4951,
+   "overflowX": false,
+   "over": [],
+   "small": 0,
+   "domNodes": 493,
+   "fcp": 132,
+   "lcp": 132,
+   "lcpEl": "P.mt-1 max-w-[640px] text-[17px] text-muted",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 6,
+   "dcl": 42,
+   "h": [
+    "H1:Store"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 11,
+   "fontSizes": 14,
+   "theme": "light",
+   "path": "/store",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 36,
+    "jsKB": 2,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "32-study",
+   "ms": 3082,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 900,
+   "overflowX": false,
+   "over": [],
+   "small": 1,
+   "domNodes": 194,
+   "fcp": 92,
+   "lcp": 92,
+   "lcpEl": "P.mt-1 max-w-[640px] text-[17px] text-muted",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 8,
+   "dcl": 38,
+   "h": [
+    "H1:CS fundamentals"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 9,
+   "theme": "light",
+   "path": "/study",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 14,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "33-algorithms",
+   "ms": 3093,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 1467,
+   "overflowX": false,
+   "over": [],
+   "small": 1,
+   "domNodes": 363,
+   "fcp": 136,
+   "lcp": 136,
+   "lcpEl": "P.mt-1 max-w-[640px] text-[17px] text-muted",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 15,
+   "dcl": 60,
+   "h": [
+    "H1:Algorithms",
+    "H2:Searching",
+    "H2:Arrays and strings",
+    "H2:Sorting",
+    "H2:Graphs",
+    "H2:Dynamic programming",
+    "H2:Data structures"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 10,
+   "theme": "light",
+   "path": "/algorithms",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 35,
+    "jsKB": 5,
+    "cssKB": 0,
+    "fontKB": 7,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "34-practice",
+   "ms": 3078,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 900,
+   "overflowX": false,
+   "over": [],
+   "small": 5,
+   "domNodes": 286,
+   "fcp": 124,
+   "lcp": 124,
+   "lcpEl": "P.mt-1 max-w-[640px] text-[17px] text-muted",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 7,
+   "dcl": 38,
+   "h": [
+    "H1:Mixed practice",
+    "H3:Session",
+    "H3:Lesson"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 10,
+   "theme": "light",
+   "path": "/practice",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 35,
+    "jsKB": 5,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "35-reveal",
+   "ms": 2636,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 900,
+   "overflowX": false,
+   "over": [],
+   "small": 0,
+   "domNodes": 160,
+   "fcp": 104,
+   "lcp": 372,
+   "lcpEl": "P.mt-3 text-[17px] text-muted",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 8,
+   "dcl": 48,
+   "h": [
+    "H1:Spark 2"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 1,
+   "fontSizes": 6,
+   "theme": "light",
+   "path": "/reveal",
+   "focus": "BODY:Calibr8Calibration complete · ",
+   "network": {
+    "requests": 31,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "36-revise",
+   "ms": 2691,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 900,
+   "overflowX": false,
+   "over": [],
+   "small": 6,
+   "domNodes": 323,
+   "fcp": 120,
+   "lcp": 404,
+   "lcpEl": "P.mt-1 max-w-[640px] text-[17px] text-muted",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 15,
+   "dcl": 54,
+   "h": [
+    "H1:Revise"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 11,
+   "theme": "light",
+   "path": "/revise",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 31,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "37-sql",
+   "ms": 5185,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 900,
+   "overflowX": false,
+   "over": [
+    "DIV.lines-content monaco-editor-background",
+    "DIV.view-rulers"
+   ],
+   "small": 2,
+   "domNodes": 458,
+   "fcp": 100,
+   "lcp": 380,
+   "lcpEl": "DIV.mb-6 flex flex-wrap items-end justify-between gap-4",
+   "cls": 0.0028,
+   "longTaskMs": 0,
+   "ttfb": 10,
+   "dcl": 43,
+   "h": [
+    "H1:Second Highest Salary per Department",
+    "H3:Schema",
+    "H3:Expected columns"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 4,
+   "fontSizes": 11,
+   "theme": "light",
+   "path": "/sql/second-highest-salary",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 42,
+    "jsKB": 8,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com",
+     "cdn.jsdelivr.net"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "38-404",
+   "ms": 2134,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 910,
+   "overflowX": false,
+   "over": [],
+   "small": 0,
+   "domNodes": 152,
+   "fcp": 112,
+   "lcp": 112,
+   "lcpEl": "DIV.grid min-h-[calc(100vh-90px)] place-items-center px-4 text-c",
+   "cls": 0.0069,
+   "longTaskMs": 0,
+   "ttfb": 10,
+   "dcl": 54,
+   "h": [
+    "H1:404"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 8,
+   "theme": "light",
+   "path": "/does-not-exist",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 13,
+    "jsKB": 3,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "39-public-profile",
+   "ms": 2621,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 2238,
+   "overflowX": false,
+   "over": [],
+   "small": 31,
+   "domNodes": 835,
+   "fcp": 144,
+   "lcp": 392,
+   "lcpEl": "DIV.flex flex-wrap items-center gap-5",
+   "cls": 0.1294,
+   "longTaskMs": 0,
+   "ttfb": 13,
+   "dcl": 66,
+   "h": [
+    "H1:Demo Learner",
+    "H2:GitHub projects",
+    "H2:Rating",
+    "H2:Activity",
+    "H3:Strongest topics",
+    "H3:Badges",
+    "H2:Topics",
+    "H2:CS fundamentals",
+    "H2:Practice",
+    "H2:Calibr8"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 1,
+   "fontSizes": 13,
+   "theme": "light",
+   "path": "/u/someone-else",
+   "focus": "BODY:Skip to contentCalibr8Get star",
+   "network": {
+    "requests": 31,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "40-stat-modal",
+   "ms": 3469,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 2373,
+   "overflowX": false,
+   "over": [],
+   "small": 3,
+   "domNodes": 824,
+   "fcp": 132,
+   "lcp": 484,
+   "lcpEl": "DIV.mb-6 flex flex-wrap items-end justify-between gap-4",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 4,
+   "dcl": 49,
+   "h": [
+    "H1:Good evening, Demo",
+    "H2:Longest Calm Window",
+    "H2:Daily practice",
+    "H3:Aptitude",
+    "H3:Verbal",
+    "H3:CS core",
+    "H2:Stretch chain",
+    "H2:Revise",
+    "H3:This week",
+    "H3:Your tier",
+    "H3:Your levels",
+    "H3:How solutions are judged"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 17,
+   "theme": "light",
+   "path": "/today",
+   "focus": "BUTTON:Close",
+   "network": {
+    "requests": 31,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "41-ananya",
+   "ms": 4958,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 2373,
+   "overflowX": false,
+   "over": [],
+   "small": 3,
+   "domNodes": 752,
+   "fcp": 140,
+   "lcp": 396,
+   "lcpEl": "DIV.mb-6 flex flex-wrap items-end justify-between gap-4",
+   "cls": 0.0025,
+   "longTaskMs": 0,
+   "ttfb": 13,
+   "dcl": 69,
+   "h": [
+    "H1:Good evening, Demo",
+    "H2:Longest Calm Window",
+    "H2:Daily practice",
+    "H3:Aptitude",
+    "H3:Verbal",
+    "H3:CS core",
+    "H2:Stretch chain",
+    "H2:Revise",
+    "H3:This week",
+    "H3:Your tier",
+    "H3:Your levels",
+    "H3:How solutions are judged"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 16,
+   "theme": "light",
+   "path": "/today",
+   "focus": "BUTTON:Close",
+   "network": {
+    "requests": 31,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "42-checkout",
+   "ms": 2653,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 900,
+   "overflowX": false,
+   "over": [],
+   "small": 4,
+   "domNodes": 266,
+   "fcp": 172,
+   "lcp": 316,
+   "lcpEl": "DIV.mb-6 flex flex-wrap items-end justify-between gap-4",
+   "cls": 0,
+   "longTaskMs": 0,
+   "ttfb": 13,
+   "dcl": 64,
+   "h": [
+    "H1:Checkout",
+    "H2:Payment method",
+    "H3:Order",
+    "H3:Purchase history"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 10,
+   "theme": "light",
+   "path": "/store/checkout",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 20,
+    "jsKB": 2,
+    "cssKB": 0,
+    "fontKB": 130,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "43-today-tablet",
+   "ms": 3186,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 795,
+   "vw": 768,
+   "docH": 4043,
+   "overflowX": true,
+   "over": [
+    "A.no-underline",
+    "SPAN.inline-grid shrink-0 place-items-center rounded-fu",
+    "SPAN.pointer-events-none absolute -top-16 -right-16 siz",
+    "SPAN.pointer-events-none absolute -top-16 -right-16 siz",
+    "SPAN.pointer-events-none absolute -top-16 -right-16 siz"
+   ],
+   "small": 3,
+   "domNodes": 742,
+   "fcp": 136,
+   "lcp": 400,
+   "lcpEl": "DIV.mb-6 flex flex-wrap items-end justify-between gap-4",
+   "cls": 0,
+   "longTaskMs": 5,
+   "ttfb": 16,
+   "dcl": 70,
+   "h": [
+    "H1:Good evening, Demo",
+    "H2:Longest Calm Window",
+    "H2:Daily practice",
+    "H3:Aptitude",
+    "H3:Verbal",
+    "H3:CS core",
+    "H2:Stretch chain",
+    "H2:Revise",
+    "H3:This week",
+    "H3:Your tier",
+    "H3:Your levels",
+    "H3:How solutions are judged"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 16,
+   "theme": "light",
+   "path": "/today",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 32,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "44-today-wide",
+   "ms": 3235,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 2048,
+   "vw": 2048,
+   "docH": 2373,
+   "overflowX": false,
+   "over": [],
+   "small": 3,
+   "domNodes": 742,
+   "fcp": 120,
+   "lcp": 444,
+   "lcpEl": "DIV.mb-6 flex flex-wrap items-end justify-between gap-4",
+   "cls": 0.0019,
+   "longTaskMs": 0,
+   "ttfb": 9,
+   "dcl": 41,
+   "h": [
+    "H1:Good evening, Demo",
+    "H2:Longest Calm Window",
+    "H2:Daily practice",
+    "H3:Aptitude",
+    "H3:Verbal",
+    "H3:CS core",
+    "H2:Stretch chain",
+    "H2:Revise",
+    "H3:This week",
+    "H3:Your tier",
+    "H3:Your levels",
+    "H3:How solutions are judged"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 16,
+   "theme": "light",
+   "path": "/today",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 32,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "45-today-cpu4",
+   "ms": 9264,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 2373,
+   "overflowX": false,
+   "over": [],
+   "small": 3,
+   "domNodes": 742,
+   "fcp": 1388,
+   "lcp": 2228,
+   "lcpEl": "DIV.mb-6 flex flex-wrap items-end justify-between gap-4",
+   "cls": 0,
+   "longTaskMs": 91,
+   "ttfb": 157,
+   "dcl": 538,
+   "h": [
+    "H1:Good evening, Demo",
+    "H2:Longest Calm Window",
+    "H2:Daily practice",
+    "H3:Aptitude",
+    "H3:Verbal",
+    "H3:CS core",
+    "H2:Stretch chain",
+    "H2:Revise",
+    "H3:This week",
+    "H3:Your tier",
+    "H3:Your levels",
+    "H3:How solutions are judged"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 16,
+   "theme": "light",
+   "path": "/today",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 32,
+    "jsKB": 4,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  }
+ ],
+ "logs": [
+  {
+   "at": "01-landing-intro-desktop",
+   "type": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found) http://localhost:4199/favicon.ico"
+  },
+  {
+   "at": "01-landing-intro-desktop",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "02-landing-desktop",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "03-landing-mobile",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "04-landing-throttled-cold",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "05-auth-desktop",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "06-auth-validation",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "07-auth-mobile",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "08-problems-guest",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "09-solve-guest",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "10-onboarding",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "11-today-desktop",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "12-today-dark",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "13-today-mobile",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "14-problems-signedin",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "15-problems-mobile",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "16-solve-desktop",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "17-solve-dark",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "18-solve-laptop-1280",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "19-solve-tablet",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "20-solve-mobile",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "21-strict",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "22-dry-run",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "23-library",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "24-prep",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "25-tracks",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "26-rankings",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "27-rankings-mobile",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "28-profile",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "29-settings",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "30-store",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "31-store-mobile",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "32-study",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "33-algorithms",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "34-practice",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "35-reveal",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "36-revise",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "37-sql",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "38-404",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "39-public-profile",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "40-stat-modal",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "41-ananya",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "42-checkout",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "43-today-tablet",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "44-today-wide",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "45-today-cpu4",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  }
+ ]
+}

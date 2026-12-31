@@ -1,0 +1,1133 @@
+{
+ "results": [
+  {
+   "name": "R01-landing-cold-intro",
+   "ms": 9439,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 375,
+   "vw": 375,
+   "docH": 11677,
+   "overflowX": false,
+   "over": [
+    "DIV.landing-bg__aurora",
+    "I.landing-bg__beam landing-bg__beam--v",
+    "I.landing-bg__beam landing-bg__beam--v",
+    "I.landing-bg__beam landing-bg__beam--v",
+    "I.landing-bg__beam landing-bg__beam--v",
+    "DIV.glow-orb top-1/2 left-1/2 w-[115%] -translate-x-1/"
+   ],
+   "small": 32,
+   "domNodes": 1593,
+   "fcp": 3096,
+   "lcp": 3096,
+   "lcpEl": "SPAN.font-display font-bold tracking-[-0.03em] whitespace-nowrap ",
+   "cls": 0,
+   "longTaskMs": 2413,
+   "ttfb": 157,
+   "dcl": 2019,
+   "h": [
+    "H1:Get betterquietly.",
+    "H3:Longest Calm Window",
+    "H2:The right question, every day.",
+    "H3:Pick a topic and a level",
+    "H3:Get your daily question",
+    "H3:Stretch if you want",
+    "H3:Earn your rank",
+    "H2:Everything placement prep needs, in one ",
+    "H3:One question. Your level. Every day.",
+    "H3:Brute → Better → Optimal",
+    "H3:Strict mode is proof",
+    "H3:Learn how to think"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 4,
+   "fontSizes": 25,
+   "theme": "dark",
+   "path": "/",
+   "focus": "BODY:Skip to contentCalibr8Get star",
+   "network": {
+    "requests": 32,
+    "jsKB": 197,
+    "cssKB": 31,
+    "fontKB": 102,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": [
+     " D20314D8A944E82367AA4636C8C1EA6F"
+    ]
+   }
+  },
+  {
+   "name": "R02-landing-cold-nointro",
+   "ms": 9295,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 375,
+   "vw": 375,
+   "docH": 11677,
+   "overflowX": false,
+   "over": [
+    "DIV.landing-bg__aurora",
+    "I.landing-bg__beam landing-bg__beam--v",
+    "I.landing-bg__beam landing-bg__beam--v",
+    "I.landing-bg__beam landing-bg__beam--v",
+    "I.landing-bg__beam landing-bg__beam--v",
+    "I.landing-bg__beam landing-bg__beam--h"
+   ],
+   "small": 32,
+   "domNodes": 1480,
+   "fcp": 2556,
+   "lcp": 2556,
+   "lcpEl": "SPAN.font-display font-bold tracking-[-0.03em] whitespace-nowrap ",
+   "cls": 0,
+   "longTaskMs": 1246,
+   "ttfb": 157,
+   "dcl": 1725,
+   "h": [
+    "H1:Get betterquietly.",
+    "H3:Longest Calm Window",
+    "H2:The right question, every day.",
+    "H3:Pick a topic and a level",
+    "H3:Get your daily question",
+    "H3:Stretch if you want",
+    "H3:Earn your rank",
+    "H2:Everything placement prep needs, in one ",
+    "H3:One question. Your level. Every day.",
+    "H3:Brute → Better → Optimal",
+    "H3:Strict mode is proof",
+    "H3:Learn how to think"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 18,
+   "theme": "dark",
+   "path": "/",
+   "focus": "BODY:Skip to contentCalibr8Get star",
+   "network": {
+    "requests": 27,
+    "jsKB": 197,
+    "cssKB": 31,
+    "fontKB": 102,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "R03-problems-guest-real",
+   "ms": 3119,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 903,
+   "overflowX": false,
+   "over": [],
+   "small": 1,
+   "domNodes": 352,
+   "fcp": 216,
+   "lcp": 216,
+   "lcpEl": "P.m-0 mt-1 max-w-[520px] text-[14.5px] text-muted",
+   "cls": 0.0553,
+   "longTaskMs": 0,
+   "ttfb": 10,
+   "dcl": 64,
+   "h": [
+    "H1:Problems",
+    "H2:Two Sum",
+    "H2:Up next",
+    "H2:Prepare by company"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 1,
+   "fontSizes": 14,
+   "theme": "light",
+   "path": "/problems",
+   "focus": "BODY:Skip to contentCalibr8Get star",
+   "network": {
+    "requests": 34,
+    "jsKB": 59,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "R04-solve-cold",
+   "ms": 15243,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 900,
+   "overflowX": false,
+   "over": [
+    "DIV.lines-content monaco-editor-background",
+    "DIV.view-rulers"
+   ],
+   "small": 1,
+   "domNodes": 408,
+   "fcp": 2704,
+   "lcp": 2704,
+   "lcpEl": "",
+   "cls": 0.0038,
+   "longTaskMs": 3110,
+   "ttfb": 158,
+   "dcl": 1711,
+   "h": [
+    "H1:1. Two Sum",
+    "H3:Input Format",
+    "H3:Example",
+    "H2:Your attempts",
+    "H2:Before you start"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 3,
+   "fontSizes": 12,
+   "theme": "light",
+   "path": "/solve/two-sum",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 48,
+    "jsKB": 1000,
+    "cssKB": 116,
+    "fontKB": 102,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com",
+     "cdn.jsdelivr.net"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "R05-nav-stale-problem",
+   "ms": 15116,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 900,
+   "overflowX": false,
+   "over": [
+    "DIV.lines-content monaco-editor-background",
+    "DIV.view-rulers"
+   ],
+   "small": 1,
+   "domNodes": 433,
+   "fcp": 332,
+   "lcp": 332,
+   "lcpEl": "",
+   "cls": 0.0275,
+   "longTaskMs": 111,
+   "ttfb": 18,
+   "dcl": 137,
+   "h": [
+    "H1:2. Valid Parentheses",
+    "H3:Input Format",
+    "H3:Example",
+    "H2:Your attempts",
+    "H2:Before you start",
+    "H3:Accepted",
+    "H2:Ananya AI",
+    "H3:Valid Parentheses"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 3,
+   "fontSizes": 13,
+   "theme": "light",
+   "path": "/solve/valid-parens",
+   "focus": "BUTTON:Close",
+   "extra": {
+    "h1": "2. Valid Parentheses",
+    "path": "/solve/valid-parens",
+    "editor": "# TWO SUM starter"
+   },
+   "network": {
+    "requests": 53,
+    "jsKB": 3,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com",
+     "cdn.jsdelivr.net"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "R06-outage-signed-in",
+   "ms": 12187,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 1026,
+   "overflowX": false,
+   "over": [],
+   "small": 4,
+   "domNodes": 194,
+   "fcp": 360,
+   "lcp": 360,
+   "lcpEl": "",
+   "cls": 0.0069,
+   "longTaskMs": 0,
+   "ttfb": 29,
+   "dcl": 151,
+   "h": [
+    "H1:Create your account"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 9,
+   "theme": "light",
+   "path": "/auth?next=%2Ftoday",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 51,
+    "jsKB": 24,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": [
+     "503 http://localhost:4200/api/auth/me",
+     "503 http://localhost:4200/api/auth/me",
+     "503 http://localhost:4200/api/auth/me",
+     "503 http://localhost:4200/api/auth/me",
+     "503 http://localhost:4200/api/auth/me",
+     "503 http://localhost:4200/api/auth/me"
+    ]
+   }
+  },
+  {
+   "name": "R07-checkout-real",
+   "ms": 3099,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 900,
+   "overflowX": false,
+   "over": [],
+   "small": 0,
+   "domNodes": 64,
+   "fcp": 228,
+   "lcp": 272,
+   "lcpEl": "DIV.grid min-h-[60vh] place-items-center p-6 text-center",
+   "cls": 0.0038,
+   "longTaskMs": 0,
+   "ttfb": 11,
+   "dcl": 79,
+   "h": [
+    "H1:Something went wrong"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 1,
+   "fontSizes": 3,
+   "theme": "light",
+   "path": "/store/checkout",
+   "focus": "BODY:Something went wrongPlease try",
+   "network": {
+    "requests": 24,
+    "jsKB": 7,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "R08-store-skin-sync",
+   "ms": 3181,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 1090,
+   "overflowX": false,
+   "over": [],
+   "small": 0,
+   "domNodes": 288,
+   "fcp": 168,
+   "lcp": 168,
+   "lcpEl": "P.mt-1 max-w-[640px] text-[17px] text-muted",
+   "cls": 0.0038,
+   "longTaskMs": 0,
+   "ttfb": 22,
+   "dcl": 85,
+   "h": [
+    "H1:Store"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 3,
+   "fontSizes": 13,
+   "theme": "light",
+   "path": "/store",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "extra": "default",
+   "network": {
+    "requests": 34,
+    "jsKB": 2,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "R09-public-profile-real",
+   "ms": 3142,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 2109,
+   "overflowX": false,
+   "over": [],
+   "small": 31,
+   "domNodes": 834,
+   "fcp": 196,
+   "lcp": 264,
+   "lcpEl": "DIV.flex flex-wrap items-center gap-5",
+   "cls": 0.1133,
+   "longTaskMs": 0,
+   "ttfb": 9,
+   "dcl": 72,
+   "h": [
+    "H1:Demo Learner",
+    "H2:GitHub projects",
+    "H2:Rating",
+    "H2:Activity",
+    "H3:Strongest topics",
+    "H3:Badges",
+    "H2:Topics",
+    "H2:CS fundamentals",
+    "H2:Practice",
+    "H2:Calibr8"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 1,
+   "fontSizes": 13,
+   "theme": "light",
+   "path": "/u/test-user",
+   "focus": "BODY:Skip to contentCalibr8Get star",
+   "network": {
+    "requests": 31,
+    "jsKB": 36,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": [
+     "404 http://localhost:4200/api/profiles/u_1/github/projects"
+    ]
+   }
+  },
+  {
+   "name": "R10-dry-run-real",
+   "ms": 4693,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 1069,
+   "overflowX": false,
+   "over": [],
+   "small": 3,
+   "domNodes": 291,
+   "fcp": 200,
+   "lcp": 228,
+   "lcpEl": "P.mt-1 max-w-[640px] text-[17px] text-muted",
+   "cls": 0.004,
+   "longTaskMs": 0,
+   "ttfb": 22,
+   "dcl": 83,
+   "h": [
+    "H1:Dry run"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 2,
+   "fontSizes": 14,
+   "theme": "light",
+   "path": "/solve/two-sum/dry-run",
+   "focus": "BODY:Skip to contentCalibr8TodaySol",
+   "network": {
+    "requests": 34,
+    "jsKB": 3,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "R11-guest-run-gate",
+   "ms": 9676,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 1019,
+   "overflowX": false,
+   "over": [],
+   "small": 4,
+   "domNodes": 186,
+   "fcp": 224,
+   "lcp": 736,
+   "lcpEl": "P.m-0 text-[13px] text-muted",
+   "cls": 0,
+   "longTaskMs": 43,
+   "ttfb": 15,
+   "dcl": 111,
+   "h": [
+    "H1:Create your account"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 1,
+   "fontSizes": 9,
+   "theme": "light",
+   "path": "/auth?next=%2Fsolve%2Ftwo-sum",
+   "focus": "BODY:Skip to contentCalibr8Sign upL",
+   "extra": "/auth?next=%2Fsolve%2Ftwo-sum",
+   "network": {
+    "requests": 54,
+    "jsKB": 5,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com",
+     "cdn.jsdelivr.net"
+    ],
+    "failed": []
+   }
+  },
+  {
+   "name": "R12-backend-down-guest",
+   "ms": 9159,
+   "title": "Calibr8 · Get better quietly",
+   "docW": 1440,
+   "vw": 1440,
+   "docH": 900,
+   "overflowX": false,
+   "over": [],
+   "small": 1,
+   "domNodes": 270,
+   "fcp": 308,
+   "lcp": 308,
+   "lcpEl": "P.m-0 mt-1 max-w-[520px] text-[14.5px] text-muted",
+   "cls": 0.0282,
+   "longTaskMs": 0,
+   "ttfb": 12,
+   "dcl": 114,
+   "h": [
+    "H1:Problems",
+    "H2:Two Sum",
+    "H2:Prepare by company"
+   ],
+   "imgsNoAlt": 0,
+   "unlabeled": 0,
+   "fonts": 1,
+   "fontSizes": 13,
+   "theme": "light",
+   "path": "/problems",
+   "focus": "BODY:Skip to contentCalibr8Get star",
+   "network": {
+    "requests": 39,
+    "jsKB": 2,
+    "cssKB": 0,
+    "fontKB": 0,
+    "thirdParty": [
+     "fonts.googleapis.com",
+     "fonts.gstatic.com"
+    ],
+    "failed": [
+     "502 http://localhost:4200/api/problems?page=1&limit=30",
+     "502 http://localhost:4200/api/problems?",
+     "502 http://localhost:4200/api/problems?page=1&limit=30",
+     "502 http://localhost:4200/api/problems?",
+     "502 http://localhost:4200/api/problems?page=1&limit=30",
+     "502 http://localhost:4200/api/problems?"
+    ]
+   }
+  }
+ ],
+ "logs": [
+  {
+   "at": "",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "R01-landing-cold-intro",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "R02-landing-cold-nointro",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "R03-problems-guest-real",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "R04-solve-cold",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "R05-nav-stale-problem",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "type": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable) http://localhost:4200/api/auth/me"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "type": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable) http://localhost:4200/api/auth/me"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "type": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable) http://localhost:4200/api/auth/me"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "type": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable) http://localhost:4200/api/auth/me"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "type": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable) http://localhost:4200/api/auth/me"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "type": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable) http://localhost:4200/api/auth/me"
+  },
+  {
+   "at": "R07-checkout-real",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "R07-checkout-real",
+   "type": "error",
+   "text": "TypeError: Cannot read properties of undefined (reading 'inr')\n    at children (http://localhost:4200/assets/store-qTrbl9fb.js:1:14191)\n    at y3 (http://localhost:4200/assets/index-9Ys62A-K.js:10:101972)\n    at Xc (http://localhost:4200/assets/index-9Ys62A-K.js:9:49682)\n    at ro (http://localhost:"
+  },
+  {
+   "at": "R07-checkout-real",
+   "type": "error",
+   "text": "React Router caught the following error during render TypeError: Cannot read properties of undefined (reading 'inr')\n    at children (http://localhost:4200/assets/store-qTrbl9fb.js:1:14191)\n    at y3 (http://localhost:4200/assets/index-9Ys62A-K.js:10:101972)\n    at Xc (http://localhost:4200/assets/i"
+  },
+  {
+   "at": "R08-store-skin-sync",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "R09-public-profile-real",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "R09-public-profile-real",
+   "type": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found) http://localhost:4200/api/profiles/u_1/github/projects"
+  },
+  {
+   "at": "R10-dry-run-real",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "R11-guest-run-gate",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "R12-backend-down-guest",
+   "type": "warning",
+   "text": "No `HydrateFallback` element provided to render during initial hydration"
+  },
+  {
+   "at": "R12-backend-down-guest",
+   "type": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 502 (Bad Gateway) http://localhost:4200/api/problems?page=1&limit=30"
+  },
+  {
+   "at": "R12-backend-down-guest",
+   "type": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 502 (Bad Gateway) http://localhost:4200/api/problems?"
+  },
+  {
+   "at": "R12-backend-down-guest",
+   "type": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 502 (Bad Gateway) http://localhost:4200/api/problems?page=1&limit=30"
+  },
+  {
+   "at": "R12-backend-down-guest",
+   "type": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 502 (Bad Gateway) http://localhost:4200/api/problems?"
+  },
+  {
+   "at": "R12-backend-down-guest",
+   "type": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 502 (Bad Gateway) http://localhost:4200/api/problems?page=1&limit=30"
+  },
+  {
+   "at": "R12-backend-down-guest",
+   "type": "log-error",
+   "text": "Failed to load resource: the server responded with a status of 502 (Bad Gateway) http://localhost:4200/api/problems?"
+  }
+ ],
+ "apiLog": [
+  {
+   "at": "R03-problems-guest-real",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R03-problems-guest-real",
+   "meth": "GET",
+   "url": "/api/daily-problem/history?limit=14"
+  },
+  {
+   "at": "R03-problems-guest-real",
+   "meth": "GET",
+   "url": "/api/problems?page=1&limit=30"
+  },
+  {
+   "at": "R03-problems-guest-real",
+   "meth": "GET",
+   "url": "/api/problems?"
+  },
+  {
+   "at": "R03-problems-guest-real",
+   "meth": "GET",
+   "url": "/api/topics/categories"
+  },
+  {
+   "at": "R04-solve-cold",
+   "meth": "GET",
+   "url": "/api/auth/me"
+  },
+  {
+   "at": "R04-solve-cold",
+   "meth": "GET",
+   "url": "/api/users/me"
+  },
+  {
+   "at": "R04-solve-cold",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R04-solve-cold",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R04-solve-cold",
+   "meth": "GET",
+   "url": "/api/daily-problem/history?limit=14"
+  },
+  {
+   "at": "R04-solve-cold",
+   "meth": "GET",
+   "url": "/api/problems/two-sum"
+  },
+  {
+   "at": "R04-solve-cold",
+   "meth": "GET",
+   "url": "/api/problems"
+  },
+  {
+   "at": "R04-solve-cold",
+   "meth": "GET",
+   "url": "/api/problems/two-sum/companies"
+  },
+  {
+   "at": "R05-nav-stale-problem",
+   "meth": "GET",
+   "url": "/api/auth/me"
+  },
+  {
+   "at": "R05-nav-stale-problem",
+   "meth": "GET",
+   "url": "/api/users/me"
+  },
+  {
+   "at": "R05-nav-stale-problem",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R05-nav-stale-problem",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R05-nav-stale-problem",
+   "meth": "GET",
+   "url": "/api/daily-problem/history?limit=14"
+  },
+  {
+   "at": "R05-nav-stale-problem",
+   "meth": "GET",
+   "url": "/api/problems/two-sum"
+  },
+  {
+   "at": "R05-nav-stale-problem",
+   "meth": "GET",
+   "url": "/api/problems"
+  },
+  {
+   "at": "R05-nav-stale-problem",
+   "meth": "GET",
+   "url": "/api/problems/two-sum/companies"
+  },
+  {
+   "at": "R05-nav-stale-problem",
+   "meth": "POST",
+   "url": "/api/ananya/daily-recommendation"
+  },
+  {
+   "at": "R05-nav-stale-problem",
+   "meth": "GET",
+   "url": "/api/problems/valid-parens"
+  },
+  {
+   "at": "R05-nav-stale-problem",
+   "meth": "GET",
+   "url": "/api/problems"
+  },
+  {
+   "at": "R05-nav-stale-problem",
+   "meth": "GET",
+   "url": "/api/problems/valid-parens/companies"
+  },
+  {
+   "at": "R05-nav-stale-problem",
+   "meth": "POST",
+   "url": "/api/problems/two-sum/run"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/auth/me"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/users/me"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/daily-problem/history?limit=14"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/auth/me"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/users/me"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/auth/me"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/users/me"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/auth/me"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/users/me"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/auth/me"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/users/me"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/auth/me"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/users/me"
+  },
+  {
+   "at": "R06-outage-signed-in",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R07-checkout-real",
+   "meth": "GET",
+   "url": "/api/auth/me"
+  },
+  {
+   "at": "R07-checkout-real",
+   "meth": "GET",
+   "url": "/api/users/me"
+  },
+  {
+   "at": "R07-checkout-real",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R07-checkout-real",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R07-checkout-real",
+   "meth": "GET",
+   "url": "/api/daily-problem/history?limit=14"
+  },
+  {
+   "at": "R07-checkout-real",
+   "meth": "GET",
+   "url": "/api/themes"
+  },
+  {
+   "at": "R07-checkout-real",
+   "meth": "GET",
+   "url": "/api/coins/history?limit=50"
+  },
+  {
+   "at": "R08-store-skin-sync",
+   "meth": "GET",
+   "url": "/api/auth/me"
+  },
+  {
+   "at": "R08-store-skin-sync",
+   "meth": "GET",
+   "url": "/api/users/me"
+  },
+  {
+   "at": "R08-store-skin-sync",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R08-store-skin-sync",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R08-store-skin-sync",
+   "meth": "GET",
+   "url": "/api/daily-problem/history?limit=14"
+  },
+  {
+   "at": "R08-store-skin-sync",
+   "meth": "GET",
+   "url": "/api/themes"
+  },
+  {
+   "at": "R08-store-skin-sync",
+   "meth": "GET",
+   "url": "/api/coins/history?limit=50"
+  },
+  {
+   "at": "R09-public-profile-real",
+   "meth": "GET",
+   "url": "/api/profiles/u_1/github/projects"
+  },
+  {
+   "at": "R10-dry-run-real",
+   "meth": "GET",
+   "url": "/api/auth/me"
+  },
+  {
+   "at": "R10-dry-run-real",
+   "meth": "GET",
+   "url": "/api/users/me"
+  },
+  {
+   "at": "R10-dry-run-real",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R10-dry-run-real",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R10-dry-run-real",
+   "meth": "GET",
+   "url": "/api/daily-problem/history?limit=14"
+  },
+  {
+   "at": "R10-dry-run-real",
+   "meth": "GET",
+   "url": "/api/problems/two-sum"
+  },
+  {
+   "at": "R10-dry-run-real",
+   "meth": "GET",
+   "url": "/api/problems"
+  },
+  {
+   "at": "R11-guest-run-gate",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R11-guest-run-gate",
+   "meth": "GET",
+   "url": "/api/daily-problem/history?limit=14"
+  },
+  {
+   "at": "R11-guest-run-gate",
+   "meth": "GET",
+   "url": "/api/problems/two-sum"
+  },
+  {
+   "at": "R11-guest-run-gate",
+   "meth": "GET",
+   "url": "/api/problems"
+  },
+  {
+   "at": "R11-guest-run-gate",
+   "meth": "GET",
+   "url": "/api/problems/two-sum/companies"
+  },
+  {
+   "at": "R12-backend-down-guest",
+   "meth": "GET",
+   "url": "/api/daily-problem"
+  },
+  {
+   "at": "R12-backend-down-guest",
+   "meth": "GET",
+   "url": "/api/daily-problem/history?limit=14"
+  },
+  {
+   "at": "R12-backend-down-guest",
+   "meth": "GET",
+   "url": "/api/problems?page=1&limit=30"
+  },
+  {
+   "at": "R12-backend-down-guest",
+   "meth": "GET",
+   "url": "/api/problems?"
+  },
+  {
+   "at": "R12-backend-down-guest",
+   "meth": "GET",
+   "url": "/api/topics/categories"
+  },
+  {
+   "at": "R12-backend-down-guest",
+   "meth": "GET",
+   "url": "/api/problems?page=1&limit=30"
+  },
+  {
+   "at": "R12-backend-down-guest",
+   "meth": "GET",
+   "url": "/api/problems?"
+  },
+  {
+   "at": "R12-backend-down-guest",
+   "meth": "GET",
+   "url": "/api/problems?page=1&limit=30"
+  },
+  {
+   "at": "R12-backend-down-guest",
+   "meth": "GET",
+   "url": "/api/problems?"
+  }
+ ]
+}

@@ -1,0 +1,329 @@
+{
+ "base": "http://localhost:4199",
+ "steps": [
+  {
+   "name": "T01-topic-hashing",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "session": [
+    [
+     "calibr8:intro-seen",
+     "1"
+    ]
+   ],
+   "url": "/library/hashing",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "T02-topic-sliding",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "session": [
+    [
+     "calibr8:intro-seen",
+     "1"
+    ]
+   ],
+   "url": "/library/sliding-window",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "T03-topic-array",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "session": [
+    [
+     "calibr8:intro-seen",
+     "1"
+    ]
+   ],
+   "url": "/library/array",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "R1-revise-mistakes",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "session": [
+    [
+     "calibr8:intro-seen",
+     "1"
+    ]
+   ],
+   "url": "/revise",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "click": "Mistake journal"
+    }
+   ],
+   "full": true
+  },
+  {
+   "name": "R2-revise-notes",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "session": [
+    [
+     "calibr8:intro-seen",
+     "1"
+    ]
+   ],
+   "url": "/revise",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "click": "Notes and revisit list"
+    }
+   ],
+   "full": true
+  },
+  {
+   "name": "R3-revise-weak",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "session": [
+    [
+     "calibr8:intro-seen",
+     "1"
+    ]
+   ],
+   "url": "/revise",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "click": "Weakness dashboard"
+    }
+   ],
+   "full": true
+  },
+  {
+   "name": "S1-store-editor",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "session": [
+    [
+     "calibr8:intro-seen",
+     "1"
+    ]
+   ],
+   "url": "/store",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "click": "Editor looks"
+    }
+   ],
+   "full": true
+  },
+  {
+   "name": "S2-store-avatars",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "session": [
+    [
+     "calibr8:intro-seen",
+     "1"
+    ]
+   ],
+   "url": "/store",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "click": "Avatars"
+    }
+   ],
+   "full": true
+  },
+  {
+   "name": "S3-store-dryruns",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "session": [
+    [
+     "calibr8:intro-seen",
+     "1"
+    ]
+   ],
+   "url": "/store",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "click": "Dry runs"
+    }
+   ],
+   "full": true
+  },
+  {
+   "name": "S4-store-coinpacks",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "session": [
+    [
+     "calibr8:intro-seen",
+     "1"
+    ]
+   ],
+   "url": "/store",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "click": "Coin packs"
+    }
+   ],
+   "full": true
+  },
+  {
+   "name": "S5-store-history",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "session": [
+    [
+     "calibr8:intro-seen",
+     "1"
+    ]
+   ],
+   "url": "/store",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "click": "History"
+    }
+   ],
+   "full": true
+  },
+  {
+   "name": "SE1-settings-full",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "session": [
+    [
+     "calibr8:intro-seen",
+     "1"
+    ]
+   ],
+   "url": "/settings",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "D1-drawer-run",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "session": [
+    [
+     "calibr8:intro-seen",
+     "1"
+    ]
+   ],
+   "url": "/solve/longest-calm-window",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "click": "Run",
+     "sel": "button",
+     "wait": 3000
+    }
+   ]
+  },
+  {
+   "name": "D2-drawer-submit",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "session": [
+    [
+     "calibr8:intro-seen",
+     "1"
+    ]
+   ],
+   "url": "/solve/longest-calm-window",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "click": "Submit",
+     "sel": "button",
+     "wait": 3500
+    }
+   ]
+  },
+  {
+   "name": "ST1-study-subject",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "session": [
+    [
+     "calibr8:intro-seen",
+     "1"
+    ]
+   ],
+   "url": "/study/dbms",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "ST2-study-topic",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "session": [
+    [
+     "calibr8:intro-seen",
+     "1"
+    ]
+   ],
+   "url": "/study/dbms/normalization",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  }
+ ]
+}

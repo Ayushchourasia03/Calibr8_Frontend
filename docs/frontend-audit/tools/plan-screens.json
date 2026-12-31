@@ -1,0 +1,670 @@
+{
+ "base": "http://localhost:4199",
+ "steps": [
+  {
+   "name": "P01-today-full",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/today",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "P02-problems-full",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/problems",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "P03-topic",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/library/arrays",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "P04-video",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/videos/sliding-window",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "P05-algorithms",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/algorithms",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "P06-algorithm",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/algorithms/binary-search",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "P07-prep-topics",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/prep/topics",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "P08-prep-plan",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/prep/placement-interview-plan",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "P09-study",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/study",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "P10-practice",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/practice",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "P11-terms",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/terms",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "P12-profile-full",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/profile",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "P13-public-profile",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/u/someone",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "P14-revise",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/revise",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "P15-checkout",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/store/checkout",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "P16-notfound",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/nope-page",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000
+  },
+  {
+   "name": "P17-sql",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/sql/top-earners",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "P18-dryrun",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/solve/longest-calm-window/dry-run",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "P19-track",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/tracks/service",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "P20-guest-today-redirect",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":false}"
+   },
+   "url": "/today",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000
+  },
+  {
+   "name": "P21-guest-problems",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":false}"
+   },
+   "url": "/problems",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "P22-landing-guest-top",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":false}"
+   },
+   "url": "/",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "session": [
+    [
+     "calibr8:intro-seen",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "M10-stat-score",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/today",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "eval": "document.querySelectorAll(\"[aria-label=\\\"Your stats\\\"] button\")[0]?.click()",
+     "wait": 1200
+    }
+   ]
+  },
+  {
+   "name": "M11-stat-tier",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/today",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "eval": "document.querySelectorAll(\"[aria-label=\\\"Your stats\\\"] button\")[1]?.click()",
+     "wait": 1200
+    }
+   ]
+  },
+  {
+   "name": "M12-stat-coins",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/today",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "eval": "document.querySelectorAll(\"[aria-label=\\\"Your stats\\\"] button\")[2]?.click()",
+     "wait": 1200
+    }
+   ]
+  },
+  {
+   "name": "M13-stat-streak",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/today",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "eval": "document.querySelectorAll(\"[aria-label=\\\"Your stats\\\"] button\")[3]?.click()",
+     "wait": 1200
+    }
+   ]
+  },
+  {
+   "name": "M14-levels",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/today",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "click": "Your levels",
+     "sel": "button",
+     "wait": 1200
+    }
+   ]
+  },
+  {
+   "name": "M15-hints-tab",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/solve/longest-calm-window",
+   "w": 1366,
+   "h": 768,
+   "wait": 5000,
+   "actions": [
+    {
+     "click": "Hints",
+     "sel": "[role=tab],button",
+     "wait": 1000
+    }
+   ]
+  },
+  {
+   "name": "M16-hint-confirm",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/solve/longest-calm-window",
+   "w": 1366,
+   "h": 768,
+   "wait": 5000,
+   "actions": [
+    {
+     "click": "Hints",
+     "sel": "[role=tab],button",
+     "wait": 1000
+    },
+    {
+     "click": "Reveal",
+     "sel": "button",
+     "wait": 1000
+    }
+   ]
+  },
+  {
+   "name": "M17-shortcuts",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/solve/longest-calm-window",
+   "w": 1366,
+   "h": 768,
+   "wait": 5000,
+   "actions": [
+    {
+     "eval": "document.querySelector('[aria-label=\"Keyboard shortcuts\"]')?.click()",
+     "wait": 1000
+    }
+   ]
+  },
+  {
+   "name": "M18-strict-switch",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/solve/longest-calm-window",
+   "w": 1366,
+   "h": 768,
+   "wait": 5000,
+   "actions": [
+    {
+     "click": "Strict · 1.5×",
+     "sel": "button",
+     "wait": 1000
+    }
+   ]
+  },
+  {
+   "name": "M19-notes-tab",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/solve/longest-calm-window",
+   "w": 1366,
+   "h": 768,
+   "wait": 5000,
+   "actions": [
+    {
+     "click": "Notes",
+     "sel": "[role=tab],button",
+     "wait": 1000
+    }
+   ]
+  },
+  {
+   "name": "M20-submissions-tab",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/solve/longest-calm-window",
+   "w": 1366,
+   "h": 768,
+   "wait": 5000,
+   "actions": [
+    {
+     "click": "Submissions",
+     "sel": "[role=tab],button",
+     "wait": 1000
+    }
+   ]
+  },
+  {
+   "name": "M21-level-details",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/profile",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "click": "Level details",
+     "sel": "button",
+     "wait": 1200
+    }
+   ]
+  },
+  {
+   "name": "M22-delete-account",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/settings",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "click": "Delete account",
+     "sel": "button",
+     "wait": 1200
+    }
+   ]
+  },
+  {
+   "name": "M23-store-buy",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/store",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "click": "Buy",
+     "sel": "button",
+     "wait": 1200
+    }
+   ]
+  },
+  {
+   "name": "M24-store-preview",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/store",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "click": "Preview",
+     "sel": "button",
+     "wait": 1500
+    }
+   ]
+  },
+  {
+   "name": "M25-assess-finish",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/tracks/service/assessment",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "click": "Finish",
+     "sel": "button",
+     "wait": 1200
+    }
+   ]
+  },
+  {
+   "name": "M26-company-modal",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/tracks",
+   "w": 1366,
+   "h": 768,
+   "wait": 3500,
+   "actions": [
+    {
+     "eval": "[...document.querySelectorAll('button,a')].find(b=>b.textContent.trim()==='Google'||b.getAttribute('aria-label')?.includes('Google'))?.click()",
+     "wait": 1500
+    }
+   ]
+  },
+  {
+   "name": "M27-role-page",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/tracks",
+   "w": 1366,
+   "h": 768,
+   "wait": 3500,
+   "actions": [
+    {
+     "eval": "[...document.querySelectorAll('button,a')].find(b=>b.textContent.trim()==='Google'||b.getAttribute('aria-label')?.includes('Google'))?.click()",
+     "wait": 1500
+    },
+    {
+     "eval": "document.querySelector('[role=dialog] a[href*=\"role=\"]')?.click()",
+     "wait": 2000
+    }
+   ],
+   "full": true
+  },
+  {
+   "name": "M28-search",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/today",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "eval": "const i=document.getElementById('global-search');i.focus();i.value='window';i.dispatchEvent(new Event('input',{bubbles:true}));",
+     "wait": 300
+    },
+    {
+     "eval": "const i=document.getElementById('global-search');const s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;s.call(i,'window');i.dispatchEvent(new Event('input',{bubbles:true}));",
+     "wait": 1500
+    }
+   ]
+  },
+  {
+   "name": "M29-strict-consent",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/solve/bracket-relay/strict",
+   "w": 1366,
+   "h": 768,
+   "wait": 4000
+  },
+  {
+   "name": "M30-result-drawer-run-guest",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":false}"
+   },
+   "url": "/solve/longest-calm-window",
+   "w": 1366,
+   "h": 768,
+   "wait": 5000,
+   "actions": [
+    {
+     "click": "Test cases",
+     "sel": "button,[role=tab]",
+     "wait": 800
+    }
+   ]
+  },
+  {
+   "name": "M31-ananya-solve",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/solve/longest-calm-window",
+   "w": 1366,
+   "h": 768,
+   "wait": 5000,
+   "actions": [
+    {
+     "eval": "[...document.querySelectorAll('button')].find(b=>/ananya/i.test(b.getAttribute('aria-label')||''))?.click()",
+     "wait": 1500
+    }
+   ]
+  },
+  {
+   "name": "M32-onboarding-full",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":false}"
+   },
+   "url": "/onboarding",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "M33-settings-dirty",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/settings",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "actions": [
+    {
+     "eval": "const i=document.querySelector('input');const s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;s.call(i,'Demo L');i.dispatchEvent(new Event('input',{bubbles:true}));",
+     "wait": 800
+    }
+   ]
+  },
+  {
+   "name": "M34-rankings-full",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":true,\"onboarded\":true}"
+   },
+   "url": "/rankings",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000,
+   "full": true
+  },
+  {
+   "name": "M35-auth-login",
+   "storage": {
+    "calibr8.mock-session": "{\"signedIn\":false}"
+   },
+   "url": "/auth?mode=login",
+   "w": 1366,
+   "h": 768,
+   "wait": 3000
+  }
+ ]
+}
