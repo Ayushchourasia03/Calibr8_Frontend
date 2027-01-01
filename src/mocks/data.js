@@ -225,9 +225,9 @@ export const store = {
     { id: 'orbit', name: 'Orbit', coins: 200, grad: 'linear-gradient(135deg,#ec4899,#8b5cf6)', glyph: 'O' },
   ],
   dryRuns: [
-    { id: 'dry-sample', name: 'Dry run · sample input', coins: 20, note: 'Trace your code on the sample input.' },
-    { id: 'dry-failing', name: 'Dry run · failing test', coins: 40, note: 'Reveals more, so it costs more.' },
-    { id: 'dry-pack-5', name: 'Pack of 5 sample dry runs', coins: 90, note: 'Save 10 coins.' },
+    { id: 'dry-sample', name: 'Visualizer · sample input', coins: 20, note: 'Trace your code on the sample input.' },
+    { id: 'dry-failing', name: 'Visualizer · failing test', coins: 40, note: 'Reveals more, so it costs more.' },
+    { id: 'dry-pack-5', name: 'Pack of 5 sample visualizer runs', coins: 90, note: 'Save 10 coins.' },
   ],
   coinPacks: [
     { id: 'pack-500', coins: 500, label: 'Starter', inr: 49 },
@@ -235,8 +235,8 @@ export const store = {
     { id: 'pack-3000', coins: 3000, label: '+20% bonus', inr: 229 },
   ],
   ledger: [
-    ['Today', 'Daily question, strict', 15, 340], ['Today', 'Dry run, sample', -20, 325], ['Yesterday', 'Stretch question', 8, 345],
-    ['27 Nov', 'Streak milestone: 10 days', 50, 337], ['26 Nov', 'Avatar: Comet', -150, 287], ['25 Nov', 'Rank-up: 3 free dry runs', 0, 437],
+    ['Today', 'Daily question, strict', 15, 340], ['Today', 'Visualizer, sample', -20, 325], ['Yesterday', 'Stretch question', 8, 345],
+    ['27 Nov', 'Streak milestone: 10 days', 50, 337], ['26 Nov', 'Avatar: Comet', -150, 287], ['25 Nov', 'Rank-up: 3 free visualizer runs', 0, 437],
   ],
   purchases: [
     { id: 'pay_1', item: '500 coins', when: '12 Nov', method: 'UPI', status: 'paid' },

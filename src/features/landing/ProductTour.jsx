@@ -56,7 +56,7 @@ function DailyPane() {
 
 /* ---------- 3. Relaxed or strict ---------- */
 const RULES = [
-  ['Hints and dry run', true, false],
+  ['Hints and code visualizer', true, false],
   ['Paste from outside', true, false],
   ['Leave the tab freely', true, false],
   ['Verified mark on your profile', false, true],

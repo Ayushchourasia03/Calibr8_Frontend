@@ -36,7 +36,7 @@ export function RevealPage() {
           <div className="mt-8 grid gap-3 text-left sm:grid-cols-3">
             <Card pad="sm"><Stat size="sm" label="Score" value={fmt(me.score)} /></Card>
             <Card pad="sm"><Stat size="sm" label="Longest streak" value={`${me.longestStreak} days`} /></Card>
-            <Card pad="sm"><Stat size="sm" label="Reward, coming soon" value="3 free dry runs" /></Card>
+            <Card pad="sm"><Stat size="sm" label="Reward, coming soon" value="3 free visualizer runs" /></Card>
           </div>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Button size="lg" to="/profile#share"><Share2 size={18} aria-hidden="true" /> Share your card</Button>

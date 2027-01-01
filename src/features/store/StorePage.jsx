@@ -202,9 +202,9 @@ export function StorePage() {
                   ),
                 },
                 {
-                  id: 'dry', label: 'Dry runs', icon: Play, content: (
+                  id: 'dry', label: 'Visualizer runs', icon: Play, content: (
                     <>
-                      <Banner className="mb-4"><span className="text-[13px]">Dry runs work in relaxed mode only. Every rank-up gives 3 free ones.</span></Banner>
+                      <Banner className="mb-4"><span className="text-[13px]">Visualizer runs work in relaxed mode only. Every rank-up gives 3 free ones.</span></Banner>
                       <div className="grid gap-4 md:grid-cols-3">
                         {s.dryRuns.map((d) => (
                           <Card key={d.id} pad="sm"><div className="flex items-center justify-between gap-2"><b>{d.name}</b><Price coins={d.coins} /></div><p className="mt-1 mb-3 text-[13px] text-muted">{d.note}</p><Button size="sm" variant="soft" onClick={gate(() => setBuying(d))}>Buy</Button></Card>

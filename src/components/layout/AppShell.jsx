@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
-import { BarChart3, BookOpen, Building2, CalendarCheck, Check, Coins, Flame, GraduationCap, List as ListIcon, ShoppingBag, Star } from 'lucide-react';
+import { Check, Coins, Flame, Star } from 'lucide-react';
 import { useDaily, useMe } from '@/api/hooks';
 import { cn, fmt } from '@/lib/utils';
 import { Button } from '@/components/ui';
@@ -13,18 +13,9 @@ import { RaceTrack } from './scene/RaceCar';
 import { ThemeScene } from './scene/ThemeScene';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Logo } from './Logo';
+import { SECTIONS } from './sections';
 import { ThemeToggle } from './ThemeToggle';
 
-/** The one place to move between sections. Account pages live in the avatar menu. */
-const RAIL = [
-  ['/today', 'Today', CalendarCheck],
-  ['/problems', 'Problems', ListIcon],
-  ['/library', 'Learn', BookOpen],
-  ['/prep', 'Prepare', GraduationCap],
-  ['/tracks', 'Companies', Building2],
-  ['/rankings', 'Rankings', BarChart3],
-  ['/store', 'Store', ShoppingBag],
-];
 /** Pages that belong to a section but live at another address, so the rail still shows where you are. */
 const SECTION_OF = [[/^\/(solve|sql)\//, '/problems'], [/^\/(study|algorithms|videos|practice)(\/|$)/, '/library'], [/^\/revise/, '/today']];
 
@@ -61,7 +52,7 @@ export function TopBar({ slim }) {
   // signed-out visitors get just the logo and one way in
   const guest = useIsGuest();
   return (
-    <header className={cn('sticky top-2.5 z-30 col-span-full mx-3.5 mt-2.5 mb-3.5 flex h-[60px] items-center gap-3 rounded-pill border border-line bg-topbar pr-2.5 pl-4.5 shadow-glow glass max-md:mx-2 max-md:gap-1.5 max-md:pl-3', slim && 'short:top-1.5 short:mt-1.5 short:mb-1.5 short:h-[50px]')}>
+    <header className={cn('sticky top-2.5 z-30 col-span-full mx-3.5 mt-2.5 mb-3.5 flex h-[60px] items-center gap-3 rounded-pill border border-line bg-topbar pr-2.5 pl-4.5 shadow-glow glass max-md:mx-2 max-md:gap-1.5 max-md:pl-3', slim && 'lg:hidden')}>
       <Logo compact />
       {!guest && (
         <>
@@ -78,7 +69,7 @@ export function TopBar({ slim }) {
           <span>{daily?.done ? 'Done for today' : 'Today’s question'}</span>
         </Link>
         <GlobalSearch />
-        {me && <StatChip icon={Star} label="Points" value={fmt(me.score)} onClick={() => setStat('score')} />}
+        {me && <StatChip icon={Star} label="Points" className="max-sm:hidden" value={fmt(me.score)} onClick={() => setStat('score')} />}
         {me && <StatChip icon={Coins} label="Coins" value={fmt(me.coins)} onClick={() => setStat('coins')} />}
         {me && <StatChip icon={Flame} label="Streak" value={`${me.streak} day${me.streak === 1 ? '' : 's'}`} onClick={() => setStat('streak')} iconClass="text-streak animate-flame origin-bottom" />}
         <ThemeToggle />
@@ -114,10 +105,10 @@ export function LeftRail({ slim }) {
     <nav
       ref={nav}
       aria-label="Sections"
-      className={cn('app-rail sticky top-[94px] z-25 col-start-1 row-start-2 flex flex-col items-center gap-1.5 self-start px-2 pt-2 pb-6 max-md:fixed max-md:inset-x-2 max-md:top-auto max-md:bottom-2 max-md:flex-row max-md:justify-around max-md:rounded-[22px] max-md:border max-md:border-line max-md:bg-card-solid max-md:p-1.5 max-md:shadow-glow', slim && 'short:top-[62px] short:gap-0 short:pt-1')}
+      className={cn('app-rail sticky top-[94px] z-25 col-start-1 row-start-2 flex flex-col items-center gap-1.5 self-start px-2 pt-2 pb-6 max-md:fixed max-md:inset-x-2 max-md:top-auto max-md:bottom-2 max-md:flex-row max-md:justify-around max-md:rounded-[22px] max-md:border max-md:border-line max-md:bg-card-solid max-md:p-1.5 max-md:shadow-glow', slim && 'lg:hidden')}
     >
       <span ref={mark} aria-hidden="true" className="rail-mark" />
-      {RAIL.filter(([to]) => !(guest && to === '/today')).map(([to, label, I]) => (
+      {SECTIONS.filter(([to]) => !(guest && to === '/today')).map(([to, label, I]) => (
         <NavLink
           key={to}
           to={to}
@@ -145,7 +136,7 @@ export function LeftRail({ slim }) {
 
 /** App shell: floating top bar, labelled left rail, glowing content panel. */
 export function AppShell() {
-  // The solve workspace (problem + editor side by side) uses the full width.
+  // Solving gets the whole screen on computers: no top bar or rail, the page brings its own slim header.
   const { pathname } = useLocation();
   const wide = /^\/(problems|solve)\/[^/]+\/?$/.test(pathname);
   const { activeSkin, motion } = useTheme();
@@ -164,9 +155,9 @@ export function AppShell() {
       <a href="#main" className="fixed -top-16 left-4 z-100 rounded-pill bg-accent px-4 py-2.5 font-semibold text-on-accent no-underline focus:top-3">Skip to content</a>
       <TopBar slim={wide} />
       <LeftRail slim={wide} />
-      <main id="main" tabIndex={-1} className="app-panel col-start-2 row-start-2 min-h-[calc(100vh-94px)] min-w-0 focus:outline-none max-md:col-start-1 max-md:pb-24">
+      <main id="main" tabIndex={-1} className={cn('app-panel col-start-2 row-start-2 min-h-[calc(100vh-94px)] min-w-0 focus:outline-none max-md:col-start-1 max-md:pb-24', wide && 'lg:col-span-full lg:row-span-full lg:min-h-screen lg:rounded-none')}>
         {scene && <ThemeScene skin={activeSkin} still={!motion} />}
-        <div ref={page} className={wide ? 'p-3 max-md:pb-6 short:p-2' : 'px-8.5 pt-7.5 pb-18 max-md:px-4 max-md:pt-5.5'}>
+        <div ref={page} className={wide ? 'p-3 max-md:pb-6 lg:p-2' : 'px-8.5 pt-7.5 pb-18 max-md:px-4 max-md:pt-5.5'}>
           <Outlet />
         </div>
         {scene && activeSkin === 'racer' && <RaceTrack />}

@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { ArrowLeft, BookOpen, Check, Clock, History, Keyboard, Lightbulb, Lock, LogIn, Maximize, Maximize2, Minimize2, NotebookPen, Play, RefreshCw, Send, Shield, Sparkles, Video } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, Clock, Code2, Columns2, History, Keyboard, Lightbulb, Lock, LogIn, Maximize, MonitorPlay, NotebookPen, Play, RefreshCw, Send, Shield, Sparkles, Video } from 'lucide-react';
 import { useMe, useOpenAttempt, useProblem, useRevealHint, useRunSample, useSubmit } from '@/api/hooks';
 import { endpoints } from '@/api/endpoints';
 import { LANGUAGES, LEVEL_LABEL } from '@/config';
@@ -11,8 +11,11 @@ import { ALT_KEY, MOD_KEY, duration } from '@/lib/utils';
 import { useElapsed, useHotkey, useLocalDataChange, useMediaQuery, usePageTitle, useSignInGate } from '@/hooks';
 import { useSynced } from '@/api/sync';
 import { drafts, notes } from '@/lib/localData';
-import { AskedAt, Statement } from '@/features/problems';
+import { AskedAt, ProblemTitle, Statement } from '@/features/problems';
 import { Banner, Button, CodeView, ErrorBoundary, ErrorState, Field, IconButton, Kbd, List, Modal, PageSkeleton, Select, StateIcon, Tabs, Tag, TextArea, useToast } from '@/components/ui';
+import { Logo } from '@/components/layout/Logo';
+import { SectionMenu } from '@/components/layout/SectionMenu';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { cn } from '@/lib/utils';
 import { CodeEditor } from './CodeEditor';
 import { ResultDrawer } from './ResultDrawer';
@@ -20,9 +23,10 @@ import { PatternHints } from './HintPanel';
 import { ReportProblem } from './ReportProblem';
 import { useDragSize } from './useDragSize';
 import { useNextProblem } from './useNextProblem';
+import { VoiceNotes } from './VoiceNotes';
 
 const LAST_LANG = '__lang';
-const SIGN_IN_FOR = { run: 'Sign in to run your code', strict: 'Sign in for strict mode', dry: 'Sign in for a dry run' };
+const SIGN_IN_FOR = { run: 'Sign in to run your code', strict: 'Sign in for strict mode', dry: 'Sign in to visualize code' };
 
 /** Opens (or reuses) the attempt for this problem. Mode is fixed at open. */
 export function useAttempt(problemId, mode) {
@@ -106,9 +110,17 @@ function Elapsed() {
   return <span className="inline-flex items-center gap-1.5 text-[13px] text-muted tabular-nums" role="timer" aria-label="Time on question"><Clock size={14} aria-hidden="true" />{duration(seconds)}</span>;
 }
 
-function Notes({ problemId }) {
+function Notes({ problemId, title }) {
   const [text, setText] = useState(() => notes.get(problemId));
   const [saved, setSaved] = useState(true);
+  // leaving this tab within a moment of typing must not lose the last words
+  const latest = useRef({ text, saved });
+  useEffect(() => { latest.current = { text, saved }; });
+  useEffect(() => () => { if (!latest.current.saved) void endpoints.saveNote(problemId, latest.current.text); }, [problemId]);
+  const addSpoken = (words) => {
+    setText((t) => (t && !/\s$/.test(t) ? `${t} ${words}` : t + words));
+    setSaved(false);
+  };
   const synced = useSynced();
   // the same note, changed on another device, while nothing is being typed here
   useLocalDataChange((changed) => { if (saved && changed.includes(`note|${problemId}`)) setText(notes.get(problemId)); });
@@ -118,9 +130,12 @@ function Notes({ problemId }) {
     return () => clearTimeout(id);
   }, [text, saved, problemId]);
   return (
+    <>
     <Field label="Your notes (private)" hint={saved ? <>{synced ? 'Saved to your account.' : 'Saved on this device.'} Find all your notes in <Link to="/revise?tab=notes">Revise</Link>. Hidden in strict mode.</> : 'Saving…'}>
       {(a) => <TextArea {...a} rows={8} value={text} onChange={(e) => { setText(e.target.value); setSaved(false); }} />}
     </Field>
+    <VoiceNotes problemId={problemId} title={title} onText={addSpoken} />
+    </>
   );
 }
 
@@ -147,8 +162,8 @@ function SolveWorkspace({ problemId }) {
   const [code, setCode] = useState(null);
   const [leftTab, setLeftTab] = useState('statement');
   const [view, setView] = useState('tests');
-  const [drawerOpen, setDrawerOpen] = useState(true);
-  const [leftOpen, setLeftOpen] = useState(true);
+  const [drawerOpen, setDrawerOpen] = useState(false); // opens with the first result, so the code starts with the full height
+  const [pane, setPane] = useState('both'); // problem | both | code
   const [lastSubmit, setLastSubmit] = useState(null);
   const [shortcuts, setShortcuts] = useState(false);
   const [past, setPast] = useState(null); // the earlier submission being read
@@ -157,7 +172,7 @@ function SolveWorkspace({ problemId }) {
   const goStrict = gate(() => setStrictAsk(true));
   const splitRef = useRef(null);
   const editorColRef = useRef(null);
-  const split = useDragSize({ key: 'solve.split', initial: 42, min: 24, max: 64, axis: 'x', containerRef: splitRef });
+  const split = useDragSize({ key: 'solve.split', initial: 46, min: 22, max: 76, axis: 'x', containerRef: splitRef });
   const drawer = useDragSize({ key: 'solve.drawer', initial: short ? 26 : 34, min: 16, max: 75, axis: 'y', containerRef: editorColRef });
 
   const p = q.data;
@@ -236,6 +251,7 @@ function SolveWorkspace({ problemId }) {
   const noSamples = !p?.samples?.length;
 
   const showResult = () => {
+    setPane((v) => (v === 'problem' ? 'both' : v));
     setView('result');
     setDrawerOpen(true);
     drawer.ensure(short ? 26 : 46);
@@ -263,7 +279,11 @@ function SolveWorkspace({ problemId }) {
   const next = useNextProblem(p, lastSubmit?.verdict === 'accepted');
   useHotkey("mod+'", doRun, { allowInInputs: true });
   useHotkey('mod+enter', doSubmit, { allowInInputs: true });
-  useHotkey('alt+h', () => { setLeftOpen(true); setLeftTab('hints'); }, { allowInInputs: true });
+  const showPanel = (tab) => {
+    setPane((v) => (v === 'code' ? 'both' : v));
+    setLeftTab(tab);
+  };
+  useHotkey('alt+h', () => showPanel('hints'), { allowInInputs: true });
 
   if (q.isError) return <ErrorState error={q.error} onRetry={q.refetch} />;
   if (q.isPending || !p || !lang) return <PageSkeleton />;
@@ -272,10 +292,10 @@ function SolveWorkspace({ problemId }) {
   const waiting = mePending || (!!me && !attemptId); // the account or the attempt is still loading
   const signInTo = (what) => () => setAskSignIn(what);
   const leftTabs = [
-    { id: 'statement', label: 'Statement', icon: BookOpen, content: <><Statement blocks={p.statement} /><AskedAt key={problemId} problemId={problemId} className="mt-5" /><ProblemDetails p={p} signedIn={!!me} loc={loc} /></> },
+    { id: 'statement', label: 'Statement', icon: BookOpen, content: <><ProblemTitle p={p} /><Statement blocks={p.statement} /><AskedAt key={problemId} problemId={problemId} className="mt-5" /><ProblemDetails p={p} signedIn={!!me} loc={loc} /></> },
     { id: 'hints', label: 'Hints', icon: Lightbulb, content: !p.hints?.length ? <PatternHints problemId={problemId} fallback={<HintsSoon problem={p} />} /> : attemptId ? <Hints attemptId={attemptId} problem={p} /> : !me ? <p className="text-[13px] text-muted"><Link to={signInPath(loc)}>Sign in</Link> to use the hint ladder on this problem.</p> : null },
     ...(solved && p.explanation?.length ? [{ id: 'solution', label: 'Solution', icon: Sparkles, content: <Solution p={p} /> }] : []),
-    { id: 'notes', label: 'Notes', icon: NotebookPen, content: <Notes problemId={problemId} /> },
+    { id: 'notes', label: 'Notes', icon: NotebookPen, content: <Notes problemId={problemId} title={p.title} /> },
     ...(guest ? [] : [{
       id: 'subs', label: 'Submissions', icon: History, content: (
         p.attempts.length ? (
@@ -295,22 +315,20 @@ function SolveWorkspace({ problemId }) {
   const toolBtn = 'grid size-8 cursor-pointer place-items-center rounded-[9px] text-muted transition-colors hover:bg-fill-2 hover:text-fg';
 
   return (
-    <div className="flex flex-col gap-2.5 lg:h-[calc(100vh-118px)] lg:min-h-[600px] short:gap-1.5 short:lg:h-[calc(100vh-82px)]">
+    <div className="flex flex-col gap-2.5 lg:h-[calc(100vh-16px)] lg:min-h-[480px] lg:gap-1.5">
       {/* ---- slim header: where you are, how long, mode, actions ---- */}
-      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-[14px] border border-line bg-card px-2.5 py-2 shadow-card card-glass short:py-1">
+      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-[14px] border border-line bg-card px-2.5 py-2 shadow-card card-glass lg:flex-nowrap lg:py-1">
+        <SectionMenu className="max-lg:hidden" />
+        <Logo compact className="max-lg:hidden" />
         <IconButton label="Back to problems" to="/problems" className="size-9"><ArrowLeft size={17} aria-hidden="true" /></IconButton>
-        <div className="flex min-w-0 items-center gap-2.5">
-          <h1 className="m-0 truncate text-[17px] leading-tight">{p.number ? `${p.number}. ` : ''}{p.title}</h1>
-          <Tag tone={p.difficulty}>{LEVEL_LABEL[p.difficulty]}</Tag>
-          <Link to={`/library/${p.topic.slug}`} className="no-underline max-md:hidden"><Tag tone="accent">{p.topic.name}</Tag></Link>
-          <Tag title="Clear all 3 test tiers (brute force, better, optimal) for full points on your first solve" className="max-lg:hidden">{p.basePoints} pts</Tag>
-        </div>
         <span className="grow" />
+        <PaneSwitch value={pane} onChange={setPane} />
         <Elapsed />
         <ModeSwitch onStrict={guest ? signInTo('strict') : goStrict} />
         <span className="h-6 w-px bg-line max-sm:hidden" aria-hidden="true" />
         <Button size="sm" variant="ghost" onClick={doRun} loading={run.isPending} disabled={waiting || noSamples || submit.isPending} title={noSamples ? 'This problem has no sample tests yet. Submit to be judged.' : `Run sample tests (${MOD_KEY} + ')`}><Play size={14} aria-hidden="true" /> Run</Button>
         <Button size="sm" onClick={doSubmit} loading={submit.isPending} disabled={waiting || run.isPending} title={`Submit (${MOD_KEY} + Enter)`}><Send size={14} aria-hidden="true" /> Submit</Button>
+        <span className="max-lg:hidden"><ThemeToggle /></span>
       </header>
 
       {guest && (
@@ -322,28 +340,26 @@ function SolveWorkspace({ problemId }) {
 
       {/* ---- workspace: problem | handle | editor + console ---- */}
       <div ref={splitRef} className="flex min-h-0 flex-1 gap-0 max-lg:flex-col max-lg:gap-2.5">
-        {leftOpen && (
-          <>
+        {/* both stay mounted, so switching never loses a scroll position, a recording or the editor's undo */}
             <section
-              className="flex min-h-0 flex-col overflow-hidden rounded-[14px] border border-line bg-card shadow-card max-lg:max-h-[70vh] lg:w-[var(--w)] lg:shrink-0"
+              className={cn('flex min-h-0 flex-col overflow-hidden rounded-[14px] border border-line bg-card shadow-card max-lg:max-h-[70vh]', pane === 'problem' ? 'lg:flex-1' : 'lg:w-[var(--w)] lg:shrink-0', pane === 'code' && 'lg:hidden')}
               style={{ '--w': `${split.size}%` }}
               aria-label="Problem"
             >
-              <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 [&>div>[role=tablist]]:sticky [&>div>[role=tablist]]:top-0 [&>div>[role=tablist]]:z-10 [&>div>[role=tablist]]:bg-card [&>div>[role=tablist]]:flex-nowrap [&>div>[role=tablist]]:overflow-x-auto [&>div>[role=tablist]]:[scrollbar-width:none] [&_[role=tab]]:shrink-0 [&_[role=tab]]:whitespace-nowrap">
+              <div className={cn('min-h-0 flex-1 overflow-y-auto px-5 pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_bottom,#000_calc(100%-24px),transparent)]', pane === 'problem' && 'lg:px-[max(20px,calc(50%-520px))] lg:text-[16.5px]', '[&>div>[role=tablist]]:sticky [&>div>[role=tablist]]:top-0 [&>div>[role=tablist]]:z-10 [&>div>[role=tablist]]:bg-card [&>div>[role=tablist]]:flex-nowrap [&>div>[role=tablist]]:overflow-x-auto [&>div>[role=tablist]]:[scrollbar-width:none] [&_[role=tab]]:shrink-0 [&_[role=tab]]:whitespace-nowrap')}>
                 <ErrorBoundary resetKey={leftTab}><Tabs variant="underline" label="Problem panels" value={leftTab} onChange={setLeftTab} tabs={leftTabs} /></ErrorBoundary>
               </div>
             </section>
             <div
               {...split.handleProps}
               aria-label="Resize problem and editor"
-              className="group relative z-10 w-2.5 shrink-0 cursor-col-resize outline-none max-lg:hidden"
+              title="Drag to resize. Double-click to reset."
+              className={cn('group relative z-10 w-2 shrink-0 cursor-col-resize outline-none max-lg:hidden', pane !== 'both' && 'hidden')}
             >
               <span className={cn('absolute inset-y-6 left-1/2 w-[3px] -translate-x-1/2 rounded-full transition-colors', split.dragging ? 'bg-accent' : 'bg-transparent group-hover:bg-line-strong group-focus-visible:bg-accent')} />
             </div>
-          </>
-        )}
 
-        <section ref={editorColRef} className="flex min-h-[560px] min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] border border-line-strong bg-code shadow-card lg:min-h-0" aria-label="Editor">
+        <section ref={editorColRef} className={cn('flex min-h-[560px] min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] border border-line-strong bg-code shadow-card lg:min-h-0', pane === 'problem' && 'lg:hidden')} aria-label="Editor">
           <div className="flex shrink-0 items-center gap-1.5 border-b border-line bg-fill px-2 py-1.5 short:py-0.5">
             <label htmlFor="lang" className="sr-only">Language</label>
             <Select id="lang" value={lang} onChange={(e) => setLang(e.target.value)} className="h-8 min-h-0 w-auto py-0 text-[13px]">
@@ -351,12 +367,9 @@ function SolveWorkspace({ problemId }) {
             </Select>
             <span className="inline-flex items-center gap-1.5 px-1.5 text-[12px] text-subtle max-sm:hidden"><Check size={13} aria-hidden="true" />{guest ? 'Saved on this device' : 'Draft autosaves'}</span>
             <span className="grow" />
-            <Link to={`/solve/${problemId}/dry-run`} state={{ attemptId }} onClick={guest ? (e) => { e.preventDefault(); setAskSignIn('dry'); } : undefined} className="inline-flex h-8 items-center gap-1.5 rounded-[9px] px-2.5 text-[12.5px] font-semibold text-muted no-underline hover:bg-fill-2 hover:text-fg"><Play size={13} aria-hidden="true" />Dry run</Link>
+            <Link to={`/solve/${problemId}/dry-run`} title="Watch code run one line at a time and see every variable change" state={{ attemptId }} onClick={guest ? (e) => { e.preventDefault(); setAskSignIn('dry'); } : undefined} className="inline-flex h-8 items-center gap-1.5 rounded-[9px] px-2.5 text-[12.5px] font-semibold text-muted no-underline hover:bg-fill-2 hover:text-fg"><MonitorPlay size={14} aria-hidden="true" />Visualize code</Link>
             <button type="button" className={toolBtn} title="Reset to starter code" aria-label="Reset code" onClick={resetCode}><RefreshCw size={15} aria-hidden="true" /></button>
             <button type="button" className={toolBtn} title="Keyboard shortcuts" aria-label="Keyboard shortcuts" onClick={() => setShortcuts(true)}><Keyboard size={15} aria-hidden="true" /></button>
-            <button type="button" className={cn(toolBtn, 'max-lg:hidden')} title={leftOpen ? 'Hide the problem (wider editor)' : 'Show the problem'} aria-label={leftOpen ? 'Hide problem panel' : 'Show problem panel'} aria-pressed={!leftOpen} onClick={() => setLeftOpen((v) => !v)}>
-              {leftOpen ? <Maximize2 size={15} aria-hidden="true" /> : <Minimize2 size={15} aria-hidden="true" />}
-            </button>
           </div>
           <div className="max-lg:h-[max(300px,45vh)] max-lg:shrink-0 lg:min-h-0 lg:flex-1">
             <ErrorBoundary message="The editor ran into a problem. Your draft is saved on this device."><CodeEditor value={code ?? ''} onChange={edit} language={lang} height="100%" /></ErrorBoundary>
@@ -375,7 +388,7 @@ function SolveWorkspace({ problemId }) {
               signedIn={!!me}
               next={solved ? next : undefined}
               onSignIn={signInTo('run')}
-              onSolution={() => { setLeftOpen(true); setLeftTab('solution'); }}
+              onSolution={() => showPanel('solution')}
               handle={drawerOpen && (
                 <div {...drawer.handleProps} aria-label="Resize console" className="group relative -mt-1.5 h-3 shrink-0 cursor-row-resize outline-none">
                   <span className={cn('absolute top-1/2 left-1/2 h-[3px] w-10 -translate-1/2 rounded-full transition-colors', drawer.dragging ? 'bg-accent' : 'bg-line group-hover:bg-line-strong group-focus-visible:bg-accent')} />
@@ -388,7 +401,7 @@ function SolveWorkspace({ problemId }) {
 
       <Modal open={strictAsk} onClose={() => setStrictAsk(false)} title="Switch to strict mode?" center icon={<StateIcon icon={Shield} tone="danger" />}
         footer={<><Button variant="ghost" onClick={() => setStrictAsk(false)}>Stay relaxed</Button><Button variant="danger" onClick={() => navigate(`/solve/${problemId}/strict`)}><Maximize size={16} aria-hidden="true" /> Open in strict · 1.5×</Button></>}>
-        <p className="text-muted">Fullscreen, no hints, no dry run and no outside paste. You only see the verdict and the tier you reached. Clean solves are verified on your profile.</p>
+        <p className="text-muted">Fullscreen, no hints, no code visualizer and no outside paste. You only see the verdict and the tier you reached. Clean solves are verified on your profile.</p>
         <Banner icon={Lock} className="mt-3"><span className="text-[13px]">Strict locks once the question opens in it, so it can't be picked only for questions you already know.</span></Banner>
       </Modal>
       <Modal
@@ -429,16 +442,31 @@ function Solution({ p }) {
   );
 }
 
+const PANES = [['problem', 'Problem only', BookOpen], ['both', 'Problem and code', Columns2], ['code', 'Code only', Code2]];
+
+/** Gives the whole width to the problem or to the code. Phones stack the two, so it is not needed there. */
+function PaneSwitch({ value, onChange }) {
+  return (
+    <div role="group" aria-label="Show" className="inline-flex shrink-0 gap-0.5 rounded-pill border border-line bg-fill p-0.5 max-lg:hidden">
+      {PANES.map(([id, label, I]) => (
+        <button key={id} type="button" aria-label={label} title={label} aria-pressed={value === id} onClick={() => onChange(id)} className={cn('grid h-8 w-9 cursor-pointer place-items-center rounded-pill transition-colors', value === id ? 'bg-card-solid text-fg shadow-seg ring-1 ring-line-strong' : 'text-muted hover:text-fg')}>
+          <I size={15} aria-hidden="true" />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Relaxed / strict switch in the problem header. Relaxed is where you are; strict opens the fullscreen workspace. */
 function ModeSwitch({ onStrict }) {
-  const opt = 'inline-flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-[13px] font-semibold transition short:h-7';
+  const opt = 'inline-flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-[13px] font-semibold whitespace-nowrap transition lg:h-7';
   return (
-    <div role="radiogroup" aria-label="Mode" className="inline-flex rounded-pill border border-line-strong bg-card-2 p-1 short:p-0.5">
+    <div role="radiogroup" aria-label="Mode" className="inline-flex rounded-pill border border-line-strong bg-card-2 p-1 lg:p-0.5">
       <button type="button" role="radio" aria-checked="true" className={cn(opt, 'bg-grad text-on-accent shadow-btn')}>
-        <Lightbulb size={14} aria-hidden="true" /> Relaxed · 1.0×
+        <Lightbulb size={14} aria-hidden="true" /> Relaxed<span className="lg:max-xl:hidden"> · 1.0×</span>
       </button>
       <button type="button" role="radio" aria-checked="false" onClick={onStrict} className={cn(opt, 'cursor-pointer text-muted hover:text-danger')}>
-        <Shield size={14} aria-hidden="true" /> Strict · 1.5×
+        <Shield size={14} aria-hidden="true" /> Strict<span className="lg:max-xl:hidden"> · 1.5×</span>
       </button>
     </div>
   );

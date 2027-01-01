@@ -513,6 +513,7 @@
 }
 
 /* ---------- Keyframes ---------- */
+@keyframes drawer-in { from { opacity: 0; transform: translateX(-24px); } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes rise-in { from { opacity: 0; transform: translateY(10px); } }
 @keyframes nudge-down { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(3px); } }

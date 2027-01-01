@@ -119,6 +119,12 @@ export function toStatement(description = '', examples = []) {
   for (const chunk of description.split(/\n{2,}/)) {
     const lines = chunk.split('\n').map((l) => l.trimEnd()).filter(Boolean);
     if (!lines.length) continue;
+    // a line of its own like ![What it shows](https://…/picture.png)
+    const picture = lines.length === 1 && lines[0].match(/^!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)$/);
+    if (picture) {
+      blocks.push({ type: 'img', alt: picture[1], src: picture[2] });
+      continue;
+    }
     const head = lines[0].match(/^([A-Z][\w ]{2,30}):\s*$/);
     if (head) {
       blocks.push({ type: 'h', text: head[1] });

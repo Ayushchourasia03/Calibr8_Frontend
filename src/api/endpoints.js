@@ -3,7 +3,8 @@ import { startSync } from './sync';
 import * as A from './adapters';
 import { endSession, hasSession, startSession } from '@/lib/session';
 import { buildRevision } from '@/lib/revision';
-import { adoptGuestWork, attemptLog, deviceHistory, drafts, notes, setLocalUser, strictConsent } from '@/lib/localData';
+import { adoptGuestWork, attemptLog, deviceHistory, drafts, localUser, notes, setLocalUser, strictConsent } from '@/lib/localData';
+import { clearAudio } from '@/lib/audioNotes';
 
 /*
  * Every call the front end makes.
@@ -99,6 +100,7 @@ const real = {
   },
   async deleteAccount(password) {
     await api.del('/users/me', { body: { ...(password ? { password } : {}), confirm: 'DELETE' } });
+    await clearAudio(localUser()).catch(() => {});
     endSession();
     setLocalUser(null);
   },

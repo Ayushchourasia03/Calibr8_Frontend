@@ -33,8 +33,9 @@ export function guardReducer(s, a) {
   switch (a.type) {
     case 'ENTER_FULLSCREEN':
       if (s.phase === PHASE.LOCKED || s.phase === PHASE.SUBMITTED) return s;
-      if (s.phase === PHASE.AWAY) return guardReducer(s, { type: 'RETURN', at: a.at });
-      return { ...s, phase: s.phase === PHASE.OPENED ? PHASE.ACTIVE : s.phase, fullscreenWaived: !!a.waived, notice: s.notice === 'fullscreen' ? null : s.notice };
+      // back in fullscreen: that request is answered, whether the time away was short or long
+      if (s.phase === PHASE.AWAY) return guardReducer({ ...s, notice: s.notice === 'fullscreen' ? null : s.notice, fullscreenWaived: s.fullscreenWaived || !!a.waived }, { type: 'RETURN', at: a.at });
+      return { ...s, phase: s.phase === PHASE.OPENED ? PHASE.ACTIVE : s.phase, fullscreenWaived: s.fullscreenWaived || !!a.waived, notice: s.notice === 'fullscreen' ? null : s.notice };
 
     case 'LEAVE': {
       // reason: 'hidden' | 'blur' | 'fullscreen-exit'

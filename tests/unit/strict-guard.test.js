@@ -26,6 +26,16 @@ describe('strict-mode guard (Engineering Design 6.4)', () => {
     expect(locked.phase).toBe(PHASE.LOCKED);
     expect(locked.notice).toBe('locked');
   });
+  it('clears the fullscreen request once the page is fullscreen again', () => {
+    const left = [{ type: 'ENTER_FULLSCREEN' }, { type: 'LEAVE', reason: 'fullscreen-exit', at: 0 }, { type: 'REQUIRE_FULLSCREEN' }];
+    expect(run(left).notice).toBe('fullscreen');
+    const back = run([...left, { type: 'ENTER_FULLSCREEN', at: 3000 }]);
+    expect(back.phase).toBe(PHASE.ACTIVE);
+    expect(back.notice).toBeNull();
+    // a long absence still gets its warning instead
+    expect(run([...left, { type: 'ENTER_FULLSCREEN', at: 20_000 }]).notice).toBe('warned');
+  });
+
   it('treats a fullscreen exit like leaving the tab', () => {
     const s = run([{ type: 'ENTER_FULLSCREEN' }, ...away(0, 30, 'fullscreen-exit')]);
     expect(s.phase).toBe(PHASE.WARNED);
