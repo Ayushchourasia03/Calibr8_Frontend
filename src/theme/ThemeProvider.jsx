@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { loadThemeFonts, normaliseSkin } from './skins';
 
 /**
- * Theme = dark | light (saved; otherwise defaults per route, or follows the system when selected).
+ * Theme = dark | light (saved; light until the user picks one, or follows the system when selected).
  * Skin  = a store theme from ./skins.js ('default' is Monochrome).
  * Both are attributes on <html>, so every token swaps in CSS — no re-render needed.
  * index.html applies the saved values before first paint to avoid a flash.
@@ -53,6 +53,12 @@ export function ThemeProvider({ children, defaultTheme = 'light' }) {
     if (activeSkin === 'default') delete d.dataset.skin;
     else d.dataset.skin = activeSkin;
   }, [activeSkin]);
+
+  // the browser's own bar takes the page background of the chosen theme, not the system's
+  useEffect(() => {
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+  }, [theme, activeSkin]);
 
   const setTheme = useCallback((t) => {
     write(KEY_THEME, t);

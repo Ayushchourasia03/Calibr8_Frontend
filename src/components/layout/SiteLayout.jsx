@@ -10,7 +10,7 @@ import { Logo } from './Logo';
 export function SiteLayout({ footer = true }) {
   const guest = useIsGuest();
   return (
-    <div className="min-h-screen">
+    <div className="flow-root min-h-screen">
       <a href="#main" className="fixed -top-16 left-4 z-100 rounded-pill bg-accent px-4 py-2.5 font-semibold text-on-accent no-underline focus:top-3">Skip to content</a>
       {guest ? <SiteHeader /> : <TopBar />}
       <main id="main" tabIndex={-1} className="focus:outline-none">
@@ -37,7 +37,9 @@ function SiteHeader() {
   const [docked, setDocked] = useState(false);
   const [current, setCurrent] = useState(null);
   useEffect(() => {
-    const on = () => {
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
       setDocked(window.scrollY > 160);
       // the section whose top has passed a third of the way down the screen
       let at = null;
@@ -47,13 +49,15 @@ function SiteHeader() {
       }
       setCurrent(at);
     };
-    on();
+    // at most one measurement per frame, however many scroll events arrive
+    const on = () => { frame ||= requestAnimationFrame(measure); };
+    measure();
     window.addEventListener('scroll', on, { passive: true });
-    return () => window.removeEventListener('scroll', on);
+    return () => { window.removeEventListener('scroll', on); cancelAnimationFrame(frame); };
   }, [pathname]);
   const onAuth = pathname.startsWith('/auth') || pathname.startsWith('/onboarding');
   const cta = (size) => (
-    <Button size={size} to="/auth" className="group/cta">
+    <Button size={size} to="/auth?mode=signup" className="group/cta">
       Get started <ArrowRight size={size === 'sm' ? 15 : 16} aria-hidden="true" className="transition-transform group-hover/cta:translate-x-0.5" />
     </Button>
   );
@@ -62,7 +66,7 @@ function SiteHeader() {
       <header className="relative z-40 mx-auto max-w-[1360px] px-[8vw] max-md:px-5">
         <div className="flex h-[76px] items-center justify-between gap-4 max-md:h-16">
           <Logo />
-          {!onAuth && cta('md')}
+          {!onAuth && <div className="flex items-center gap-2"><Button variant="ghost" to="/auth?mode=login" className="max-sm:hidden">Log in</Button>{cta('md')}</div>}
         </div>
         <span aria-hidden="true" className="block h-px bg-[linear-gradient(90deg,transparent,var(--line-strong)_18%,var(--line-strong)_82%,transparent)]" />
       </header>

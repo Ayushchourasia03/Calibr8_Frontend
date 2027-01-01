@@ -28,9 +28,10 @@ export function istDate(d = new Date()) {
 }
 
 // ---------- user ----------
-export function toMe({ user, stats }, daily) {
+export function toMe({ user, stats }) {
   const name = user.name ?? '';
-  const handle = slugify(user.email?.split('@')[0] ?? name) || 'me';
+  // public, so never made from the email: the first name plus the end of the account id
+  const handle = [slugify(name.trim().split(/\s+/)[0]), slugify(user.id).slice(-6)].filter(Boolean).join('-') || 'me';
   return {
     id: user.id,
     name,
@@ -55,7 +56,6 @@ export function toMe({ user, stats }, daily) {
     strictShare: (user.strictPercent ?? 0) / 100,
     preferredLanguage: LANG_LABEL[user.preferredLanguage] ?? 'C++',
     socialAccounts: user.socialAccounts ?? [],
-    dailyDone: !!daily?.completed,
     joinedAt: user.createdAt,
     // Not tracked by the API yet; kept so existing widgets render sensibly.
     freezes: 0,
@@ -103,6 +103,7 @@ export function toProblemRow(p) {
     title: p.title,
     topic: p.topic ?? p.tags?.[0] ?? 'Other',
     topicSlug: p.topicSlug ?? slugify(p.topic ?? p.tags?.[0] ?? 'other'),
+    tags: p.tags ?? [],
     difficulty: lower(p.difficulty),
     acceptance: p.acceptanceRate == null ? null : p.acceptanceRate / 100,
     status: p.isSolved ? 'solved' : 'todo',
@@ -146,7 +147,7 @@ export function toProblemDetail(d, attempts = []) {
     title: d.title,
     topic: { slug: d.topicSlug ?? slugify(topicName), name: topicName },
     difficulty,
-    basePoints: POINTS[difficulty] ?? 10,
+    basePoints: d.points ?? POINTS[difficulty] ?? 10,
     acceptance: null,
     solvedCount: d.solvedCount ?? 0,
     timeLimit: d.timeLimit,
@@ -233,6 +234,23 @@ export function toSubmission(s, { mode = 'relaxed', language } = {}) {
   };
 }
 
+// ---------- submission history ----------
+const toAttempt = (s) => ({ id: s.id, tier: s.tier, verdict: verdictLabel(s.status), mode: s.mode, language: LANG_LABEL[s.language] ?? s.language, code: s.code, at: s.createdAt });
+
+/** The server's list, which covers every device, with the points this device saw when it submitted. */
+export function mergeAttempts(server, local = []) {
+  if (!server) return local;
+  const points = new Map(local.map((a) => [a.id, a.points]));
+  return server.map((s) => ({ ...toAttempt(s), points: points.get(s.id) ?? 0 }));
+}
+
+/** { [problemId]: newest-first attempts } */
+export function toAttemptsByProblem(submissions = []) {
+  const out = {};
+  for (const s of submissions) if (s.problem) (out[s.problem.slug] ??= []).push(toAttempt(s));
+  return out;
+}
+
 // ---------- daily ----------
 export function toDaily(d, history = []) {
   const p = d.problem;
@@ -251,7 +269,7 @@ export function toDaily(d, history = []) {
     title: p.title,
     topic: p.tags?.[0] ?? 'Daily problem',
     difficulty,
-    points: POINTS[difficulty] ?? 10,
+    points: p.points ?? POINTS[difficulty] ?? 10,
     done: !!d.completed,
     completedAt: d.completedAt,
     result: d.completed ? { coins: d.reward?.coins ?? 2 } : null,

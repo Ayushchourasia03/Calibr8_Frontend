@@ -135,8 +135,8 @@ export const FLAGS = {
 };
 
 /**
- * Coding topics shown in the library, in learning order. `api` is the backend category name the
- * problems are filed under; slugs match the backend category slugs where one exists.
+ * Coding topics shown in the library, in learning order. A problem belongs to a topic when its main
+ * topic is in `topics` or one of its tags is in `tags` (the backend files many under tags only).
  */
 export const TOPIC_STAGES = [
   { id: 'foundations', name: 'Foundations', note: 'Start here', color: '#34d399' },
@@ -146,20 +146,20 @@ export const TOPIC_STAGES = [
 ];
 
 export const CODING_TOPICS = [
-  { slug: 'beginner', stage: 'foundations', name: 'Beginner', icon: 'Sparkles', blurb: 'Loops, conditions and your first real problems' },
-  { slug: 'sorting', stage: 'foundations', name: 'Sorting', icon: 'ArrowUpDown', blurb: 'Order data, then use the order' },
-  { slug: 'array', stage: 'foundations', name: 'Arrays', icon: 'Grid3x3', blurb: 'Indexing, prefix sums, in-place tricks', api: 'Array' },
-  { slug: 'hashing', stage: 'foundations', name: 'Hashing', icon: 'Hash', blurb: 'Count, look up and de-duplicate in O(1)' },
-  { slug: 'binary-search', stage: 'techniques', name: 'Binary search', icon: 'Search', blurb: 'Halve the search space, including on answers' },
-  { slug: 'string', stage: 'foundations', name: 'Strings', icon: 'Type', blurb: 'Parsing, matching and building text', api: 'String' },
-  { slug: 'recursion', stage: 'techniques', name: 'Recursion and backtracking', icon: 'RefreshCw', blurb: 'Trust the smaller call, then explore choices' },
-  { slug: 'linked-list', stage: 'structures', name: 'Linked list', icon: 'Route', blurb: 'Pointers, fast and slow, reversal', api: 'Linked List' },
-  { slug: 'bit-manipulation', stage: 'techniques', name: 'Bit manipulation', icon: 'Cpu', blurb: 'Masks, XOR tricks and set bits' },
-  { slug: 'greedy', stage: 'techniques', name: 'Greedy', icon: 'Zap', blurb: 'Take the best local step and prove it holds' },
-  { slug: 'sliding-window', stage: 'techniques', name: 'Sliding window and two pointers', icon: 'Layers', blurb: 'Move two ends instead of two loops' },
-  { slug: 'stack-and-queue', stage: 'structures', name: 'Stacks and queues', icon: 'Box', blurb: 'Monotonic stacks, BFS queues, deques', api: 'Stack and Queue' },
-  { slug: 'tree', stage: 'structures', name: 'Trees and BSTs', icon: 'GitBranch', blurb: 'Traversals, depth, paths and ordered trees', api: 'Tree' },
-  { slug: 'heaps', stage: 'structures', name: 'Heaps', icon: 'BarChart3', blurb: 'Top-k, merging and running medians' },
-  { slug: 'graph', stage: 'advanced', name: 'Graphs', icon: 'Share2', blurb: 'BFS, DFS, shortest paths, topological order', api: 'Graph' },
-  { slug: 'dynamic-programming', stage: 'advanced', name: 'Dynamic programming', icon: 'Table2', blurb: 'Define the state, find the transition', api: 'Dynamic Programming' },
+  { slug: 'beginner', stage: 'foundations', name: 'Beginner', icon: 'Sparkles', blurb: 'Loops, conditions and your first real problems', tags: ['Math', 'Simulation', 'Counting'], easyOnly: true },
+  { slug: 'sorting', stage: 'foundations', name: 'Sorting', icon: 'ArrowUpDown', blurb: 'Order data, then use the order', tags: ['Sorting', 'Bucket Sort'] },
+  { slug: 'array', stage: 'foundations', name: 'Arrays', icon: 'Grid3x3', blurb: 'Indexing, prefix sums, in-place tricks', topics: ['Array'] },
+  { slug: 'hashing', stage: 'foundations', name: 'Hashing', icon: 'Hash', blurb: 'Count, look up and de-duplicate in O(1)', topics: ['Hashing'], tags: ['Hash Table', 'Counting'] },
+  { slug: 'binary-search', stage: 'techniques', name: 'Binary search', icon: 'Search', blurb: 'Halve the search space, including on answers', topics: ['Binary Search'], tags: ['Binary Search'] },
+  { slug: 'string', stage: 'foundations', name: 'Strings', icon: 'Type', blurb: 'Parsing, matching and building text', topics: ['String'], tags: ['String'] },
+  { slug: 'recursion', stage: 'techniques', name: 'Recursion and backtracking', icon: 'RefreshCw', blurb: 'Trust the smaller call, then explore choices', topics: ['Recursion'], tags: ['Recursion', 'Backtracking', 'Divide and Conquer'] },
+  { slug: 'linked-list', stage: 'structures', name: 'Linked list', icon: 'Route', blurb: 'Pointers, fast and slow, reversal', topics: ['Linked List'], tags: ['Linked List'] },
+  { slug: 'bit-manipulation', stage: 'techniques', name: 'Bit manipulation', icon: 'Cpu', blurb: 'Masks, XOR tricks and set bits', topics: ['Bit Manipulation'], tags: ['Bit Manipulation'] },
+  { slug: 'greedy', stage: 'techniques', name: 'Greedy', icon: 'Zap', blurb: 'Take the best local step and prove it holds', topics: ['Greedy'], tags: ['Greedy'] },
+  { slug: 'sliding-window', stage: 'techniques', name: 'Sliding window and two pointers', icon: 'Layers', blurb: 'Move two ends instead of two loops', topics: ['Sliding Window', 'Two Pointers'], tags: ['Sliding Window', 'Two Pointers'] },
+  { slug: 'stack-and-queue', stage: 'structures', name: 'Stacks and queues', icon: 'Box', blurb: 'Monotonic stacks, BFS queues, deques', topics: ['Stack', 'Stack and Queue'], tags: ['Stack', 'Queue', 'Monotonic Stack', 'Monotonic Queue'] },
+  { slug: 'tree', stage: 'structures', name: 'Trees and BSTs', icon: 'GitBranch', blurb: 'Traversals, depth, paths and ordered trees', topics: ['Tree'], tags: ['Trees', 'Binary Search Tree'] },
+  { slug: 'heaps', stage: 'structures', name: 'Heaps', icon: 'BarChart3', blurb: 'Top-k, merging and running medians', topics: ['Heap'], tags: ['Heap'] },
+  { slug: 'graph', stage: 'advanced', name: 'Graphs', icon: 'Share2', blurb: 'BFS, DFS, shortest paths, topological order', topics: ['Graph'], tags: ['Graphs', 'Union Find', 'Shortest Path', 'Topological Sort'] },
+  { slug: 'dynamic-programming', stage: 'advanced', name: 'Dynamic programming', icon: 'Table2', blurb: 'Define the state, find the transition', topics: ['Dynamic Programming'], tags: ['Dynamic Programming'] },
 ];

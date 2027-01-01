@@ -1,30 +1,55 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { cn } from '@/lib/utils';
+import { COLOR_ICONS } from './colorIcons';
 import { fillDots, pack } from './pack';
 
 /** Diameter per size tier at full width; scaled down on narrow screens. */
 const DIAMETER = { 4: 148, 3: 112, 2: 86, 1: 68 };
 const DOT_TONES = ['var(--accent)', 'var(--accent-3)', 'var(--warn)', 'var(--fg)'];
 
-const initials = (name) => name.replace(/[^A-Za-z ]/g, ' ').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-
 /**
- * Company logo: /logos/<slug>.svg (or .png) from /public when the file exists, shown white on the
- * company colour. Falls back to initials until a logo file is added.
+ * The company's own logo in its own colours, fitted inside width × height. `small` uses the brand's
+ * symbol where a wide logo would be too small to read. Needs a light background.
  */
-export function Logo({ c, d }) {
-  const [src, setSrc] = useState(`/logos/${c.slug}.svg`);
-  if (!src) return <span className="font-display font-extrabold" style={{ fontSize: d * 0.28 }}>{initials(c.name)}</span>;
+export function CompanyLogo({ c, width, height, small }) {
+  const [type, , mark] = COLOR_ICONS[c.slug] ?? [];
+  if (!type) return null;
+  return <img src={`/logos/color/${c.slug}${small && mark ? `-mark.${mark}` : `.${type}`}`} alt="" draggable="false" loading="lazy" className="shrink-0 object-contain" style={{ width, height }} />;
+}
+
+/** On a bubble, wide logos get a wider, shorter box so they carry the same weight as square ones. */
+function BubbleLogo({ c, size }) {
+  const ratio = COLOR_ICONS[c.slug]?.[1] ?? 1;
+  const width = size * Math.min(1.75, Math.max(1, Math.sqrt(ratio) * 1.15));
+  return <CompanyLogo c={c} width={ratio > 1.3 ? width : size} height={ratio > 1.3 ? Math.min(size, width / ratio) : size} />;
+}
+
+/** Scales with the bubble, and shrinks further if the longest word would not fit across it. */
+function nameSize(name, d) {
+  const longest = Math.max(...name.split(/[\s-]+/).map((w) => w.length));
+  return Math.min(17, Math.max(9.5, d * 0.092), (d * 0.84) / (longest * 0.58));
+}
+
+/** One company: a light circle ringed in its colour, with its icon and name. Fills its parent. */
+export function Bubble({ c, d }) {
   return (
-    <img
-      src={src}
-      alt=""
-      draggable="false"
-      className="object-contain"
-      style={{ width: d * 0.46, height: d * 0.34, filter: 'brightness(0) invert(1)' }}
-      onError={() => setSrc(src.endsWith('.svg') ? `/logos/${c.slug}.png` : null)}
-    />
+    <Link
+      to={`?company=${c.slug}`}
+      aria-label={c.name}
+      title={c.name}
+      className="relative flex size-full flex-col items-center justify-center rounded-full no-underline transition-[scale,box-shadow] duration-300 hover:z-10 hover:scale-[1.08] focus-visible:z-10 focus-visible:scale-[1.08]"
+      style={{
+        gap: d * 0.05,
+        color: '#14161a',
+        // always a light face, so every logo keeps its own colours in light and dark themes
+        background: `radial-gradient(circle at 50% 28%, #fff 42%, color-mix(in srgb, ${c.color} 20%, #fff))`,
+        border: `${d >= 140 ? 3 : 2}px solid color-mix(in srgb, ${c.color} 55%, #fff)`,
+        boxShadow: `0 ${Math.round(d * 0.11)}px ${Math.round(d * 0.2)}px -${Math.round(d * 0.11)}px color-mix(in srgb, ${c.color} 75%, transparent)`,
+      }}
+    >
+      <BubbleLogo c={c} size={d * 0.4} />
+      <span className="line-clamp-2 max-w-[84%] text-center leading-[1.12] font-semibold tracking-[-0.01em]" style={{ fontSize: nameSize(c.name, d) }}>{c.name}</span>
+    </Link>
   );
 }
 
@@ -57,25 +82,9 @@ export function CompanyCloud({ companies }) {
           const p = layout?.circles.get(c.slug);
           if (!p) return null;
           const d = p.r * 2;
-          const showName = d >= 100;
           return (
             <li key={c.slug} className="company-orb absolute transition-[left,top] duration-500" style={{ left: p.x - p.r, top: p.y - p.r, width: d, height: d, '--i': i }}>
-              <Link
-                to={`?company=${c.slug}`}
-                aria-label={c.name}
-                title={c.name}
-                className="group relative flex size-full flex-col items-center justify-center gap-1 rounded-full text-white no-underline transition-transform duration-300 hover:z-10 hover:scale-110 focus-visible:z-10 focus-visible:scale-110"
-                style={{
-                  background: `radial-gradient(circle at 30% 25%, color-mix(in srgb, ${c.color} 60%, #fff), ${c.color} 58%, color-mix(in srgb, ${c.color} 72%, #000))`,
-                  boxShadow: `0 16px 34px -16px ${c.color}, inset 0 1px 0 rgba(255,255,255,.35)`,
-                }}
-              >
-                <Logo c={c} d={d} />
-                {showName && <span className="max-w-[80%] truncate text-center text-[12px] leading-tight font-semibold opacity-90">{c.name}</span>}
-                {!showName && (
-                  <span className={cn('pointer-events-none absolute top-full mt-1.5 rounded-pill bg-card-solid px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-fg opacity-0 shadow-pop transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100')}>{c.name}</span>
-                )}
-              </Link>
+              <Bubble c={c} d={d} />
             </li>
           );
         })}
@@ -84,11 +93,15 @@ export function CompanyCloud({ companies }) {
   );
 }
 
-/** Rounded square company tile (logo or initials on the company colour), for lists. */
-export function CompanyTile({ c, size = 36 }) {
+/** The company's logo on a white tile, for lists. `wide` gives long logos room to be read. */
+export function CompanyTile({ c, size = 36, wide }) {
+  const width = wide ? Math.round(size * 1.8) : size;
+  const ratio = COLOR_ICONS[c.slug]?.[1] ?? 1;
+  const long = ratio > 1.3;
+  const pad = Math.max(2, Math.round(size * (long ? 0.09 : 0.12)));
   return (
-    <span aria-hidden="true" className="grid shrink-0 place-items-center overflow-hidden rounded-[10px] text-white" style={{ width: size, height: size, background: c.color }}>
-      <Logo c={c} d={size * 1.25} />
+    <span aria-hidden="true" className="grid shrink-0 place-items-center overflow-hidden border border-black/10 bg-white" style={{ width, height: size, borderRadius: Math.min(10, size * 0.26) }}>
+      <CompanyLogo c={c} width={width - pad * 2} height={size - pad * 2} small={!wide || (ratio > 4 && size < 40)} />
     </span>
   );
 }

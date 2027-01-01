@@ -1,11 +1,11 @@
 # calibr8-web
 
-The Calibr8 web front end is built with React (JSX), Vite, Tailwind CSS and TanStack Query, following the Development Roadmap's "decisions already made". It covers every screen in the Frontend PRD, the Product Specification and the Engineering Design. Until `calibr8-api` exists, it runs against an in-browser mock API.
+The Calibr8 web front end is built with React (JSX), Vite, Tailwind CSS and TanStack Query, following the Development Roadmap's "decisions already made". It covers every screen in the Frontend PRD, the Product Specification and the Engineering Design. It talks to the Calibr8 backend, or to an in-browser mock API when you ask for it.
 
 ## Run it
 
 ```bash
-cp .env.example .env      # VITE_USE_MOCKS=true by default
+cp .env.example .env      # real backend by default; VITE_USE_MOCKS=true runs without one
 npm install
 npm run dev               # http://localhost:5173
 npm test                  # unit tests (Vitest + Testing Library)
@@ -15,7 +15,7 @@ npm run build && npm run preview
 
 You need Node 20.19 or newer.
 
-The mock API starts **signed in and onboarded**, so every screen is reachable straight away. To try the sign-up flow, go to **Settings → Log out**. Any email works, and any 6-digit code verifies.
+The mock API (`VITE_USE_MOCKS=true`) starts **signed in and onboarded**, so every screen is reachable straight away. To try the sign-up flow, log out from the account menu. Any email and password work.
 
 ## Stack
 
@@ -27,7 +27,8 @@ The mock API starts **signed in and onboarded**, so every screen is reachable st
 | Routing | React Router v7 (data router) | Lazy route chunks, guards in `src/app/guards.jsx` |
 | Server state | TanStack Query v5 | Every call is in `src/api/endpoints.js`; hooks and query keys are in `src/api/hooks.js` |
 | Forms | React Hook Form + Zod | Auth, onboarding, report, settings, college verification, checkout |
-| Editor | Monaco (`@monaco-editor/react`) | Lazy-loaded on solve pages only. Strict mode turns off autocomplete, snippets and the context menu |
+| Editor | Monaco (`@monaco-editor/react`) | Served from our own build, loaded on solve pages only and prepared when the pointer reaches a problem link. `features/attempts/monacoFeatures.js` lists the editor features we ship. Strict mode turns off autocomplete, snippets and the context menu |
+| Fonts | `@fontsource` packages | Served from our own build. `styles/fonts.css` has the default pair; `theme/fonts/<skin>.css` loads only with that theme |
 | Icons | lucide-react | |
 | Tests | Vitest, Testing Library | `tests/unit` |
 
@@ -36,12 +37,14 @@ The mock API starts **signed in and onboarded**, so every screen is reachable st
 ```
 src/
   app/            App, providers, router (all routes), route guards
-  api/            client (fetch, error shape, idempotency keys, mock switch), endpoints, query hooks
-  mocks/          sample data + mock handlers (VITE_USE_MOCKS=true)
+  api/            client (fetch, error shape, idempotency keys, mock switch), endpoints, adapters, query hooks,
+                  schemas (the shapes both the real and mock API must return)
+  preview/        content for features the backend does not have yet; pages label it as a preview
+  mocks/          sample data + mock handlers, left out of builds unless VITE_USE_MOCKS=true
   config/         every tunable product rule: tiers, scoring, strict-mode limits, video speeds, languages…
   lib/            pure logic: scoring, rating, video segments, utils (cn, fmt, storage)
   hooks/          useMediaQuery, usePageVisibility, useFullscreen, useHotkey, useInterval, useCountdown
-  theme/          ThemeProvider (dark/light saved + system fallback, store skins, live skin preview)
+  theme/          ThemeProvider (light by default, saved choice, store skins, live skin preview), fonts/
   styles/         index.css (Tailwind, tokens, themes, skins, keyframes, reduced motion)
   components/
     ui/           Button, Card, Tag, Status, TierBadge, Form controls, Tabs, Modal, Progress, Toast, CodeView…
@@ -49,6 +52,7 @@ src/
     modals/       StatDetailsModal (score/tier/coins/streak), LevelPickerModal + StartFromScratchCard
   features/       one folder per domain; each exposes an index.js
     landing/  auth/  today/  problems/  attempts/  strict-mode/  learning/  tracks/  social/  store/  legal/
+build/            csp.js, the Content Security Policy added to production builds
 tests/unit/       scoring, rating, strict guard, video segments, telemetry, UI
 docs/             decisions/ and api-contract.md
 ```
@@ -60,7 +64,7 @@ docs/             decisions/ and api-contract.md
 | Route | Screen |
 |---|---|
 | `/` | Landing |
-| `/auth` (`?mode=login`) | Sign up / log in with an email code (OTP dialog) |
+| `/auth` (`?mode=login`) | Sign up / log in with email and password, Google or GitHub |
 | `/onboarding` | Topics, difficulty bar, per-topic levels, "Start from scratch" |
 | `/today` | Daily question, concept chain, stretch chain, streak week, tier, revise, weak spots, levels |
 | `/reveal` | Rank reveal after calibration |
@@ -109,16 +113,29 @@ The server stays in charge. It measures heartbeat gaps and uses the larger absen
 
 ## Theming
 
-- `data-theme="dark" | "light"` on `<html>`. The choice is saved to localStorage; with nothing saved, the system setting is used. `index.html` applies it before first paint.
-- `data-skin="pixel" | "neon" | "race"` holds the store skins. They work in both themes, and text colours adapt so contrast stays readable.
-- To add a colour, add a CSS variable in both theme blocks and map it in `@theme inline`. Then `bg-x`, `text-x` and `border-x` work everywhere.
+- `data-theme="dark" | "light"` on `<html>`. The choice is saved to localStorage; with nothing saved, the app is light. To change that default, edit `index.html` and `defaultTheme` in `ThemeProvider`. `index.html` applies it before first paint.
+- `data-skin="frost" | "arcade" | …` holds the store skins (list in `src/theme/skins.js`). They work in both themes, and text colours adapt so contrast stays readable.
+- To add a colour, add a CSS variable in both theme blocks and map it in `@theme inline`. Then `bg-x`, `text-x` and `border-x` work everywhere. ESLint rejects fixed colours in components; files that need them (brand marks, previews) are listed in `eslint.config.js`.
 
 ## Connecting the real API
 
 1. Set `VITE_USE_MOCKS=false` and `VITE_API_BASE_URL`.
-2. Make sure the API matches `docs/api-contract.md`. Errors are `{ error: { code, message, requestId } }`, and session cookies are httpOnly (`credentials: 'include'`).
+2. Make sure the API matches `docs/api-contract.md`. The session is an HttpOnly cookie set by the backend, so page scripts never see it; every request carries `X-Calibr8-Client: web`, which the backend requires for cookie-signed writes. Against an older backend the app falls back to a Bearer token in `localStorage`. Notes, drafts, lessons and study plan ticks sync through `src/api/sync.js`.
 3. Mutations send an `Idempotency-Key` header.
 4. Polling verdicts can later be swapped for the SSE client (Roadmap P14).
+
+The same shapes are checked for both modes: `src/api/schemas.js` runs in development on every real answer, and `tests/unit/api-contract.test.js` covers the mock.
+
+## Security headers
+
+`npm run build` adds a Content Security Policy to `index.html` (see `build/csp.js`). Scripts, styles and fonts come only from our own origin, and requests go only there and to `VITE_API_BASE_URL`.
+
+A policy in the page cannot stop other sites from framing it, so set these headers on the host:
+
+```
+Content-Security-Policy: frame-ancestors 'none'
+X-Frame-Options: DENY
+```
 
 ## Accessibility
 

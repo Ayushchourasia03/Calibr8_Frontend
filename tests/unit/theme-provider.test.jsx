@@ -21,19 +21,19 @@ describe('theme defaults', () => {
     vi.unstubAllGlobals();
   });
 
-  it('uses the supplied dark default for the landing page', () => {
+  it('is light on every page until the user picks a theme', () => {
+    render(<ThemeProvider><ThemeValue /></ThemeProvider>);
+    expect(screen.getByText('light')).toBeInTheDocument();
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+  });
+
+  it('can be given another default', () => {
     render(<ThemeProvider defaultTheme="dark"><ThemeValue /></ThemeProvider>);
     expect(screen.getByText('dark')).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
   });
 
-  it('uses the supplied light default for app pages', () => {
-    render(<ThemeProvider defaultTheme="light"><ThemeValue /></ThemeProvider>);
-    expect(screen.getByText('light')).toBeInTheDocument();
-    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
-  });
-
-  it('keeps an explicitly saved theme over the route default', () => {
+  it('keeps an explicitly saved theme over the default', () => {
     localStorage.setItem('calibr8.theme', 'dark');
     render(<ThemeProvider defaultTheme="light"><ThemeValue /></ThemeProvider>);
     expect(screen.getByText('dark')).toBeInTheDocument();

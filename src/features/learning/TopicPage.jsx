@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ArrowLeft, ArrowRight, ChevronRight, Puzzle } from 'lucide-react';
-import { useCategories, useProblems } from '@/api/hooks';
+import { useAllProblems, useCategories } from '@/api/hooks';
 import { CODING_TOPICS, TOPIC_STAGES } from '@/config';
+import { problemsInTopic } from '@/lib/topics';
 import { cn } from '@/lib/utils';
+import { NotFoundPage } from '@/features/legal';
 import { DIFFS, DailyCard, ProblemRow, Ring, TableHead, problemHref } from '@/features/problems';
-import { Button, Icon, PageSkeleton } from '@/components/ui';
+import { Button, ErrorState, Icon, PageSkeleton } from '@/components/ui';
 
 /** One coding topic from the Library roadmap: where it sits, your progress, and its problems. */
 export function TopicPage() {
@@ -13,14 +15,15 @@ export function TopicPage() {
   const categories = useCategories();
   const known = CODING_TOPICS.find((t) => t.slug === slug);
   const cat = categories.data?.find((c) => c.slug === slug);
-  const name = known?.name ?? cat?.name ?? slug.replace(/-/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
-  const apiTopic = known ? known.api : cat?.name;
-  const problems = useProblems({ topic: apiTopic ?? `__none__${slug}` });
-  const all = useProblems({}).data?.items ?? [];
+  const problems = useAllProblems();
+  const all = useMemo(() => problems.data?.items ?? [], [problems.data]);
+  const list = useMemo(() => problemsInTopic(slug, all), [slug, all]);
+  const name = known?.name ?? cat?.name ?? list[0]?.topic ?? slug.replace(/-/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
   const [diff, setDiff] = useState('');
+  if (problems.isError) return <ErrorState error={problems.error} onRetry={problems.refetch} />;
   if (categories.isPending || problems.isPending) return <PageSkeleton />;
+  if (!known && !cat && !list.length) return <NotFoundPage />;
 
-  const list = problems.data?.items ?? [];
   const shown = diff ? list.filter((p) => p.difficulty === diff) : list;
   const solved = list.filter((p) => p.status === 'solved').length;
   const next = list.find((p) => p.status !== 'solved');
@@ -41,7 +44,7 @@ export function TopicPage() {
         <span className="text-fg">{name}</span>
       </nav>
 
-      <header className="relative mb-6 overflow-hidden rounded-xl border border-line bg-card shadow-card glass">
+      <header className="relative mb-6 overflow-hidden rounded-xl border border-line bg-card shadow-card card-glass">
         <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(600px 220px at 0% 0%, color-mix(in srgb, ${color} 20%, transparent), transparent 70%)` }} />
         <div className="relative flex flex-wrap items-center gap-6 p-6 sm:p-7">
           <span className="grid size-16 shrink-0 place-items-center rounded-[18px] text-[color-mix(in_srgb,var(--stage)_72%,var(--fg))]" style={{ background: `color-mix(in srgb, ${color} 16%, transparent)`, boxShadow: `inset 0 0 0 1.5px color-mix(in srgb, ${color} 45%, transparent)` }}>
@@ -73,7 +76,7 @@ export function TopicPage() {
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0">
           {list.length ? (
-            <div className="overflow-hidden rounded-xl border border-line bg-card shadow-card glass">
+            <div className="overflow-hidden rounded-xl border border-line bg-card shadow-card card-glass">
               <div className="flex flex-wrap items-center gap-3 border-b border-line p-3 sm:px-4">
                 <b className="text-[15px]">Problems</b>
                 <div role="group" aria-label="Difficulty" className="ml-auto flex gap-0.5 rounded-pill border border-line bg-fill p-0.5">
@@ -104,13 +107,13 @@ export function TopicPage() {
           {(prev || nextTopic) && (
             <nav aria-label="Roadmap" className="mt-5 grid grid-cols-2 gap-3">
               {prev ? (
-                <Link to={`/library/${prev.slug}`} className="group flex items-center gap-3 rounded-xl border border-line bg-card px-4 py-3 text-fg no-underline shadow-card transition-colors glass hover:border-line-strong">
+                <Link to={`/library/${prev.slug}`} className="group flex items-center gap-3 rounded-xl border border-line bg-card px-4 py-3 text-fg no-underline shadow-card transition-colors card-glass hover:border-line-strong">
                   <ArrowLeft size={16} aria-hidden="true" className="shrink-0 text-subtle group-hover:text-accent-text" />
                   <span className="min-w-0"><span className="block text-[11.5px] text-subtle">Previous topic</span><b className="block truncate text-[14px]">{prev.name}</b></span>
                 </Link>
               ) : <span />}
               {nextTopic && (
-                <Link to={`/library/${nextTopic.slug}`} className="group flex items-center justify-end gap-3 rounded-xl border border-line bg-card px-4 py-3 text-right text-fg no-underline shadow-card transition-colors glass hover:border-line-strong">
+                <Link to={`/library/${nextTopic.slug}`} className="group flex items-center justify-end gap-3 rounded-xl border border-line bg-card px-4 py-3 text-right text-fg no-underline shadow-card transition-colors card-glass hover:border-line-strong">
                   <span className="min-w-0"><span className="block text-[11.5px] text-subtle">Next topic</span><b className="block truncate text-[14px]">{nextTopic.name}</b></span>
                   <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-subtle group-hover:text-accent-text" />
                 </Link>
@@ -121,7 +124,7 @@ export function TopicPage() {
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-[94px]">
           {stage && (
-            <section aria-labelledby="stage-t" className="rounded-xl border border-line bg-card p-4 shadow-card glass">
+            <section aria-labelledby="stage-t" className="rounded-xl border border-line bg-card p-4 shadow-card card-glass">
               <h2 id="stage-t" className="m-0 mb-2 text-[15px]">{stage.name}</h2>
               <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
                 {order.map((t, i) => {
@@ -138,7 +141,7 @@ export function TopicPage() {
               </ol>
             </section>
           )}
-          <DailyCard all={all} />
+          <DailyCard />
         </aside>
       </div>
     </div>

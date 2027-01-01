@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { endpoints } from '@/api/endpoints';
 import { STRICT } from '@/config';
-import { guardReducer, initialGuardState, pasteAllowed, PHASE } from './guard';
+import { canReturn, guardReducer, initialGuardState, pasteAllowed, PHASE } from './guard';
 import { createTypingStats } from './telemetry';
 
 /**
@@ -23,7 +23,8 @@ export function useStrictGuard({ attemptId, editorRoot, accommodation = false, e
     if (!enabled) return;
     const leave = (reason) => dispatch({ type: 'LEAVE', reason, at: Date.now() });
     const back = () => {
-      if (document.visibilityState === 'visible' && document.hasFocus() && document.fullscreenElement) dispatch({ type: 'RETURN', at: Date.now() });
+      const now = { visible: document.visibilityState === 'visible', focused: document.hasFocus(), fullscreen: !!document.fullscreenElement };
+      if (canReturn(stateRef.current, now)) dispatch({ type: 'RETURN', at: Date.now() });
     };
     const onVis = () => (document.visibilityState === 'hidden' ? leave('hidden') : back());
     const onBlur = () => leave('blur'); // clicking onto another monitor counts, by design
@@ -91,7 +92,7 @@ export function useStrictGuard({ attemptId, editorRoot, accommodation = false, e
   // ---- heartbeat every 5 s with the telemetry batch; beacon on page hide ----
   const payload = useCallback(() => {
     const s = stateRef.current;
-    return { seq: ++seq.current, at: Date.now(), phase: s.phase, counts: s.counts, typing: typing.current.flush(), accommodation };
+    return { seq: ++seq.current, at: Date.now(), phase: s.phase, counts: s.counts, fullscreenWaived: s.fullscreenWaived, typing: typing.current.flush(), accommodation };
   }, [accommodation]);
   useEffect(() => {
     if (!enabled || !attemptId) return;

@@ -11,7 +11,6 @@ export const qk = {
   problem: (id) => ['problem', id],
   sql: (id) => ['sql', id],
   practice: ['practice'],
-  library: ['library'],
   algorithms: ['algorithms'],
   algorithm: (s) => ['algorithm', s],
   video: (t) => ['video', t],
@@ -46,12 +45,43 @@ export const useMe = () =>
 export const useTopics = () => useQuery({ queryKey: qk.topics, queryFn: E.topics });
 export const useDaily = () => useQuery({ queryKey: qk.daily, queryFn: E.daily });
 export const useRevision = (opts) => useQuery({ queryKey: qk.revision, queryFn: E.revision, ...opts });
-export const useProblems = (q) => useQuery({ queryKey: qk.problems(q), queryFn: () => E.problems(q), placeholderData: (prev) => prev });
+export const useProblems = (q, opts) => useQuery({ queryKey: qk.problems(q), queryFn: () => E.problems(q), placeholderData: (prev) => prev, ...opts });
+const LEVELS = ['easy', 'medium', 'hard'];
+/** { easy: { total, solved }, … } from page totals, so the Problems page never downloads the whole list. */
+export function useProblemCounts() {
+  const { data: me } = useMe();
+  const count = (q) => E.problems({ ...q, page: 1, limit: 1 }).then((r) => r.total);
+  return useQuery({
+    queryKey: [...qk.problems('counts'), me?.id ?? 'guest'],
+    queryFn: async () => Object.fromEntries(await Promise.all(LEVELS.map(async (difficulty) => {
+      const [total, solved] = await Promise.all([count({ difficulty }), me ? count({ difficulty, status: 'solved' }) : 0]);
+      return [difficulty, { total, solved }];
+    }))),
+    enabled: me !== undefined,
+    staleTime: 5 * 60_000,
+  });
+}
+/** The first few unsolved problems, easiest first. */
+export const useUpNext = (n = 4) => useQuery({
+  queryKey: [...qk.problems('up-next'), n],
+  queryFn: async () => {
+    const rows = [];
+    for (const difficulty of LEVELS) {
+      if (rows.length < n) rows.push(...(await E.problems({ difficulty, status: 'todo', page: 1, limit: n })).items);
+    }
+    return rows.slice(0, n);
+  },
+  staleTime: 5 * 60_000,
+});
+/**
+ * The whole problem list. Only for pages that match problems by tag across the bank (Library, Prep Hub, lessons);
+ * everything else asks for the page or the total it needs. One shared copy, refreshed after a submit.
+ */
+export const useAllProblems = () => useQuery({ queryKey: qk.problems({}), queryFn: () => E.problems({}), staleTime: 5 * 60_000 });
 export const useProblem = (id) => useQuery({ queryKey: qk.problem(id), queryFn: () => E.problem(id), enabled: !!id });
 export const useProblemCompanies = (id) => useQuery({ queryKey: ['problem-companies', id], queryFn: () => E.problemCompanies(id), enabled: !!id, staleTime: 5 * 60_000 });
 export const useSqlProblem = (id) => useQuery({ queryKey: qk.sql(id), queryFn: () => E.sqlProblem(id), enabled: !!id });
 export const usePractice = () => useQuery({ queryKey: qk.practice, queryFn: E.practice });
-export const useLibrary = () => useQuery({ queryKey: qk.library, queryFn: E.library });
 export const useAlgorithms = () => useQuery({ queryKey: qk.algorithms, queryFn: E.algorithms, staleTime: Infinity });
 export const useAlgorithm = (s) => useQuery({ queryKey: qk.algorithm(s), queryFn: () => E.algorithm(s), staleTime: Infinity });
 export const useVideo = (t) => useQuery({ queryKey: qk.video(t), queryFn: () => E.video(t) });
@@ -86,6 +116,12 @@ export const useOlderCoinHistory = (start, newest) =>
     getNextPageParam: (last) => last.nextOffset,
     enabled: false,
   });
+/** A payment order, asked again every 2 s until the bank answers. */
+export const useOrder = (id) => useQuery({
+  queryKey: ['order', id], queryFn: () => E.order(id), enabled: !!id,
+  refetchInterval: (q) => (['paid', 'failed'].includes(q.state.data?.status) ? false : 2000),
+});
+export const useActiveTheme = (userId) => useQuery({ queryKey: ['active-theme', userId], queryFn: E.activeTheme, enabled: !!userId, staleTime: Infinity });
 export const useCategories = () => useQuery({ queryKey: ['categories'], queryFn: E.categories, staleTime: 5 * 60_000 });
 export const useCategoryProblems = (slug) => useQuery({ queryKey: ['category', slug], queryFn: () => E.categoryProblems(slug), enabled: !!slug });
 export const useStudySubjects = () => useQuery({ queryKey: ['study'], queryFn: E.studySubjects, staleTime: 5 * 60_000 });
@@ -210,11 +246,10 @@ export function useSetLevel() {
     // optimistic: the level picker saves on every click
     onMutate: async ({ slug, level }) => {
       await qc.cancelQueries({ queryKey: qk.topics });
-      const prev = qc.getQueryData(qk.topics);
       qc.setQueryData(qk.topics, (old) => old?.map((t) => (t.slug === slug ? { ...t, level } : t)));
-      return { prev };
     },
-    onError: (_e, _v, ctx) => qc.setQueryData(qk.topics, ctx?.prev),
+    // ask the server instead of restoring a snapshot: another level may have been saved meanwhile
+    onError: () => qc.invalidateQueries({ queryKey: qk.topics }),
     onSettled: () => qc.invalidateQueries({ queryKey: qk.daily }),
   });
 }
@@ -227,9 +262,13 @@ export const useRevealHint = () => useMutation({ mutationFn: ({ attemptId, level
 export const useRunSample = () => useMutation({ mutationFn: ({ attemptId, code, language }) => E.runSample(attemptId, code, language) });
 export function useSubmit() {
   const inv = useInvalidate();
-  return useMutation({ mutationFn: ({ attemptId, code, language }) => E.submit(attemptId, code, language), onSuccess: () => inv(qk.me, qk.daily, ['problems'], ['problem'], qk.store) });
+  return useMutation({ mutationFn: ({ attemptId, code, language }) => E.submit(attemptId, code, language), onSuccess: () => { void inv(qk.me, qk.daily, ['problems'], ['problem'], qk.store, qk.revision); } }); // the verdict never waits for these
 }
 export const useReflection = () => useMutation({ mutationFn: ({ attemptId, text }) => E.reflection(attemptId, text) });
+export const usePatternHints = (id, enabled) => useQuery({ queryKey: ['pattern-hints', id], queryFn: () => E.patternHints(id), enabled, staleTime: Infinity, retry: false });
+export const useForgotPassword = () => useMutation({ mutationFn: (email) => E.forgotPassword(email) });
+export const useResetPassword = () => useMutation({ mutationFn: ({ token, password }) => E.resetPassword(token, password) });
+export const useExportData = () => useMutation({ mutationFn: () => E.exportData() });
 export const useReport = () => useMutation({ mutationFn: ({ problemId, ...payload }) => E.report(problemId, payload) });
 export function useUnlockAttempt() {
   const inv = useInvalidate();
@@ -245,7 +284,7 @@ export function usePurchase() {
 }
 export function useApplyTheme() {
   const inv = useInvalidate();
-  return useMutation({ mutationFn: (slug) => E.applyTheme(slug), onSuccess: () => inv(qk.store) });
+  return useMutation({ mutationFn: (slug) => E.applyTheme(slug), onSuccess: () => inv(qk.store, ['active-theme']) });
 }
 export const useCreateOrder = () => useMutation({ mutationFn: ({ packId, method }) => E.createOrder(packId, method) });
 export const useVerifyCollege = () => useMutation({ mutationFn: (email) => E.verifyCollege(email) });

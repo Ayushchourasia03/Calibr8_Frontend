@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import {
-  BookOpen, ChevronDown, Building2, CalendarCheck, Check, CircleHelp, GitBranch, Puzzle, Trophy, Video, Clock, Copy, Eye, Flame, Gem, Lightbulb, Maximize, Minus, NotebookPen, Play, ShieldCheck, Snowflake, Sparkles, Target, Waypoints, X, Zap,
+  ArrowRight, BookOpen, ChevronDown, Building2, CalendarCheck, Check, CircleHelp, GitBranch, Puzzle, Trophy, Video, Clock, Copy, Eye, Flame, Gem, Lightbulb, Maximize, Minus, NotebookPen, Play, ShieldCheck, Snowflake, Sparkles, Target, Waypoints, X, Zap,
 } from 'lucide-react';
 import { LANGUAGES } from '@/config';
-import { Card, Eyebrow, IconBox, Icon, Tag } from '@/components/ui';
+import { Button, Card, Eyebrow, IconBox, Icon, Tag } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { LandingBackground } from './LandingBackground';
 import { IntroSplash } from './IntroSplash';
@@ -29,6 +29,16 @@ function Section({ id, eyebrow, title, lead, children, className }) {
   );
 }
 const B = ({ children }) => <b className="font-semibold text-grad">{children}</b>;
+
+/** The way in, in the hero and again at the end of the page. */
+function StartButtons() {
+  return (
+    <>
+      <Button size="lg" to="/auth?mode=signup&next=/today">Try today’s question <ArrowRight size={18} aria-hidden="true" /></Button>
+      <Button size="lg" variant="ghost" to="/problems">Browse problems first</Button>
+    </>
+  );
+}
 
 /** Feature cards: a bold headline with a few short points each. Second value: wide card on large screens. */
 const FEATURES = [
@@ -165,13 +175,14 @@ export function LandingPage() {
             <br />
             <em className="text-grad-flow inline-block animate-rise font-semibold not-italic [animation-delay:.28s]">quietly.</em>
           </h1>
-          <p className="mb-8 max-w-[500px] animate-rise text-[clamp(17px,1.4vw,19px)] leading-relaxed text-muted [animation-delay:.36s]">
+          <p className="mb-7 max-w-[500px] animate-rise text-[clamp(17px,1.4vw,19px)] leading-relaxed text-muted [animation-delay:.36s]">
             One personalised question a day, at exactly your level. Coding, SQL, aptitude, CS fundamentals and verbal, all in one place, so you improve without noticing the climb.
           </p>
-          <div className="mt-7 flex animate-rise flex-wrap gap-x-5 gap-y-2 text-[13px] text-subtle [animation-delay:.52s]">
+          <div className="flex animate-rise flex-wrap gap-3 [animation-delay:.44s]"><StartButtons /></div>
+          <div className="mt-6 flex animate-rise flex-wrap gap-x-5 gap-y-2 text-[13px] text-subtle [animation-delay:.52s]">
             {['No sign-up to look around', 'No entry test', `${LANGUAGES.length} languages`].map((t) => <span key={t} className="inline-flex items-center gap-1.5"><Check size={14} className="text-success" aria-hidden="true" />{t}</span>)}
           </div>
-          <a href="#how" className="group mt-12 inline-flex animate-rise items-center gap-3 text-[14px] font-semibold text-muted no-underline [animation-delay:.6s] hover:text-fg max-md:mt-9">
+          <a href="#how" className="group mt-9 inline-flex animate-rise items-center gap-3 text-[14px] font-semibold text-muted no-underline [animation-delay:.6s] hover:text-fg max-md:mt-9">
             <span className="grid size-10 place-items-center rounded-full border border-line-strong bg-topbar glass transition-colors group-hover:border-accent">
               <ChevronDown size={18} aria-hidden="true" className="animate-nudge" />
             </span>
@@ -395,6 +406,16 @@ export function LandingPage() {
           </div>
         </Reveal>
       </Section>
+
+      <section aria-labelledby="start-t" className="mx-auto max-w-[1360px] px-[8vw] pt-4 max-md:px-5">
+        <Reveal className="flex flex-wrap items-center justify-between gap-x-10 gap-y-6 border-t border-line-strong pt-10">
+          <div>
+            <h2 id="start-t" className="m-0 text-[clamp(26px,3vw,38px)] leading-tight font-light tracking-[-0.035em]">Your first question is <B>already picked.</B></h2>
+            <p className="m-0 mt-2 text-[16px] text-muted">Look around freely. You only need an account to run and save your code.</p>
+          </div>
+          <div className="flex flex-wrap gap-3"><StartButtons /></div>
+        </Reveal>
+      </section>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Brain, Check, Clock, Cpu, MessageSquareText, Sparkles, X } from 'lucide-react';
 import { endpoints } from '@/api/endpoints';
 import { cn, storage } from '@/lib/utils';
+import { useToast } from '@/components/ui';
 import { APTITUDE, CS_FALLBACK, VERBAL, istDay, pick } from './dailyBank';
 
 const fromBank = ([question, options, correct, explanation]) => ({ question, options, correct, explanation });
@@ -29,8 +30,25 @@ async function fetchDailyCs(n) {
   return { source: 'bank', ...fromBank(pick(CS_FALLBACK, n)), label: 'Fundamentals' };
 }
 
-/** Time left until the next set (midnight, India time). */
-function useCountdown() {
+/** Today's CS question, kept for the day so later visits show it at once. */
+export function useDailyCs() {
+  const { n, date } = istDay();
+  const key = `daily.cs-question.${date}`;
+  return useQuery({
+    queryKey: ['daily-cs', n],
+    queryFn: async () => {
+      const kept = storage.get(key, null);
+      if (kept) return kept;
+      const q = await fetchDailyCs(n);
+      if (q.source === 'api') storage.set(key, q);
+      return q;
+    },
+    staleTime: Infinity,
+  });
+}
+
+/** Time left until the next set (midnight, India time). Its own component, so only these digits re-render. */
+function Countdown() {
   const left = () => {
     const now = new Date();
     const ist = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
@@ -45,13 +63,13 @@ function useCountdown() {
   }, []);
   const s = Math.max(0, Math.floor(ms / 1000));
   const pad = (v) => String(v).padStart(2, '0');
-  return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+  return <b className="font-semibold text-fg tabular-nums">{`${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`}</b>;
 }
 
 const KINDS = [
-  { kind: 'aptitude', title: 'Aptitude', caption: 'Quant & logic', icon: Brain, color: '#f5a524' },
-  { kind: 'verbal', title: 'Verbal', caption: 'English', icon: MessageSquareText, color: '#1fbf8f' },
-  { kind: 'cs', title: 'CS core', caption: 'Fundamentals', icon: Cpu, color: '#4f8cff' },
+  { kind: 'aptitude', title: 'Aptitude', caption: 'Quant & logic', icon: Brain, color: 'var(--kind-aptitude)' },
+  { kind: 'verbal', title: 'Verbal', caption: 'English', icon: MessageSquareText, color: 'var(--kind-verbal)' },
+  { kind: 'cs', title: 'CS core', caption: 'Fundamentals', icon: Cpu, color: 'var(--kind-cs)' },
 ];
 
 function McqCard({ meta, q, saved, onAnswer, index }) {
@@ -69,15 +87,14 @@ function McqCard({ meta, q, saved, onAnswer, index }) {
 
   return (
     <article
-      className="dp-card group/card relative flex flex-col overflow-hidden rounded-xl border border-line bg-card p-5 shadow-card glass transition-[border-color,box-shadow] duration-300 hover:border-[color-mix(in_srgb,var(--c)_45%,transparent)] hover:shadow-[0_18px_40px_-24px_var(--c)]"
+      className="dp-card group/card relative flex flex-col overflow-hidden rounded-xl border border-line bg-card p-5 shadow-card card-glass transition-[border-color] duration-300 hover:border-[color-mix(in_srgb,var(--c)_45%,transparent)]"
       style={{ '--c': color, '--i': index }}
       aria-label={title}
     >
-      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px]" style={{ background: `linear-gradient(90deg, ${color}, color-mix(in srgb, ${color} 30%, transparent))` }} />
-      <span aria-hidden="true" className="pointer-events-none absolute -top-16 -right-16 size-40 rounded-full opacity-[0.14] blur-2xl transition-opacity duration-500 group-hover/card:opacity-25" style={{ background: color }} />
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px]" style={{ background: color }} />
 
       <header className="relative flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-[12px] text-white shadow-[0_8px_18px_-8px_var(--c)]" style={{ background: `linear-gradient(140deg, color-mix(in srgb, ${color} 75%, #fff), ${color})` }}>
+        <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-[var(--c)] text-on-kind">
           <I size={18} aria-hidden="true" />
         </span>
         <div className="min-w-0 grow">
@@ -103,7 +120,7 @@ function McqCard({ meta, q, saved, onAnswer, index }) {
       ) : (
         <>
           <p className="relative mt-4 mb-4 text-[15px] leading-[1.45] font-semibold tracking-[-0.005em] text-fg">{q.question}</p>
-          <ul className="relative m-0 grid list-none gap-2 p-0 sm:grid-cols-2" role="list">
+          <ul className={cn('relative m-0 grid list-none gap-2 p-0 sm:grid-cols-2', q.options.every((o) => String(o).length <= 14) && 'xl:grid-cols-4')} role="list">
             {q.options.map((o, i) => {
               const isRight = saved && i === saved.correct;
               const isWrong = saved && i === saved.choice && i !== saved.correct;
@@ -127,9 +144,9 @@ function McqCard({ meta, q, saved, onAnswer, index }) {
                     <span
                       className={cn(
                         'grid size-6 shrink-0 place-items-center rounded-full border text-[11px] font-bold transition-colors duration-200',
-                        !saved && 'border-line-strong text-muted group-hover/opt:border-transparent group-hover/opt:bg-[var(--c)] group-hover/opt:text-white',
-                        isRight && 'border-transparent bg-success text-white',
-                        isWrong && 'border-transparent bg-danger text-white',
+                        !saved && 'border-line-strong text-muted group-hover/opt:border-transparent group-hover/opt:bg-[var(--c)] group-hover/opt:text-on-kind',
+                        isRight && 'border-transparent bg-success text-on-success',
+                        isWrong && 'border-transparent bg-danger text-on-danger',
                         dim && 'border-line text-subtle',
                       )}
                     >
@@ -160,10 +177,10 @@ function McqCard({ meta, q, saved, onAnswer, index }) {
 /** Three short daily questions: aptitude, verbal and CS fundamentals. New set at midnight IST. */
 export function DailyPractice() {
   const { n, date } = istDay();
-  const countdown = useCountdown();
   const apt = fromBank(pick(APTITUDE, n));
   const verbal = fromBank(pick(VERBAL, n, 11));
-  const cs = useQuery({ queryKey: ['daily-cs', n], queryFn: () => fetchDailyCs(n), staleTime: Infinity });
+  const cs = useDailyCs();
+  const toast = useToast();
   const questions = { aptitude: apt, verbal, cs: cs.data };
 
   const keyOf = (kind) => `daily.${kind}.${date}`;
@@ -182,7 +199,10 @@ export function DailyPractice() {
   };
   const onAnswer = (kind) => async (i) => {
     const res = await check(kind, i);
-    if (!res) return;
+    if (!res) {
+      toast('We could not check that answer. Please try again.', { tone: 'danger' });
+      return;
+    }
     const next = { choice: i, ...res };
     storage.set(keyOf(kind), next);
     setSaved((s) => ({ ...s, [kind]: next }));
@@ -194,7 +214,7 @@ export function DailyPractice() {
         <div>
           <h2 id="dp-t" className="m-0 text-xl">Daily practice</h2>
           <p className="m-0 mt-0.5 inline-flex items-center gap-1.5 text-[13px] text-muted">
-            <Clock size={13} aria-hidden="true" /> New set in <b className="font-semibold text-fg tabular-nums">{countdown}</b>
+            <Clock size={13} aria-hidden="true" /> New set in <Countdown />
           </p>
         </div>
         <div className="flex items-center gap-3" aria-label={`${done} of 3 answered`}>

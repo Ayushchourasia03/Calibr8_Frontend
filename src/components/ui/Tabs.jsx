@@ -1,14 +1,19 @@
-import { useId, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
  * Accessible tabs (WAI-ARIA tabs pattern, arrow keys move focus and selection).
- * tabs: [{ id, label, icon?, content }] — controlled via value/onChange, or uncontrolled with defaultValue.
+ * tabs: [{ id, label, icon?, content }] — controlled via value/onChange, or uncontrolled (optionally starting at defaultValue).
  */
-export function Tabs({ tabs, value, onChange, variant = 'pill', className, panelClassName, label }) {
+export function Tabs({ tabs, value, defaultValue, onChange, variant = 'pill', className, panelClassName, label }) {
   const base = useId();
   const refs = useRef([]);
-  const current = value ?? tabs[0]?.id;
+  const [own, setOwn] = useState(defaultValue);
+  const current = value ?? own ?? tabs[0]?.id;
+  const pick = (id) => {
+    setOwn(id);
+    onChange?.(id);
+  };
   const idx = Math.max(0, tabs.findIndex((t) => t.id === current));
 
   const onKey = (e) => {
@@ -20,7 +25,7 @@ export function Tabs({ tabs, value, onChange, variant = 'pill', className, panel
     if (e.key === 'End') next = n - 1;
     if (next == null) return;
     e.preventDefault();
-    onChange(tabs[next].id);
+    pick(tabs[next].id);
     refs.current[next]?.focus();
   };
 
@@ -47,11 +52,11 @@ export function Tabs({ tabs, value, onChange, variant = 'pill', className, panel
               aria-selected={on}
               aria-controls={`${base}-p-${t.id}`}
               tabIndex={on ? 0 : -1}
-              onClick={() => onChange(t.id)}
+              onClick={() => pick(t.id)}
               className={cn(
                 'inline-flex cursor-pointer items-center gap-1.5 text-[13.5px] font-semibold whitespace-nowrap transition',
                 variant === 'pill'
-                  ? cn('h-[34px] rounded-pill px-3.5', on ? 'bg-card-solid text-fg shadow-[0_2px_10px_-4px_rgba(0,0,0,.5)] ring-1 ring-line-strong' : 'text-muted hover:text-fg')
+                  ? cn('h-[34px] rounded-pill px-3.5', on ? 'bg-card-solid text-fg shadow-seg ring-1 ring-line-strong' : 'text-muted hover:text-fg')
                   : cn('-mb-px h-11 border-b-2 px-3.5', on ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'),
               )}
             >

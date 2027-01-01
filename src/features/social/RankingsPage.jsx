@@ -52,7 +52,6 @@ function Standing({ me, board, scope, loc }) {
   const rank = rankFor(me.rating);
   return (
     <Card className="relative overflow-hidden p-0">
-      <span aria-hidden="true" className="pointer-events-none absolute -top-24 -right-20 size-64 rounded-full bg-accent opacity-[0.07] blur-3xl" />
       <div className="relative grid grid-cols-2 gap-px bg-line sm:grid-cols-[1.15fr_1fr_1fr]">
         <div className="col-span-2 bg-card-solid p-5 sm:col-span-1">
           <span className="text-[12px] font-bold tracking-[0.08em] text-subtle uppercase">Your {RANKING_SCOPE_LABEL[scope].toLowerCase()} rank</span>
@@ -157,7 +156,7 @@ function BoardRow({ r, leader }) {
       <span className="hidden text-right text-[13.5px] text-muted tabular-nums sm:block">{fmt(r.rating)}</span>
       <span className="text-right text-[13.5px] tabular-nums sm:text-muted">
         <b className="sm:hidden">{fmt(r.score)}</b>
-        <span className="hidden items-center justify-end gap-1 sm:inline-flex">{r.streak > 0 ? <><Flame size={13} className={r.streak >= 7 ? 'text-[#ff8a3d]' : 'text-subtle'} aria-hidden="true" />{r.streak}</> : '—'}</span>
+        <span className="hidden items-center justify-end gap-1 sm:inline-flex">{r.streak > 0 ? <><Flame size={13} className={r.streak >= 7 ? 'text-streak' : 'text-subtle'} aria-hidden="true" />{r.streak}</> : '—'}</span>
       </span>
     </li>
   );
@@ -265,7 +264,7 @@ function BoardArea({ scope, period, strictOnly, me, loc }) {
   const [query, setQuery] = useState('');
   const d = q.data;
   const body = useMemo(() => {
-    if (q.isPending) return <div className="h-[420px] animate-pulse rounded-xl bg-fill" />;
+    if (q.isPending) return <div className="h-[900px] animate-pulse rounded-xl bg-fill" />;
     if (q.isError && !d) return <ErrorState error={q.error} onRetry={q.refetch} />;
     const label = { college: 'college', state: 'state', batch: 'batch', country: 'country' }[d.missingField];
     if (d.needsSignIn) return <Card><EmptyState title="Sign in to see this board" action={<Button to={signInPath(loc)}>Log in</Button>}>Regional boards compare you with people from your own college, state or batch.</EmptyState></Card>;
@@ -287,8 +286,8 @@ function BoardArea({ scope, period, strictOnly, me, loc }) {
         )}
       </div>
       <aside className="flex flex-col gap-5 lg:sticky lg:top-[94px]">
-        {!body && d?.rows?.length > 0 && <TierSpread rows={d.rows} />}
         <HowItWorks />
+        {!body && d?.rows?.length > 0 && <TierSpread rows={d.rows} />}
       </aside>
     </div>
   );

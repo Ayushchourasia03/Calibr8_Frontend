@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
+import { LevelPickerModal } from '@/components/modals/LevelPickerModal';
 import { useLocation, useParams } from 'react-router';
-import { Building2, Copy, Download, Lightbulb, Settings, Share2, ShieldCheck, Video } from 'lucide-react';
+import { ArrowLeft, Building2, Copy, Download, Lightbulb, Settings, Share2, ShieldCheck, Video } from 'lucide-react';
 import { useMe, useProfile } from '@/api/hooks';
 import { LEVEL_LABEL } from '@/config';
 import { rankFor, tierProgress } from '@/lib/scoring';
 import { cn, fmt } from '@/lib/utils';
-import { Avatar, Button, Card, CardHead, ErrorState, Icon, IconBox, List, Modal, PageSkeleton, Segmented, Stat, Status, Table, Tag, TierBadge, TierTrack, Verified, useToast } from '@/components/ui';
+import { Avatar, Button, Card, CardHead, EmptyState, ErrorState, Icon, IconBox, List, Modal, Segmented, Skeleton, Stat, Status, Table, Tag, TierBadge, TierTrack, Verified, useToast } from '@/components/ui';
 import { LogoMark } from '@/components/layout/Logo';
+import { drawShareCard } from './shareCard';
 import { GithubProfilePanel } from './GithubProfilePanel';
 import { GithubProjectsPanel } from './GithubProjectsPanel';
 
@@ -47,19 +49,34 @@ function Heatmap({ cells }) {
 function ShareCards({ p }) {
   const toast = useToast();
   const url = `${location.origin}/u/${p.handle}`;
+  const detail = [p.college?.name, [p.branch, p.batch].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+  const stats = [[rankFor(p.rating).name, 'Tier'], [fmt(p.rating), 'Rating'], [p.solved ?? p.verifiedSolves ?? 0, 'Solved'], [p.streak, 'Day streak']];
+  const [busy, setBusy] = useState(false);
+  const download = async () => {
+    setBusy(true);
+    try {
+      const href = URL.createObjectURL(await drawShareCard({ name: p.name, detail, stats }));
+      const a = Object.assign(document.createElement('a'), { href, download: `calibr8-${p.handle}.png` });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(href), 1000);
+    } catch {
+      toast('Could not create the card. Please try again.', { tone: 'danger' });
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <>
       <div className="grid items-start gap-6 sm:grid-cols-[minmax(0,1fr)_172px]">
-        <div className="flex aspect-[1.91/1] w-full flex-col justify-between rounded-[18px] border border-[rgba(124,192,255,.4)] bg-[#050a18] p-7 text-[#eaf2ff] shadow-[0_30px_70px_-30px_rgba(47,139,255,.7)] max-sm:aspect-auto max-sm:gap-5"
-          style={{ backgroundImage: 'radial-gradient(400px 220px at 0% 0%, rgba(47,139,255,.55), transparent 70%), radial-gradient(300px 200px at 100% 100%, rgba(139,123,255,.4), transparent 70%)' }} role="img" aria-label="LinkedIn card preview">
-          <div className="flex items-center justify-between"><span className="inline-flex items-center gap-2 font-display text-xl font-bold"><LogoMark size={28} />Calibr<b className="text-[#7cc0ff]">8</b></span><span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-white/8 px-2.5 py-0.5 text-xs text-[#cfe3ff]"><ShieldCheck size={13} aria-hidden="true" /> Verified stats</span></div>
-          <div><div className="font-display text-[26px] font-bold">{p.name}</div><div className="text-[13px] text-[#9fb4d6]">{[p.college?.name, [p.branch, p.batch].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}</div></div>
+        <div className="flex aspect-[1.91/1] w-full flex-col justify-between rounded-[18px] border border-white/15 bg-[#0a0a0a] p-7 text-[#fafafa] shadow-pop max-sm:aspect-auto max-sm:gap-5" role="img" aria-label="LinkedIn card preview">
+          <div className="flex items-center justify-between"><span className="inline-flex items-center gap-2 font-display text-xl font-bold"><LogoMark size={28} />Calibr8</span><span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-white/8 px-2.5 py-0.5 text-xs text-white/80"><ShieldCheck size={13} aria-hidden="true" /> Verified stats</span></div>
+          <div><div className="font-display text-[26px] font-bold">{p.name}</div><div className="text-[13px] text-white/60">{detail}</div></div>
           <div className="grid grid-cols-4 gap-2.5 max-sm:grid-cols-2">
-            {[[rankFor(p.rating).name, 'Tier'], [fmt(p.rating), 'Rating'], [p.solved ?? p.verifiedSolves ?? 0, 'Solved'], [p.streak, 'Day streak']].map(([v, l]) => <div key={l}><b className="block font-display text-[22px]">{v}</b><span className="text-[11px] text-[#9fb4d6]">{l}</span></div>)}
+            {stats.map(([v, l]) => <div key={l}><b className="block font-display text-[22px]">{v}</b><span className="text-[11px] text-white/60">{l}</span></div>)}
           </div>
-          <div className="text-[11px] text-[#9fb4d6]">calibr8.app/u/{p.handle}</div>
+          <div className="text-[11px] text-white/60">calibr8.app/u/{p.handle}</div>
         </div>
-        <div className="relative aspect-[9/16] w-full max-w-[200px] shrink-0 overflow-hidden max-sm:mx-auto rounded-[24px] text-white shadow-[0_30px_60px_-24px_rgba(139,123,255,.8)]" style={{ background: 'linear-gradient(165deg, var(--accent), var(--accent-3) 55%, #ff4f9a)' }} role="img" aria-label="Instagram clip preview">
+        <div className="relative aspect-[9/16] w-full max-w-[200px] shrink-0 overflow-hidden max-sm:mx-auto rounded-[24px] border border-white/15 bg-[linear-gradient(165deg,#3a3a3a,#0a0a0a_60%)] text-white shadow-pop" role="img" aria-label="Instagram clip preview">
           <div className="absolute inset-x-0 top-3.5 z-1 flex items-center justify-center gap-1.5 font-display text-[13px] font-extrabold opacity-95"><LogoMark size={18} />Calibr8</div>
           <div className="h-full animate-clip">
             {[['Rank up', rankFor(p.rating).name, 'after 14 days'], ['Streak', `${p.streak}`, 'days in a row'], ['Solved', p.solved ?? p.verifiedSolves ?? 0, 'problems']].map(([a, b, c]) => (
@@ -71,13 +88,27 @@ function ShareCards({ p }) {
         </div>
       </div>
       <div className="mt-6 flex flex-wrap gap-2">
-        <Button><Download size={16} aria-hidden="true" /> Download card</Button>
+        <Button loading={busy} onClick={download}><Download size={16} aria-hidden="true" /> Download card</Button>
         <Button variant="ghost" href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`} target="_blank" rel="noreferrer"><Share2 size={16} aria-hidden="true" /> Share to LinkedIn</Button>
-        <Button variant="ghost"><Video size={16} aria-hidden="true" /> Make Instagram clip</Button>
+        <Button variant="ghost" onClick={() => toast('Instagram clips are coming soon', { tone: 'info' })}><Video size={16} aria-hidden="true" /> Make Instagram clip</Button>
         <Button variant="ghost" onClick={async () => { try { await navigator.clipboard.writeText(url); toast('Profile link copied'); } catch { toast(url, { tone: 'info' }); } }}><Copy size={16} aria-hidden="true" /> Copy profile link</Button>
       </div>
       <p className="mt-3 mb-0 text-xs text-muted">Cards show only verified statistics and respect your privacy settings.</p>
     </>
+  );
+}
+
+/** The page's own shape while it loads, so nothing moves when the numbers arrive. */
+function ProfileSkeleton() {
+  return (
+    <div role="status" aria-label="Loading">
+      <Skeleton className="mb-6 h-[134px] rounded-lg" />
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[104px] rounded-lg" />)}</div>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="flex flex-col gap-4"><Skeleton className="h-[320px] rounded-lg" /><Skeleton className="h-[230px] rounded-lg" /></div>
+        <div className="flex flex-col gap-4"><Skeleton className="h-[360px] rounded-lg" /><Skeleton className="h-[320px] rounded-lg" /></div>
+      </div>
+    </div>
   );
 }
 
@@ -86,9 +117,10 @@ export function ProfileView({ handle = 'me', own = true, viewerId = null }) {
   const { hash } = useLocation();
   const [range, setRange] = useState('30');
   const [levels, setLevels] = useState(false);
+  const [picking, setPicking] = useState(false);
   useEffect(() => { if (hash && q.data) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }); }, [hash, q.data]);
   if (q.isError) return <ErrorState error={q.error} onRetry={q.refetch} />;
-  if (q.isPending) return <PageSkeleton />;
+  if (q.isPending) return <ProfileSkeleton />;
   const p = q.data;
   const tier = rankFor(p.rating).name;
   const strongest = [...p.topics].sort((a, b) => b.rating - a.rating).slice(0, 5);
@@ -113,14 +145,6 @@ export function ProfileView({ handle = 'me', own = true, viewerId = null }) {
           {own && <div className="flex gap-2"><Button variant="ghost" to="/settings"><Settings size={16} aria-hidden="true" /> Edit profile</Button><Button href="#share"><Share2 size={16} aria-hidden="true" /> Share</Button></div>}
         </div>
       </Card>
-      {own && <GithubProfilePanel userId={p.id} />}
-      {!own && <GithubProjectsPanel
-        userId={p.id}
-        editable={false}
-        viewerCanUpvote={!!viewerId && viewerId !== p.id}
-        viewerSignedIn={!!viewerId}
-        viewerId={viewerId}
-      />}
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Card pad="sm"><Stat label="Rating" value={fmt(p.rating)} delta={p.ratingMonth ? `+${p.ratingMonth} this month` : undefined} /></Card>
         <Card pad="sm"><Stat label="Score" value={fmt(p.score)} /></Card>
@@ -157,20 +181,32 @@ export function ProfileView({ handle = 'me', own = true, viewerId = null }) {
           </Card>
           <Card>
             <CardHead as="h3" title="Badges" />
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(110px,1fr))] gap-3">
-              {p.badges.map(([ic, name, earned]) => (
-                <div key={name} className={cn('flex flex-col items-center gap-2 rounded-lg border border-line bg-card-2 px-2.5 py-4 text-center text-[12.5px] font-semibold', !earned && 'opacity-45')}>
+            <div className="grid grid-cols-2 gap-3">
+              {p.badges.map(([ic, name, earned, how]) => (
+                <div key={name} title={how} className={cn('flex flex-col items-center gap-2 rounded-lg border border-line px-2.5 py-4 text-center text-[12.5px] font-semibold', earned ? 'bg-card-2' : 'border-dashed')}>
                   <span className={cn('grid size-13 place-items-center rounded-full', earned ? 'bg-grad text-on-accent shadow-btn' : 'bg-fill-2 text-muted')}><Icon name={ic} size={22} /></span>
-                  {name}<span className="sr-only">{earned ? '(earned)' : '(locked)'}</span>
+                  <span className={cn(!earned && 'text-muted')}>{name}<span className="sr-only"> {earned ? '(earned)' : '(locked)'}</span></span>
+                  {!earned && how && <span className="text-[11.5px] leading-snug font-normal text-muted">{how}</span>}
                 </div>
               ))}
             </div>
           </Card>
         </aside>
       </div>
-      <Modal open={levels} onClose={() => setLevels(false)} size="lg" title="Level details" footer={own && <Button to="/today" onClick={() => setLevels(false)}>Change levels</Button>}>
+      <div className="mt-6">
+        {own && <GithubProfilePanel userId={p.id} />}
+        {!own && <GithubProjectsPanel
+          userId={p.id}
+          editable={false}
+          viewerCanUpvote={!!viewerId && viewerId !== p.id}
+          viewerSignedIn={!!viewerId}
+          viewerId={viewerId}
+        />}
+      </div>
+      {own && <LevelPickerModal open={picking} onClose={() => setPicking(false)} />}
+      <Modal open={levels} onClose={() => setLevels(false)} size="lg" title="Level details" footer={own && <Button onClick={() => { setLevels(false); setPicking(true); }}>Change levels</Button>}>
         <Table compact head={['Topic', 'Level', 'Health', ['Rating', 'right'], ['Solved', 'right']]}>
-          {p.topics.map((t) => <tr key={t.slug}><td>{t.name}</td><td><Tag tone={t.level}>{LEVEL_LABEL[t.level]}</Tag></td><td><Status health={t.health} /></td><td className="text-right">{fmt(t.rating)}</td><td className="text-right">{t.solved}</td></tr>)}
+          {p.topics.map((t) => <tr key={t.slug}><td>{t.name}</td><td><Tag tone={t.level}>{LEVEL_LABEL[t.level]}</Tag></td><td><Status health={t.health} /></td><td className="text-right">{t.health === 'none' ? '—' : fmt(t.rating)}</td><td className="text-right">{t.health === 'none' ? '—' : t.solved}</td></tr>)}
         </Table>
       </Modal>
     </>
@@ -184,8 +220,15 @@ export function PublicProfilePage() {
   const { handle } = useParams();
   const viewer = useMe();
   const viewerId = viewer.data?.id;
-  return <div className="mx-auto max-w-[1240px] px-8 py-8 max-md:px-4">
-    <ProfileView handle={handle} own={false} viewerId={viewerId} />
-  </div>;
+  const soon = useProfile(handle).error?.code === 'PROFILE_NOT_PUBLIC';
+  return (
+    <div className="mx-auto max-w-[1240px] px-8 py-8 max-md:px-4">
+      {viewer.data && <Button size="sm" variant="ghost" className="mb-4" to="/today"><ArrowLeft size={15} aria-hidden="true" /> Back to the app</Button>}
+      {soon ? (
+        <EmptyState icon={Share2} title={`@${handle}’s public profile is opening soon`} action={viewer.data ? <Button size="sm" to="/profile">Your profile</Button> : <Button size="sm" to="/auth?mode=signup">Create your own</Button>}>
+          <p className="m-0 mt-1 max-w-[420px] text-[13px]">Rank, verified solves and badges will be shown here once public profiles go live.</p>
+        </EmptyState>
+      ) : <ProfileView handle={handle} own={false} viewerId={viewerId} />}
+    </div>
+  );
 }
-

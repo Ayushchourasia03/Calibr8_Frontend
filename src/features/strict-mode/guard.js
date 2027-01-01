@@ -23,6 +23,7 @@ export function initialGuardState(rules = STRICT) {
     lastAwaySeconds: 0,
     internalClipboard: '',
     counts: { pasteBlocked: 0, pasteAllowed: 0, largeInsertions: 0, shortAways: 0, longAways: 0, fullscreenExits: 0, awaySeconds: 0 },
+    fullscreenWaived: false, // the browser cannot go fullscreen, so coming back does not need it
     notice: null, // 'paste-blocked' | 'warned' | 'locked' | 'fullscreen' — what the UI should show
   };
 }
@@ -33,7 +34,7 @@ export function guardReducer(s, a) {
     case 'ENTER_FULLSCREEN':
       if (s.phase === PHASE.LOCKED || s.phase === PHASE.SUBMITTED) return s;
       if (s.phase === PHASE.AWAY) return guardReducer(s, { type: 'RETURN', at: a.at });
-      return { ...s, phase: s.phase === PHASE.OPENED ? PHASE.ACTIVE : s.phase, notice: s.notice === 'fullscreen' ? null : s.notice };
+      return { ...s, phase: s.phase === PHASE.OPENED ? PHASE.ACTIVE : s.phase, fullscreenWaived: !!a.waived, notice: s.notice === 'fullscreen' ? null : s.notice };
 
     case 'LEAVE': {
       // reason: 'hidden' | 'blur' | 'fullscreen-exit'
@@ -102,6 +103,9 @@ export function guardReducer(s, a) {
 export function awayFor(s, now) {
   return s.phase === PHASE.AWAY && s.awaySince ? (now - s.awaySince) / 1000 : 0;
 }
+
+/** Is the user really back? Visible and focused, and in fullscreen unless this browser has none. */
+export const canReturn = (s, { visible, focused, fullscreen }) => visible && focused && (fullscreen || s.fullscreenWaived);
 
 /** Can this paste go through? Pure helper used by the DOM layer before preventDefault. */
 export const pasteAllowed = (s, text) => !!text && text === s.internalClipboard;

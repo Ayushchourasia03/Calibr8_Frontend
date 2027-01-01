@@ -1,9 +1,13 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { config } from 'zod';
 import { App } from '@/app/App';
 import { renewSessionIfStale } from '@/api/client';
+import '@/styles/fonts.css';
 import '@/styles/index.css';
 import '@/styles/skins.css';
+
+config({ jitless: true }); // zod would otherwise try eval, which the content security policy blocks
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

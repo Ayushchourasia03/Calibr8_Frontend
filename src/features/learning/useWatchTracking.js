@@ -4,10 +4,13 @@ import { VIDEO } from '@/config';
 import { coverage, maxAllowedTime, mergeSegments } from '@/lib/segments';
 import { usePageVisibility, useInterval } from '@/hooks';
 
+/** The furthest second a viewer may jump to. */
+const reach = (segments, duration) => (coverage(segments, duration) >= VIDEO.watchedCoverage ? duration : maxAllowedTime(segments));
+
 /**
  * Concept-video rules (Spec 12.1):
  * - speeds 1×, 1.25×, 1.5× only
- * - no skipping ahead past what was watched
+ * - no skipping ahead past what was watched, until the video counts as watched
  * - pauses when the tab is hidden
  * - watched segments are reported every few seconds; 90% coverage = watched
  * Works with a real <video> (pass videoEl) or, when there is no source (mocks), a virtual clock.
@@ -20,6 +23,7 @@ export function useWatchTracking({ topic, duration, initialSegments = [], videoE
   const segStart = useRef(null);
   const visible = usePageVisibility();
   const el = videoEl;
+  const open = () => (segStart.current != null ? mergeSegments([...segments, [segStart.current, time]]) : segments);
 
   const closeSegment = useCallback((t) => {
     if (segStart.current == null) return;
@@ -45,6 +49,15 @@ export function useWatchTracking({ topic, duration, initialSegments = [], videoE
     if (el) el.playbackRate = s;
   };
 
+  /** Jump to a second you have already reached; anywhere once the video is watched. */
+  const seek = (to) => {
+    const t = Math.min(to, reach(open(), duration));
+    closeSegment(time);
+    if (playing) segStart.current = t;
+    setTime(t);
+    if (el) el.currentTime = t;
+  };
+
   // pause when the tab is hidden
   useEffect(() => { if (!visible && playing) pause(); }, [visible, playing, pause]);
 
@@ -63,7 +76,7 @@ export function useWatchTracking({ topic, duration, initialSegments = [], videoE
     if (!el) return;
     const onTime = () => setTime(el.currentTime);
     const onSeek = () => {
-      const max = Math.max(maxAllowedTime(segments), segStart.current != null ? time : 0);
+      const max = Math.max(reach(segments, duration), segStart.current != null ? time : 0);
       if (el.currentTime > max + 1) el.currentTime = max;
     };
     const onRate = () => { if (!VIDEO.speeds.includes(el.playbackRate)) el.playbackRate = speed; };
@@ -71,15 +84,14 @@ export function useWatchTracking({ topic, duration, initialSegments = [], videoE
     el.addEventListener('seeking', onSeek);
     el.addEventListener('ratechange', onRate);
     return () => { el.removeEventListener('timeupdate', onTime); el.removeEventListener('seeking', onSeek); el.removeEventListener('ratechange', onRate); };
-  }, [el, segments, time, speed]);
+  }, [el, segments, time, speed, duration]);
 
   // report progress every few seconds while playing
   useInterval(() => {
-    const open = segStart.current != null ? [[segStart.current, time]] : [];
-    endpoints.videoProgress(topic, mergeSegments([...segments, ...open])).catch(() => {});
+    endpoints.videoProgress(topic, open()).catch(() => {});
   }, playing ? VIDEO.progressReportMs : null);
 
-  const liveSegments = segStart.current != null ? mergeSegments([...segments, [segStart.current, time]]) : segments;
+  const liveSegments = open();
   const cov = coverage(liveSegments, duration);
-  return { time, playing, play, pause, speed, setSpeed, segments: liveSegments, coverage: cov, watched: cov >= VIDEO.watchedCoverage };
+  return { time, playing, play, pause, seek, speed, setSpeed, segments: liveSegments, coverage: cov, watched: cov >= VIDEO.watchedCoverage };
 }

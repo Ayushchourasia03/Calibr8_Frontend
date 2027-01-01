@@ -63,7 +63,8 @@ export function Toggle({ label, checked, onChange, srOnlyLabel, className, ...re
   );
 }
 
-const levelOn = { easy: 'bg-easy text-[#04140c]', medium: 'bg-medium text-[#1d1300]', hard: 'bg-hard text-[#210207]' };
+// the level colours are bright in dark themes and deep in light ones, so the text flips with them
+const levelOn = { easy: 'bg-easy text-on-success', medium: 'bg-medium text-on-warn', hard: 'bg-hard text-on-danger' };
 /** Radio group shown as a segmented pill. options: [{value, label}] */
 export function Segmented({ label, value, onChange, options, name, tone, className, size = 'md' }) {
   const auto = useId();
@@ -78,7 +79,7 @@ export function Segmented({ label, value, onChange, options, name, tone, classNa
             className={cn(
               'inline-flex cursor-pointer items-center gap-1.5 rounded-pill font-semibold whitespace-nowrap transition has-focus-visible:outline-3 has-focus-visible:outline-accent-2',
               size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-8 px-3.5 text-[13px]',
-              on ? (tone === 'level' ? levelOn[o.value] : 'bg-card-solid text-fg shadow-[0_2px_10px_-4px_rgba(0,0,0,.5)] ring-1 ring-line-strong') : 'text-muted hover:text-fg',
+              on ? (tone === 'level' ? levelOn[o.value] : 'bg-card-solid text-fg shadow-seg ring-1 ring-line-strong') : 'text-muted hover:text-fg',
             )}
           >
             <input type="radio" className="sr-only" name={name ?? auto} value={o.value} checked={on} onChange={() => onChange(o.value)} />

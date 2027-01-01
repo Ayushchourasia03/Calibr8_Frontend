@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { Code2, Info, Play, X } from 'lucide-react';
-import { useAlgorithm } from '@/api/hooks';
+import { BookOpen, Code2, Info, Video, X } from 'lucide-react';
+import { useAlgorithm, useAllProblems } from '@/api/hooks';
+import { problemsInTopic } from '@/lib/topics';
 import { cn } from '@/lib/utils';
+import { problemHref } from '@/features/problems';
 import { Accordion, Banner, Button, Card, CardHead, DiffTag, List, PageHeader, Query, RichText, Table, Tag } from '@/components/ui';
 
 function Walkthrough({ walk }) {
@@ -18,7 +20,7 @@ function Walkthrough({ walk }) {
           return (
             <div key={j} style={{ height: 30 + v * 2.6 }}
               className={cn('grid flex-1 items-end justify-items-center rounded-t-[8px] rounded-b-[4px] pb-1.5 font-mono text-xs font-bold transition-all duration-300',
-                gone ? 'bg-fill-2 text-muted opacity-25' : hit ? 'bg-success text-[#04140c]' : mid ? 'bg-accent-3 text-white ring-3 ring-accent-3/35' : j === s.lo || j === s.hi ? 'bg-accent text-white' : 'bg-fill-2 text-muted')}>
+                gone ? 'bg-fill-2 text-muted opacity-25' : hit ? 'bg-success text-on-success' : mid ? 'bg-accent-3 text-white ring-3 ring-accent-3/35' : j === s.lo || j === s.hi ? 'bg-accent text-white' : 'bg-fill-2 text-muted')}>
               {v}
             </div>
           );
@@ -34,16 +36,52 @@ function Walkthrough({ walk }) {
   );
 }
 
+/** Problems from the bank that use this idea, unsolved and easiest first. */
+function usePractice(topic) {
+  const all = useAllProblems().data?.items;
+  const order = { easy: 0, medium: 1, hard: 2 };
+  const rows = topic ? problemsInTopic(topic, all) : [];
+  return { total: rows.length, list: [...rows].sort((a, b) => (a.status === 'solved') - (b.status === 'solved') || order[a.difficulty] - order[b.difficulty]).slice(0, 5) };
+}
+
+function PracticeCard({ practice, topic }) {
+  return (
+    <Card>
+      <CardHead as="h3" title="Practise this" />
+      {practice.list.length ? (
+        <List>{practice.list.map((p) => <div key={p.id} className="flex w-full items-center gap-3"><Link className="grow font-semibold" to={problemHref(p)}>{p.title}</Link><DiffTag difficulty={p.difficulty} /></div>)}</List>
+      ) : <p className="m-0 text-[13px] text-muted">Problems for this are being added.</p>}
+      <Button variant="link" className="mt-3" to={`/library/${topic}`}>See the whole topic</Button>
+    </Card>
+  );
+}
+
+/** An algorithm whose lesson is not written yet: say so, and offer what does exist. */
+function LessonSoon({ a, practice }) {
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <Card>
+        <CardHead title="This lesson is being written" />
+        <p className="text-muted">It will have a plain explanation, a step-by-step visual, the thought process, trade-offs and common mistakes, like the one for binary search.</p>
+        <p className="text-muted">Until then, the problems beside this use the idea, easiest first.</p>
+        <div className="mt-4 flex flex-wrap gap-2"><Button to="/algorithms/binary-search"><BookOpen size={16} aria-hidden="true" /> See a finished lesson</Button><Button variant="ghost" to="/algorithms">All algorithms</Button></div>
+      </Card>
+      <PracticeCard practice={practice} topic={a.topic} />
+    </div>
+  );
+}
+
 export function AlgorithmPage() {
   const { slug } = useParams();
   const q = useAlgorithm(slug);
+  const practice = usePractice(q.data?.topic);
   return (
     <Query q={q}>
       {(a) => (
         <>
-          <PageHeader crumbs={[['Library', '/library'], ['Algorithms', '/algorithms'], [a.name]]} title={a.name} lead={a.summary} actions={<Button to="/problems"><Code2 size={16} aria-hidden="true" /> Practise ({a.practice.length})</Button>} />
-          <div className="mb-6 flex flex-wrap gap-1.5"><Tag tone="accent">{a.category}</Tag><Tag className="font-mono">{a.time} time</Tag><Tag className="font-mono">{a.space} space</Tag></div>
-          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <PageHeader crumbs={[['Library', '/library'], ['Algorithms', '/algorithms'], [a.name]]} title={a.name} lead={a.summary} actions={practice.total > 0 && <Button to={`/library/${a.topic}`}><Code2 size={16} aria-hidden="true" /> Practise ({practice.total})</Button>} />
+          <div className="mb-6 flex flex-wrap gap-1.5"><Tag tone="accent">{a.category}</Tag><Tag className="font-mono">{a.time} time</Tag>{a.space && <Tag className="font-mono">{a.space} space</Tag>}</div>
+          {a.soon ? <LessonSoon a={a} practice={practice} /> : <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
             <div className="flex flex-col gap-4">
               <Card><CardHead title="Plain explanation" /><p className="m-0 text-muted">{a.explanation}</p></Card>
               <Card><CardHead title="Visual walk-through"><span className="text-[13px] text-muted">Find {a.walk.target}</span></CardHead><Walkthrough walk={a.walk} /></Card>
@@ -60,13 +98,10 @@ export function AlgorithmPage() {
               </Card>
             </div>
             <aside className="flex flex-col gap-4 lg:sticky lg:top-[94px]">
-              <Card>
-                <CardHead as="h3" title="Linked practice" />
-                <List>{a.practice.map(([id, n, d]) => <div key={id} className="flex w-full items-center gap-3"><Link className="grow font-semibold" to={`/problems/${id}`}>{n}</Link><DiffTag difficulty={d} /></div>)}</List>
-              </Card>
-              <Card variant="feature"><CardHead as="h3" title="Concept video" sub="Why halving works, in 6 minutes." /><Button variant="soft" block to="/videos/binary-search"><Play size={15} aria-hidden="true" /> Watch</Button></Card>
+              <PracticeCard practice={practice} topic={a.topic} />
+              <Card variant="feature"><CardHead as="h3" title="Concept video" sub="Why halving works, in about 6 minutes." /><Tag><Video size={13} aria-hidden="true" /> Coming soon</Tag></Card>
             </aside>
-          </div>
+          </div>}
         </>
       )}
     </Query>

@@ -1,12 +1,24 @@
 import { useEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { qk, useCompleteGithubLink, useOAuthComplete } from '@/api/hooks';
+import { qk, useActiveTheme, useCompleteGithubLink, useMe, useOAuthComplete } from '@/api/hooks';
 import { useToast } from '@/components/ui';
 import { safeNext } from '@/lib/auth';
 import { OAUTH_ERRORS, startGithubProfileLink, takeOAuthState } from '@/lib/oauth';
-import { ThemeProvider } from '@/theme/ThemeProvider';
+import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { AnanyaWidget } from '@/components/ai/AnanyaWidget';
+
+/** A theme equipped on one device shows on every device: the account's choice wins over this browser's. */
+function SkinSync() {
+  const { data: me } = useMe();
+  const { data } = useActiveTheme(me?.id);
+  const { setSkin } = useTheme();
+  const active = data?.activeTheme;
+  useEffect(() => {
+    if (active) setSkin(active);
+  }, [active, setSkin]);
+  return null;
+}
 
 /**
  * Root of every route.
@@ -25,7 +37,7 @@ export function RootLayout() {
 
   useEffect(() => {
     const onSession = (e) => { if (!e.detail?.signedIn) qc.resetQueries(); };
-    const onStorage = (e) => { if (e.key === 'calibr8.token') qc.resetQueries(); };
+    const onStorage = (e) => { if (e.key === 'calibr8.token' || (e.key === 'calibr8.session' && !e.oldValue !== !e.newValue)) qc.resetQueries(); };
     window.addEventListener('calibr8:session', onSession);
     window.addEventListener('storage', onStorage);
     return () => { window.removeEventListener('calibr8:session', onSession); window.removeEventListener('storage', onStorage); };
@@ -113,7 +125,8 @@ export function RootLayout() {
   }, [loc.search]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <ThemeProvider defaultTheme={loc.pathname === '/' ? 'dark' : 'light'}>
+    <ThemeProvider>
+      <SkinSync />
       <Outlet />
       <AnanyaWidget />
     </ThemeProvider>

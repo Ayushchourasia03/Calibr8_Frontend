@@ -1,3 +1,4 @@
+export { QuickCheck } from './QuickCheck';
 export { SolvePage, useAttempt } from './SolvePage';
 export { ResultPage, GradedQuestion } from './ResultPage';
 export { DryRunPage } from './DryRunPage';

@@ -1,3 +1,4 @@
+import { safeHttpUrl } from '@/lib/utils';
 import { useState } from 'react';
 import { Building2, CalendarDays, Code2, ExternalLink, GitFork, MapPin, RefreshCw, Star } from 'lucide-react';
 import { useGithubProfile, useRefreshGithubProfile } from '@/api/hooks';
@@ -8,15 +9,6 @@ import { GithubProjectsPanel } from './GithubProjectsPanel';
 
 const DAY_MS = 86_400_000;
 const HEAT_TONES = ['bg-heat-0', 'bg-heat-1', 'bg-heat-2', 'bg-heat-3', 'bg-heat-4'];
-
-function safeHttpUrl(value) {
-  try {
-    const url = new URL(value);
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
-  } catch {
-    return null;
-  }
-}
 
 function formatDate(value) {
   const timestamp = typeof value === 'number' ? value : Date.parse(value);

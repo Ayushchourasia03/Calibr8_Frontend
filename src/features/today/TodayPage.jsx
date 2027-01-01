@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import { Link } from 'react-router';
-import { CalendarCheck, Check, ChevronRight, Coins, Info, Layers, List as ListIcon, Lock, Play, Settings, ShieldCheck, Snowflake, Star, Video, Zap } from 'lucide-react';
+import { CalendarCheck, Check, ChevronRight, Coins, Info, Layers, List as ListIcon, Lock, Play, RefreshCw, Settings, ShieldCheck, Snowflake, Star, Video, Zap } from 'lucide-react';
 import { useDaily, useMe, useRevision, useTopics } from '@/api/hooks';
 import { LEVEL_LABEL } from '@/config';
 import { tierProgress } from '@/lib/scoring';
@@ -9,7 +9,7 @@ import { cn, fmt } from '@/lib/utils';
 import { Banner, Button, Card, CardHead, DiffTag, ErrorState, Eyebrow, HealthLegend, Icon, IconBox, List, PageHeader, PageSkeleton, SectionHead, Stat, Status, Tag, TierBadge, TierTrack } from '@/components/ui';
 import { WeekStrip } from '@/components/layout/WeekStrip';
 import { LevelPickerModal } from '@/components/modals/LevelPickerModal';
-import { DailyPractice } from './DailyPractice';
+import { DailyPractice, useDailyCs } from './DailyPractice';
 
 function greeting() {
   const h = new Date().getHours();
@@ -52,7 +52,7 @@ function DailyCard({ daily }) {
       <div className="mt-3 mb-5.5 flex flex-wrap items-center gap-4.5 text-sm text-muted">
         <span className="inline-flex items-center gap-1.5"><Layers size={15} aria-hidden="true" />{daily.topic}</span>
         <DiffTag difficulty={daily.difficulty} />
-        <span className="inline-flex items-center gap-1.5"><Star size={15} aria-hidden="true" />{daily.points} points</span>
+        <span className="inline-flex items-center gap-1.5"><Star size={15} aria-hidden="true" />{daily.points ? `${daily.points} points` : 'Full points on your first solve'}</span>
         {daily.done && r && <span className="inline-flex items-center gap-1.5"><Coins size={15} aria-hidden="true" />+{r.coins} coins</span>}
         {r?.verified && <span className="inline-flex items-center gap-1.5"><ShieldCheck size={15} aria-hidden="true" />Verified</span>}
       </div>
@@ -60,12 +60,12 @@ function DailyCard({ daily }) {
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-card-2 p-4">
         {daily.done ? (
           <>
-            <div><b>Ready for more?</b><p className="m-0 text-[13px] text-muted">Keep the momentum with another problem. Every first solve adds points and rating.</p></div>
+            <div className="min-w-[240px] flex-1"><b>Ready for more?</b><p className="m-0 text-[13px] text-muted">Keep the momentum with another problem. Every first solve adds points and rating.</p></div>
             {daily.stretch?.[0] ? <Button to={`/problems/${daily.stretch[0].problemId}`}><Zap size={16} aria-hidden="true" /> Take a stretch question</Button> : <Button to="/problems"><Zap size={16} aria-hidden="true" /> Pick another problem</Button>}
           </>
         ) : (
           <>
-            <div><b>Choose a mode and start</b><p className="m-0 text-[13px] text-muted">Relaxed for learning, strict to prove it. A new question arrives at midnight (India time).</p></div>
+            <div className="min-w-[240px] flex-1"><b>Ready when you are</b><p className="m-0 text-[13px] text-muted">It opens in relaxed mode; switch to strict inside to prove it. A new question arrives at midnight (India time).</p></div>
             <Button to={`/problems/${daily.problemId}`}>Open question</Button>
           </>
         )}
@@ -105,12 +105,15 @@ export function TodayPage() {
   const me = useMe().data;
   const daily = useDaily();
   const topics = useTopics();
-  const revision = useRevision({ enabled: USE_MOCKS });
+  const revision = useRevision();
   const [levelsOpen, setLevelsOpen] = useState(false);
+  useDailyCs(); // starts with the daily question instead of after it; DailyPractice reads the same query
   if (daily.isError) return <ErrorState error={daily.error} onRetry={daily.refetch} />;
   if (!me || daily.isPending) return <PageSkeleton />;
   const d = daily.data;
   const tp = tierProgress(me.rating);
+  const recent = d.history?.filter((h) => h.istDate !== d.istDate).slice(0, 3);
+  const due = revision.data?.queue.filter((r) => r.due === 'today').length ?? 0;
   const weak = (topics.data ?? []).filter((t) => t.health === 'weak' || t.health === 'better').sort((a, b) => a.rating - b.rating).slice(0, 4);
   const dateLabel = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -126,20 +129,23 @@ export function TodayPage() {
         <Banner className="mb-4">Calibrating: day {me.calibrationDay} of about 15. Your tier is revealed once your score passes the threshold. <Link to="/reveal">Preview the reveal</Link></Banner>
       )}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex min-w-0 flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-5">
           <DailyCard daily={d} />
+
+          <DailyPractice />
 
           <Card pad="sm" className="flex flex-wrap items-center gap-3">
             <b className="mr-auto text-[15px]">Keep learning</b>
+            {due > 0 && <Button size="sm" variant="soft" to="/revise"><RefreshCw size={15} aria-hidden="true" /> {due} to revise</Button>}
             <Button size="sm" variant="soft" to="/study"><Video size={15} aria-hidden="true" /> CS fundamentals lessons</Button>
-            <Button size="sm" variant="ghost" to="/library">Problems by topic</Button>
+            <Button size="sm" variant="ghost" to="/library">Topics in order</Button>
           </Card>
 
-          {d.history && (
+          {recent?.length > 0 && (
             <section aria-labelledby="hist-t">
               <SectionHead id="hist-t" title="Recent daily questions"><Link to="/problems" className="inline-flex items-center gap-1">All problems <ChevronRight size={14} aria-hidden="true" /></Link></SectionHead>
               <div className="grid gap-3 md:grid-cols-3">
-                {d.history.filter((h) => h.istDate !== d.istDate).slice(0, 3).map((h) => (
+                {recent.map((h) => (
                   <Card key={h.istDate} pad="sm" to={`/problems/${h.problemId}`}>
                     <div className="flex items-center justify-between"><Tag tone={h.completed ? 'ok' : 'warn'}>{h.completed ? 'Solved' : 'Missed'}</Tag><span className="text-xs text-muted">{new Date(`${h.istDate}T12:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span></div>
                     <h4 className="mt-3 mb-0">{h.title}</h4>
@@ -149,8 +155,6 @@ export function TodayPage() {
               </div>
             </section>
           )}
-
-          <DailyPractice />
 
           {d.stretch?.length > 0 && <section aria-labelledby="st-t">
             <SectionHead id="st-t" title="Stretch chain"><span>Solve one and the next appears</span></SectionHead>
@@ -181,28 +185,25 @@ export function TodayPage() {
 
         <aside className="flex flex-col gap-4" aria-label="Your progress">
           <Card>
-            <CardHead as="h3" title="This week"><span className="text-[13px] text-muted">{me.streak}-day streak</span></CardHead>
+            <CardHead as="h3" title="This week" />
             <WeekStrip />
             <p className="mt-4 mb-0 flex items-center gap-1.5 text-[13px] text-muted">{me.freezes > 0 ? <><Snowflake size={14} aria-hidden="true" /> {me.freezes} streak freezes left.</> : <>Longest streak: <b className="text-fg">{me.longestStreak} days</b></>}</p>
           </Card>
           <Card>
-            <div className="grid grid-cols-2 gap-3">
-              <Stat label="Score" value={fmt(me.score)} delta={me.scoreWeek ? `+${me.scoreWeek} this week` : undefined} />
-              <Stat label="Rating" value={fmt(me.rating)} note={tp.rank.name} />
-              <Stat label="Coins" value={fmt(me.coins)} delta={me.coinsEarnedToday ? `+${me.coinsEarnedToday} today` : undefined} />
-              <Stat label="Streak" value={`${me.streak} days`} note={`Longest ${me.longestStreak}`} />
+            <CardHead as="h3" title="Your progress"><TierBadge tier={tp.rank.name} /></CardHead>
+            <div className="mb-4 grid grid-cols-3 gap-3">
+              <Stat size="sm" label="Score" value={fmt(me.score)} delta={me.scoreWeek ? `+${me.scoreWeek} this week` : undefined} />
+              <Stat size="sm" label="Rating" value={fmt(me.rating)} />
+              <Stat size="sm" label="Coins" value={fmt(me.coins)} delta={me.coinsEarnedToday ? `+${me.coinsEarnedToday} today` : undefined} />
             </div>
-          </Card>
-          <Card>
-            <CardHead as="h3" title="Your tier"><TierBadge tier={tp.rank.name} /></CardHead>
             <TierTrack current={tp.rank.name} progress={tp.progress} />
-            <div className="mt-4 flex justify-between text-[13px] text-muted"><span>Rating <b className="text-fg">{fmt(me.rating)}</b></span>{tp.next && <span>{tp.next.name} at <b className="text-fg">{fmt(tp.next.min)}</b></span>}</div>
+            {tp.next && <p className="mt-3 mb-0 text-[13px] text-muted">Next tier: {tp.next.name}, at a rating of <b className="text-fg">{fmt(tp.next.min)}</b></p>}
             {me.demotionShieldDays > 0 && <p className="mt-2 mb-0 text-[13px] text-muted">Demotion shield: {me.demotionShieldDays} days left.</p>}
           </Card>
           <Card>
             <CardHead as="h3" title="Your levels"><button type="button" className="cursor-pointer text-[13px] font-semibold text-accent-text" onClick={() => setLevelsOpen(true)}>Edit</button></CardHead>
             <ul className="m-0 list-none p-0">
-              {(topics.data ?? []).filter((t) => t.chosen !== false).slice(0, 6).map((t) => (
+              {(topics.data ?? []).filter((t) => t.chosen !== false).slice(0, 5).map((t) => (
                 <li key={t.slug} className="flex items-center gap-2.5 border-b border-line py-2 text-[14px] last:border-b-0">
                   <span className="grow truncate">{t.name}</span>
                   <Status health={t.health} />
@@ -214,7 +215,7 @@ export function TodayPage() {
           </Card>
           <JudgingCard />
           {weak.length > 0 && <Card>
-            <CardHead as="h3" title="Weak spots"><Link to="/revise?tab=weak" className="text-[13px]">Dashboard</Link></CardHead>
+            <CardHead as="h3" title="Weak spots"><Link to="/revise?tab=weak" className="text-[13px]">See all</Link></CardHead>
             <List>
               {weak.map((t) => (
                 <Fragment key={t.slug}>

@@ -76,7 +76,7 @@ export function TierTrack({ current, progress }) {
               <span
                 className={cn(
                   `tier-gem-${t.name.toLowerCase()} block rotate-45 rounded-[3px] bg-[image:var(--tier-c)] transition-transform duration-300`,
-                  on ? 'size-3.5 ring-2 ring-[var(--card-solid)] ring-offset-0 shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent)_35%,transparent),0_4px_12px_-2px_rgba(0,0,0,.5)]' : 'size-2.5',
+                  on ? 'size-3.5 ring-2 ring-[var(--card-solid)] ring-offset-0 shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent)_35%,transparent)]' : 'size-2.5',
                   i > idx && 'opacity-30 grayscale',
                 )}
               />

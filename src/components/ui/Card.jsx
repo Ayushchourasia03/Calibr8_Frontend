@@ -9,7 +9,7 @@ const pads = { none: 'p-0 overflow-hidden', sm: 'p-4', md: 'p-6' };
  */
 export function Card({ as: As = 'section', variant = 'default', pad = 'md', to, className, children, ...rest }) {
   const cls = cn(
-    'relative min-w-0 rounded-lg border border-line bg-card shadow-card glass',
+    'relative min-w-0 rounded-lg border border-line bg-card shadow-card card-glass',
     pads[pad],
     variant === 'feature' && 'border-line-strong bg-grad-soft shadow-glow',
     variant === 'danger' && 'border-danger/55',
