@@ -10,7 +10,7 @@ export function AlgorithmsPage() {
   const [cat, setCat] = useState('All');
   return (
     <>
-      <PageHeader crumbs={[['Library', '/library'], ['Algorithms']]} title="Algorithms" lead="Each entry: a plain explanation, a visual walk-through, the thought process, complexity and trade-offs, common mistakes and linked practice." />
+      <PageHeader crumbs={[['Library', '/library'], ['Algorithms']]} title="Algorithms" lead="Each entry: a plain explanation, a visual walk-through, the thought process, complexity and trade-offs, common mistakes and linked practice. Lessons marked Ready are written; the others already link to problems." />
       <Query q={q}>
         {(data) => <AlgoList data={data} text={text} setText={setText} cat={cat} setCat={setCat} />}
       </Query>
@@ -41,10 +41,10 @@ function AlgoList({ data, text, setText, cat, setCat }) {
         <section key={c} className="mt-6" aria-label={c}>
           <SectionHead title={c} />
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(190px,1fr))]">
-            {items.map(([slug, name, cx, read]) => (
+            {items.map(([slug, name, cx, ready]) => (
               <Card key={slug} pad="sm" to={`/algorithms/${slug}`}>
                 <b>{name}</b>
-                <div className="mt-2 flex items-center justify-between"><Tag className="font-mono">{cx}</Tag>{read && <Tag tone="ok"><Check size={12} aria-label="Read" /></Tag>}</div>
+                <div className="mt-2 flex items-center justify-between"><Tag className="font-mono">{cx}</Tag>{ready && <Tag tone="ok"><Check size={12} aria-hidden="true" /> Ready · start here</Tag>}</div>
               </Card>
             ))}
           </div>

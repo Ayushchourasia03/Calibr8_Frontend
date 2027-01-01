@@ -173,9 +173,8 @@ function AcceptedSubmit({ sub, problemId, hasSolution, onSolution, next }) {
   ].filter(Boolean);
   return (
     <div className="accept-panel relative overflow-hidden rounded-[14px] border border-success/35 p-4" role="status">
-      <span aria-hidden="true" className="pointer-events-none absolute -top-20 -right-16 size-56 rounded-full bg-success opacity-[0.12] blur-3xl" />
       <div className="relative flex flex-wrap items-center gap-3.5">
-        <span className="accept-check grid size-11 shrink-0 place-items-center rounded-full bg-success text-white shadow-[0_10px_24px_-10px_var(--success)]">
+        <span className="accept-check grid size-11 shrink-0 place-items-center rounded-full bg-success text-on-success">
           <Check size={22} strokeWidth={3} aria-hidden="true" />
         </span>
         <div className="min-w-0 grow">

@@ -47,6 +47,9 @@ function PasswordInput({ field, ...rest }) {
   );
 }
 
+/** The server needs a name; someone who skips it gets this one until they set theirs in Settings. */
+const NO_NAME = 'Learner';
+
 function AuthForm({ mode, onDone }) {
   const login = useLogin();
   const signup = useRegister();
@@ -54,20 +57,20 @@ function AuthForm({ mode, onDone }) {
   const toast = useToast();
   const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(mode === 'signup' ? signupSchema : loginSchema) });
   const submit = handleSubmit(async ({ name, email, password }) => {
-    const res = await m.mutateAsync({ name, email, password }).catch(() => null); // the banner shows the reason
+    const res = await m.mutateAsync({ name: name || NO_NAME, email, password }).catch(() => null); // the banner shows the reason
     if (res) onDone(res);
   });
   return (
     <form onSubmit={submit} noValidate>
-      {mode === 'signup' && (
-        <Field label="Name" error={errors.name?.message}>{(a) => <Input {...a} autoComplete="name" placeholder="Your name" {...register('name')} />}</Field>
-      )}
       <Field label="Email" error={errors.email?.message}>
         {(a) => <Input {...a} icon={Mail} type="email" autoComplete="email" placeholder="you@college.edu" {...register('email')} />}
       </Field>
       <Field label="Password" error={errors.password?.message} hint={mode === 'signup' && !errors.password ? 'At least 8 characters. Avoid common passwords.' : undefined}>
         {(a) => <PasswordInput {...a} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} placeholder={mode === 'signup' ? 'Create a password' : 'Your password'} field={register('password')} />}
       </Field>
+      {mode === 'signup' && (
+        <Field label="Name (optional)" error={errors.name?.message} hint="You can add or change it later in Settings.">{(a) => <Input {...a} autoComplete="name" placeholder="What should we call you?" {...register('name')} />}</Field>
+      )}
       {mode === 'signup' && (
         <div className="mb-4">
           <label className="flex items-start gap-2 text-[13px]">
@@ -137,13 +140,13 @@ export function AuthPage() {
             },
           ]}
         />
-      </Card>
-      <div className="mt-5 w-[min(460px,100%)] animate-rise text-center [animation-delay:.1s]">
+        <div className="mt-5 border-t border-line pt-4 text-center">
         <Button variant="ghost" to="/problems" className="w-full">
           <Compass size={16} aria-hidden="true" /> Explore as a guest <ArrowRight size={15} aria-hidden="true" />
         </Button>
         <p className="mt-2.5 mb-0 text-[12.5px] text-subtle">Browse every page without an account. You only need one to submit, save progress or buy.</p>
-      </div>
+        </div>
+      </Card>
     </div>
   );
 }

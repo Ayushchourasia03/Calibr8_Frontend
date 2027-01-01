@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
-import { Check, Coins, Flame, Gem, Share2, X, Zap } from 'lucide-react';
+import { Check, Clock, Coins, Flame, Gem, Share2, X, Zap } from 'lucide-react';
 import { useProblem, useProblems, useReflection, useSubmission } from '@/api/hooks';
 import { attemptLog } from '@/lib/localData';
+import { QuickCheck } from './QuickCheck';
+import { useNextProblem } from './useNextProblem';
 import { cn } from '@/lib/utils';
 import { Accordion, Banner, Button, Card, CardHead, DiffTag, ErrorState, Input, List, PageHeader, PageSkeleton, Ring, Tag, TierLadder, useToast } from '@/components/ui';
 
@@ -51,10 +53,13 @@ export function ResultPage() {
   const latestId = params.get('s') || state?.submission?.id || attemptLog.list(problemId)[0]?.id;
   const subQ = useSubmission(latestId, state?.submission?.id === latestId ? state.submission : undefined);
   const sub = subQ.data;
-  const similar = useProblems(p ? { topic: p.topic.name } : undefined).data?.items?.filter((x) => x.id !== problemId).slice(0, 3) ?? [];
+  const similar = useProblems({ topic: p?.topic.name, page: 1, limit: 4 }, { enabled: !!p }).data?.items?.filter((x) => x.id !== problemId).slice(0, 3) ?? [];
   const reflection = useReflection();
   const toast = useToast();
   const [idea, setIdea] = useState('');
+  const next = useNextProblem(p, sub?.verdict === 'accepted');
+  const [checking, setChecking] = useState(false);
+  const [released, setReleased] = useState(false);
   if (!latestId) {
     return (
       <>
@@ -68,6 +73,7 @@ export function ResultPage() {
 
   const accepted = sub.verdict === 'accepted';
   const stats = sub.stats;
+  const pending = sub.integrity === 'pending' && !released;
   const rungs = [1, 2, 3].map((t) => ({ tier: t, note: ['Brute force', 'Better', 'Optimal'][t - 1], points: t <= sub.tier ? '✓' : '—', reached: t <= sub.tier }));
 
   return (
@@ -89,9 +95,16 @@ export function ResultPage() {
           <div className="flex flex-wrap gap-1.5">
             {sub.coins > 0 && <span className="inline-flex h-10 items-center gap-2 rounded-pill border border-line bg-card-2 px-3 text-[13px]"><Coins size={15} className="text-accent-text" aria-hidden="true" /><b>+{sub.coins} coins</b></span>}
             {stats && <span className="inline-flex h-10 items-center gap-2 rounded-pill border border-line bg-card-2 px-3 text-[13px]"><Gem size={15} className="text-accent-text" aria-hidden="true" /><b>Rating {stats.rating}</b></span>}
-            {stats && <span className="inline-flex h-10 items-center gap-2 rounded-pill border border-line bg-card-2 px-3 text-[13px]"><Flame size={15} className="animate-flame text-[#ff8a3d]" aria-hidden="true" /><b>{stats.streak}</b></span>}
+            {stats && <span className="inline-flex h-10 items-center gap-2 rounded-pill border border-line bg-card-2 px-3 text-[13px]"><Flame size={15} className="animate-flame text-streak" aria-hidden="true" /><b>{stats.streak}</b></span>}
           </div>
         </div>
+        {pending && (
+          <Banner tone="warn" icon={Clock} className="mt-4">
+            <span className="flex flex-wrap items-center gap-3"><span className="grow">Your strict bonus is waiting for a one-minute quick check.</span><Button size="sm" onClick={() => setChecking(true)}>Take the quick check</Button></span>
+          </Banner>
+        )}
+        {released && <Banner tone="success" className="mt-4">Quick check passed. Your strict bonus is released.</Banner>}
+        {checking && <QuickCheck attemptId={state?.attemptId ?? `strict:${problemId}`} code={attemptLog.list(problemId).find((a) => a.id === sub.id)?.code ?? ''} onSkip={() => setChecking(false)} onPassed={() => { setChecking(false); setReleased(true); }} />}
         {sub.dailyReward?.granted && <Banner tone="success" className="mt-4">This was today's daily problem: +{sub.dailyReward.coins} coins and your streak moved up.</Banner>}
       </Card>
 
@@ -117,8 +130,8 @@ export function ResultPage() {
           )}
 
           <Card aria-labelledby="rf-t">
-            <CardHead title="What was the key idea?" sub="One line. It is saved with your notes for this problem." />
-            <form className="flex flex-wrap gap-2" onSubmit={async (e) => { e.preventDefault(); await reflection.mutateAsync({ attemptId: `relaxed:${problemId}`, text: idea }); toast('Saved to your notes'); }}>
+            <CardHead title="What was the key idea?" sub="One line. It is saved with your notes for this problem, on this device." />
+            <form className="flex flex-wrap gap-2" onSubmit={async (e) => { e.preventDefault(); await reflection.mutateAsync({ attemptId: `relaxed:${problemId}`, text: idea }); toast('Saved on this device'); }}>
               <label htmlFor="rf" className="sr-only">Key idea</label>
               <Input id="rf" className="min-w-[240px] flex-1" value={idea} onChange={(e) => setIdea(e.target.value)} placeholder="e.g. Sort first, then move two pointers inwards" maxLength={200} />
               <Button type="submit" disabled={!idea.trim()} loading={reflection.isPending}>Save</Button>
@@ -148,11 +161,11 @@ export function ResultPage() {
           )}
           <Card variant="feature">
             <CardHead as="h3" title="Keep going" sub={accepted ? 'Pick the next problem while you are warm.' : 'Fix it and submit again. Only your best result counts.'} />
-            {accepted ? <Button block to="/problems"><Zap size={16} aria-hidden="true" /> Next problem</Button> : <Button block to={`/solve/${problemId}`}>Back to the editor</Button>}
+            {accepted ? <Button block to={next ? `/solve/${next.id}` : '/problems'}><Zap size={16} aria-hidden="true" /> <span className="truncate">{next ? `Next: ${next.title}` : 'Pick another problem'}</span></Button> : <Button block to={`/solve/${problemId}`}>Back to the editor</Button>}
             <Button block variant="ghost" className="mt-2" to="/today">Back to today</Button>
           </Card>
           <Card>
-            <CardHead as="h3" title="Share this solve" sub="Verified stats only." />
+            <CardHead as="h3" title="Share this solve" sub="Your card shows your score, rating and solved count." />
             <Button block variant="soft" to="/profile#share"><Share2 size={16} aria-hidden="true" /> Create card</Button>
           </Card>
         </aside>

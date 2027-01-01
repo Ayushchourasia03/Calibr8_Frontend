@@ -63,7 +63,7 @@ function Ledger({ first, hasMore }) {
           <Button size="sm" variant="ghost" loading={older.isFetching} onClick={() => (older.data ? older.fetchNextPage() : older.refetch())}>Load older entries</Button>
         </div>
       )}
-      <p className="mt-2 text-xs text-muted">Every change is a ledger entry; nothing is overwritten.</p>
+      <p className="mt-2 text-xs text-muted">Every coin you earn or spend is listed here.</p>
     </>
   );
 }
@@ -118,7 +118,7 @@ export function StorePage() {
             <div className="mb-6 grid gap-4 md:grid-cols-3">
               <Card variant="feature" pad="sm"><div className="flex items-center gap-3"><Coin size={40} /><Stat label="Coin balance" value={fmt(s.coins)} delta={me.coinsEarnedToday ? `+${me.coinsEarnedToday} today` : undefined} /></div></Card>
               <Card pad="sm"><div className="flex items-center gap-3"><IconBox><Sparkles size={18} aria-hidden="true" /></IconBox><Stat label="Themes owned" value={s.themes.filter((t) => t.owned && THEME_IDS.includes(t.id)).length} note={`of ${THEME_IDS.length}`} /></div></Card>
-              <Card pad="sm"><div className="flex items-center gap-3"><IconBox><Star size={18} aria-hidden="true" /></IconBox><Stat label="Score (not spendable)" value={fmt(s.score ?? me.score)} /></div></Card>
+              <Card pad="sm"><div className="flex items-center gap-3"><IconBox><Star size={18} aria-hidden="true" /></IconBox><div className="min-w-0 text-[13px]"><b className="text-[14px]">How to earn coins</b><p className="m-0 text-muted">+1 for visiting each day, +2 for <Link to="/today">today’s question</Link>.</p></div></div></Card>
             </div>
             )}
             {s.offline && (
@@ -174,7 +174,7 @@ export function StorePage() {
                     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                       {s.avatars.map((a) => (
                         <Card key={a.id} pad="sm" className="text-center">
-                          <Avatar initials={a.glyph} size={64} className="mx-auto" style={{ background: a.grad }} />
+                          <Avatar initials={me?.initials ?? a.glyph} size={64} className="mx-auto" style={{ background: a.grad }} />
                           <div className="mt-3"><b>{a.name}</b></div><Price coins={a.coins} />
                           <div><Button size="sm" variant="soft" className="mt-3" onClick={gate(() => setBuying(a))}>Buy</Button></div>
                         </Card>
@@ -230,7 +230,7 @@ export function StorePage() {
                     <dt className="text-muted">Balance after</dt><dd className={cn('m-0 font-semibold', s.coins < buying.coins && 'text-danger')}>{s.coins >= buying.coins ? fmt(s.coins - buying.coins) : `Not enough coins (you have ${fmt(s.coins)})`}</dd>
                   </dl>
                   {purchase.isError && <Banner tone="danger" className="mt-3">{purchase.error.message}</Banner>}
-                  {s.coins < buying.coins && <p className="mt-3 text-[13px] text-muted">Earn more by solving{buying.inr ? `, or buy it for ₹${buying.inr} instead` : ''}.</p>}
+                  {s.coins < buying.coins && <p className="mt-3 text-[13px] text-muted">You need {fmt(buying.coins - s.coins)} more coins. <Link to="/today">Earn them with today’s question</Link>{buying.inr ? `, or buy it for ₹${buying.inr} instead` : ''}.</p>}
                 </>
               )}
             </Modal>

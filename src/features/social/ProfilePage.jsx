@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { LevelPickerModal } from '@/components/modals/LevelPickerModal';
 import { useLocation, useParams } from 'react-router';
 import { ArrowLeft, Building2, Copy, Download, Lightbulb, Settings, Share2, ShieldCheck, Video } from 'lucide-react';
 import { useMe, useProfile } from '@/api/hooks';
@@ -116,6 +117,7 @@ export function ProfileView({ handle = 'me', own = true, viewerId = null }) {
   const { hash } = useLocation();
   const [range, setRange] = useState('30');
   const [levels, setLevels] = useState(false);
+  const [picking, setPicking] = useState(false);
   useEffect(() => { if (hash && q.data) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }); }, [hash, q.data]);
   if (q.isError) return <ErrorState error={q.error} onRetry={q.refetch} />;
   if (q.isPending) return <ProfileSkeleton />;
@@ -201,9 +203,10 @@ export function ProfileView({ handle = 'me', own = true, viewerId = null }) {
           viewerId={viewerId}
         />}
       </div>
-      <Modal open={levels} onClose={() => setLevels(false)} size="lg" title="Level details" footer={own && <Button to="/today" onClick={() => setLevels(false)}>Change levels</Button>}>
+      {own && <LevelPickerModal open={picking} onClose={() => setPicking(false)} />}
+      <Modal open={levels} onClose={() => setLevels(false)} size="lg" title="Level details" footer={own && <Button onClick={() => { setLevels(false); setPicking(true); }}>Change levels</Button>}>
         <Table compact head={['Topic', 'Level', 'Health', ['Rating', 'right'], ['Solved', 'right']]}>
-          {p.topics.map((t) => <tr key={t.slug}><td>{t.name}</td><td><Tag tone={t.level}>{LEVEL_LABEL[t.level]}</Tag></td><td><Status health={t.health} /></td><td className="text-right">{fmt(t.rating)}</td><td className="text-right">{t.solved}</td></tr>)}
+          {p.topics.map((t) => <tr key={t.slug}><td>{t.name}</td><td><Tag tone={t.level}>{LEVEL_LABEL[t.level]}</Tag></td><td><Status health={t.health} /></td><td className="text-right">{t.health === 'none' ? '—' : fmt(t.rating)}</td><td className="text-right">{t.health === 'none' ? '—' : t.solved}</td></tr>)}
         </Table>
       </Modal>
     </>

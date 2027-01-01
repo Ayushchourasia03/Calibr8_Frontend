@@ -1,9 +1,11 @@
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { Clock, Puzzle } from 'lucide-react';
 import { useTrack } from '@/api/hooks';
 import { USE_MOCKS } from '@/api/client';
 import { readiness } from '@/lib/scoring';
 import { Button, Card, CardHead, Icon, IconBox, LabeledProgress, List, PageHeader, PreviewNote, Query, Ring, Stat, Status } from '@/components/ui';
+
+const practiceFor = (section) => (/sql/i.test(section) ? '/problems?topic=SQL' : /cod/i.test(section) ? '/problems' : '/practice');
 
 export function TrackPage() {
   const { trackId } = useParams();
@@ -26,7 +28,7 @@ export function TrackPage() {
                   </div>
                 </Card>
                 <Card><CardHead title="Test format" />
-                  <List>{t.sections.map(([n, qn, tm, ic]) => <div key={n} className="flex w-full items-center gap-3"><IconBox><Icon name={ic} size={16} /></IconBox><div><b>{n}</b><div className="text-[13px] text-muted">{qn} · {tm}</div></div></div>)}</List>
+                  <List>{t.sections.map(([n, qn, tm, ic]) => <div key={n} className="flex w-full items-center gap-3"><IconBox><Icon name={ic} size={16} /></IconBox><div><b>{n}</b><div className="text-[13px] text-muted">{qn} · {tm}</div></div><Link to={practiceFor(n)} className="ml-auto text-[13px] font-semibold no-underline">Practise</Link></div>)}</List>
                 </Card>
                 <Card><CardHead title="Readiness breakdown" sub="How close you are to the target in each part. Heavier parts move your readiness more." />
                   {t.components.map((c) => <LabeledProgress key={c.name} label={<>{c.name} <span className="text-subtle">· {Math.round(c.weight * 100)}% of the total</span></>} valueText={`${Math.round(Math.min(1, c.value / c.target) * 100)}%`} value={Math.min(1, c.value / c.target)} />)}

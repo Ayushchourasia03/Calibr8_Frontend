@@ -11,7 +11,7 @@ export const loginSchema = z.object({
 /** Mirrors the backend rules (APIdetails §3.5) so most mistakes are caught before sending. */
 export const signupSchema = z
   .object({
-    name: z.string().trim().min(1, 'Tell us your name').max(60, 'At most 60 characters'),
+    name: z.string().trim().max(60, 'At most 60 characters'),
     email,
     password: z
       .string()
@@ -21,4 +21,4 @@ export const signupSchema = z
     terms: z.literal(true, { message: 'Please accept the terms to continue' }),
   })
   .refine((v) => v.password.trim().toLowerCase() !== v.email.trim().toLowerCase(), { path: ['password'], message: 'Password must differ from your email' })
-  .refine((v) => v.password.trim().toLowerCase() !== v.name.trim().toLowerCase(), { path: ['password'], message: 'Password must differ from your name' });
+  .refine((v) => !v.name || v.password.trim().toLowerCase() !== v.name.trim().toLowerCase(), { path: ['password'], message: 'Password must differ from your name' });

@@ -41,6 +41,12 @@ export const assessments = {
   clear: (trackId) => storage.remove(key('assessment', trackId)),
 };
 
+/** Study lessons whose quick check was answered fully right, until the backend keeps lesson progress. */
+export const lessons = {
+  passed: (slug) => storage.get(key('lesson', slug), false),
+  pass: (slug) => storage.set(key('lesson', slug), true),
+};
+
 /** Strict-mode rules accepted on this device (the backend has no field for it yet). */
 export const strictConsent = {
   get: () => storage.get(key('strict-consent', 'at'), null),

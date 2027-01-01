@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { AccessibilityIcon, AlertTriangle, ArrowLeft, Check, Clock, Copy, Eye, EyeOff, Info, Lock, Maximize, Send, Shield, ShieldCheck, Unlock, X } from 'lucide-react';
-import { useMe, useProblem, useQuickCheck, useSubmit, useUnlockAttempt, useUpdateMe } from '@/api/hooks';
+import { useMe, useProblem, useSubmit, useUnlockAttempt, useUpdateMe } from '@/api/hooks';
 import { USE_MOCKS } from '@/api/client';
 import { LANGUAGES, LEVEL_LABEL, STRICT } from '@/config';
 import { pickLanguage } from '@/lib/language';
@@ -9,8 +9,8 @@ import { drafts } from '@/lib/localData';
 import { cn, duration, fmt } from '@/lib/utils';
 import { useElapsed, useInterval } from '@/hooks';
 import { Statement } from '@/features/problems';
-import { CodeEditor, useAttempt } from '@/features/attempts';
-import { Accordion, Banner, Button, Card, CodeView, Coin, ErrorState, Field, LeaveGuard, Modal, PageSkeleton, Select, StateIcon, Tag, TextArea } from '@/components/ui';
+import { CodeEditor, QuickCheck, useAttempt } from '@/features/attempts';
+import { Accordion, Banner, Button, Card, Coin, ErrorState, LeaveGuard, Modal, PageSkeleton, Select, StateIcon, Tag } from '@/components/ui';
 import { FocusLayout } from '@/components/layout/SiteLayout';
 import { Logo } from '@/components/layout/Logo';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
@@ -62,12 +62,6 @@ function Elapsed() {
   return <span className="font-mono text-lg font-bold tabular-nums" role="timer" aria-label="Time on question">{duration(seconds)}</span>;
 }
 
-/** A line worth explaining from the code just submitted: a loop, then a condition, then the longest line. */
-function lineToExplain(code) {
-  const lines = code.split('\n').filter((l) => l.trim().length > 6 && !/^\s*(#|\/\/|\/\*|\*|import |using |#include)/.test(l));
-  return lines.find((l) => /\b(while|for)\b/.test(l)) ?? lines.find((l) => /\bif\b/.test(l)) ?? [...lines].sort((a, b) => b.length - a.length)[0] ?? code.split('\n')[0];
-}
-
 /** One strict attempt per problem: another problem starts clean. */
 export function StrictSolvePage() {
   const { problemId } = useParams();
@@ -84,14 +78,12 @@ function StrictWorkspace({ problemId }) {
   const { state, dispatch, enterFullscreen, onEditorMount } = useStrictGuard({ attemptId, editorRoot, accommodation: me?.accommodation, enabled: !!attemptId });
   const unlock = useUnlockAttempt();
   const submit = useSubmit();
-  const quick = useQuickCheck();
   const [now, setNow] = useState(Date.now());
   useInterval(() => setNow(Date.now()), state.phase === PHASE.AWAY ? 250 : null);
   const [lang, setLang] = useState(null);
   const [code, setCode] = useState(null);
   const [result, setResult] = useState(null);
   const [checkOpen, setCheckOpen] = useState(false);
-  const [answer, setAnswer] = useState('');
 
   const p = q.data;
   // strict keeps its own drafts: code written in relaxed mode never leaks in
@@ -173,7 +165,7 @@ function StrictWorkspace({ problemId }) {
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(340px,0.9fr)_minmax(0,1.1fr)]">
         <Card aria-label="Problem"><Statement blocks={p.statement} /></Card>
-        <section ref={editorRoot} className="flex flex-col overflow-hidden rounded-lg border border-danger/45 bg-code shadow-glow" aria-label="Editor">
+        <section ref={editorRoot} className="flex flex-col overflow-hidden rounded-lg border border-danger/45 bg-code shadow-glow xl:sticky xl:top-[76px] xl:h-[calc(100vh-152px)] xl:min-h-[440px]" aria-label="Editor">
           <div className="flex flex-wrap items-center gap-2 border-b border-line bg-fill p-2.5">
             <label htmlFor="lang-s" className="sr-only">Language</label>
             <Select id="lang-s" value={lang} onChange={(e) => changeLang(e.target.value)} className="h-[34px] min-h-0 w-auto py-0 text-[13px]">
@@ -181,12 +173,14 @@ function StrictWorkspace({ problemId }) {
             </Select>
             <Tag tone="strict">Autocomplete off</Tag><Tag>Draft autosaves</Tag>
           </div>
-          <CodeEditor value={value} onChange={edit} language={lang} strict onMount={onEditorMount} readOnly={state.phase === PHASE.LOCKED || state.phase === PHASE.SUBMITTED} />
+          <div className="h-[420px] xl:h-auto xl:min-h-0 xl:flex-1">
+            <CodeEditor height="100%" value={value} onChange={edit} language={lang} strict onMount={onEditorMount} readOnly={state.phase === PHASE.LOCKED || state.phase === PHASE.SUBMITTED} />
+          </div>
           <div className="border-t border-line px-4 py-3.5 font-mono text-[13px] text-code-fg">
             <span className="font-sans text-xs font-semibold tracking-[0.05em] text-muted uppercase">Last result</span>
             <p className="mt-1 mb-0">{result ? `Verdict: ${result.verdictLabel ?? result.verdict} · Tier ${result.tier} reached` : 'No submission yet'} <span className="text-muted">(strict shows verdict and tier only)</span></p>
           </div>
-          {submit.isError && <Banner tone="danger" className="m-2.5">{submit.error.message} Your code is still here; try again.</Banner>}
+          {submit.isError && <Banner tone="danger" className="m-2.5">{submit.error.message} Your code is still here.</Banner>}
           <div className="flex flex-wrap items-center gap-2 border-t border-line bg-fill p-2.5">
             <span className="inline-flex items-center gap-1.5 text-[13px] text-muted"><Info size={14} aria-hidden="true" /> Copy and paste inside this editor is fine.</span>
             <span className="grow" />
@@ -211,6 +205,7 @@ function StrictWorkspace({ problemId }) {
       {!needsConsent && (state.phase === PHASE.OPENED || state.notice === 'fullscreen') && state.phase !== PHASE.LOCKED && !result && (
         <StateDialog icon={Maximize} title="Enter fullscreen to start" actions={<><Button size="lg" variant="ghost" to={`/problems/${problemId}`}><ArrowLeft size={18} aria-hidden="true" /> Back to problem</Button><Button size="lg" onClick={enterFullscreen}><Maximize size={18} aria-hidden="true" /> Enter fullscreen</Button>{state.phase === PHASE.OPENED && <Button variant="link" onClick={() => dispatch({ type: 'ENTER_FULLSCREEN', waived: true, at: Date.now() })}>My browser cannot go fullscreen</Button>}</>}>
           <p className="text-muted">Your browser needs a button press to go fullscreen. {state.phase === PHASE.OPENED ? 'The timer on this page started when you opened the question.' : 'Leaving fullscreen counts the same as leaving the tab.'}</p>
+          {state.phase === PHASE.OPENED && <p className="text-[13px] text-muted">Some browsers, such as Safari on iPhone, cannot go fullscreen. Continue without it there: every other rule still applies, and leaving the tab still counts.</p>}
         </StateDialog>
       )}
 
@@ -230,25 +225,21 @@ function StrictWorkspace({ problemId }) {
         <StateDialog icon={Lock} tone="danger" title="This question is locked"
           actions={<><Button variant="ghost" to="/today">Leave it for now</Button><Button variant="danger" loading={unlock.isPending} disabled={USE_MOCKS && me.coins < STRICT.unlockCoins} onClick={async () => { await unlock.mutateAsync(attemptId); dispatch({ type: 'UNLOCKED' }); }}><Unlock size={16} aria-hidden="true" /> {USE_MOCKS ? `Unlock for ${STRICT.unlockCoins} coins` : 'Unlock (free for now)'}</Button></>}>
           <p className="text-muted">You left for more than {STRICT.awaySeconds} seconds twice. Your draft is saved on this device. {USE_MOCKS ? 'Unlocking costs a heavy coin price.' : `Unlocking will cost ${STRICT.unlockCoins} coins later; no coins are taken yet.`}</p>
-          {USE_MOCKS && <p className="text-[13px] text-muted">Balance: <Coin /> {fmt(me.coins)}</p>}
+          {USE_MOCKS && <p className="text-[13px] text-muted">You have <Coin /> {fmt(me.coins)}.{me.coins < STRICT.unlockCoins && <> You need {fmt(STRICT.unlockCoins - me.coins)} more. <Link to="/today">Earn coins with today’s question</Link></>}</p>}
           {unlock.isError && <Banner tone="danger">{unlock.error.message}</Banner>}
         </StateDialog>
       )}
 
       {result && result.integrity === 'pending' && !checkOpen && (
         <StateDialog icon={Clock} title={`${result.verdictLabel ?? result.verdict} · Tier ${result.tier} · bonus pending`}
-          actions={<><Button variant="ghost" to={resultPath} state={{ submission: result }}>Later</Button><Button onClick={() => setCheckOpen(true)}>Take the quick check</Button></>}>
+          actions={<><Button variant="ghost" to={resultPath} state={{ submission: result, attemptId }}>Later</Button><Button onClick={() => setCheckOpen(true)}>Take the quick check</Button></>}>
           <p className="text-muted">Your base points are awarded. The extra 1.5× strict points are held until a quick check, because this attempt had unusual signals. This is not an accusation.</p>
         </StateDialog>
       )}
 
       {checkOpen && (
-        <Modal open dismissable={false} title="Quick check · about 1 minute"
-          footer={<><Button variant="ghost" to={resultPath} state={{ submission: result }}>Skip for now</Button><Button loading={quick.isPending} disabled={answer.trim().length < 10} onClick={async () => { await quick.mutateAsync({ attemptId, answer }); navigate(resultPath, { state: { submission: { ...result, integrity: 'clear', verified: true } } }); }}>Submit answer</Button></>}>
-          <p className="text-muted">Explain one line of your own code. Passing releases the bonus; skipping keeps your base points.</p>
-          <CodeView code={lineToExplain(value)} className="my-3" />
-          <Field label="What does this line do, and why is it there?">{(a) => <TextArea {...a} rows={3} value={answer} onChange={(e) => setAnswer(e.target.value)} />}</Field>
-        </Modal>
+        <QuickCheck attemptId={attemptId} code={value} onSkip={() => navigate(resultPath, { state: { submission: result, attemptId } })}
+          onPassed={() => navigate(resultPath, { state: { submission: { ...result, integrity: 'clear', verified: true } } })} />
       )}
 
       {result && result.integrity !== 'pending' && (

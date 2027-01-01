@@ -52,7 +52,7 @@ function TopicRow({ t, stats }) {
         <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[color-mix(in_srgb,var(--stage)_16%,transparent)] text-[var(--stage)]"><Icon name={t.icon} size={17} /></span>
         <span className="min-w-0 grow">
           <span className="flex items-baseline justify-between gap-2">
-            <b className="truncate text-[14px] leading-tight">{t.name}</b>
+            <b className="min-w-0 text-[14px] leading-tight">{t.name}</b>
             {total > 0 && <span className="shrink-0 text-[11.5px] text-subtle tabular-nums">{solved}/{total}</span>}
           </span>
           {total > 0 ? (
@@ -60,7 +60,7 @@ function TopicRow({ t, stats }) {
               <span className="block h-full rounded-pill bg-[var(--stage)]" style={{ width: `${(solved / total) * 100}%` }} />
             </span>
           ) : (
-            <span className="block truncate text-[12px] text-muted">{t.blurb}</span>
+            <span className="line-clamp-2 text-[12px] text-muted">{t.blurb}</span>
           )}
         </span>
         <ChevronRight size={15} aria-hidden="true" className="shrink-0 text-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-accent-text" />
@@ -84,10 +84,10 @@ function Roadmap({ q, stats }) {
           const total = all.reduce((n, t) => n + (stats.get(t.slug)?.total ?? 0), 0);
           const solved = all.reduce((n, t) => n + (stats.get(t.slug)?.solved ?? 0), 0);
           return (
-            <li key={st.id} className="relative flex flex-col rounded-xl border border-line bg-card shadow-card glass" style={{ '--stage': st.color }}>
+            <li key={st.id} className="relative flex flex-col rounded-xl border border-line bg-card shadow-card card-glass" style={{ '--stage': st.color }}>
               {si < TOPIC_STAGES.length - 1 && !q && <span aria-hidden="true" className="absolute top-[38px] -right-4 hidden h-px w-4 bg-line-strong xl:block" />}
               <div className="flex items-center gap-3 border-b border-line px-4 py-4">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full font-display text-[15px] font-extrabold text-[var(--stage)]" style={{ background: `color-mix(in srgb, ${st.color} 14%, transparent)`, boxShadow: `inset 0 0 0 2px ${st.color}` }}>{si + 1}</span>
+                <span className="grid size-10 shrink-0 place-items-center rounded-full font-display text-[15px] font-extrabold text-[color-mix(in_srgb,var(--stage)_45%,var(--fg))]" style={{ background: `color-mix(in srgb, ${st.color} 14%, transparent)`, boxShadow: `inset 0 0 0 2px ${st.color}` }}>{si + 1}</span>
                 <div className="min-w-0 grow">
                   <h3 className="m-0 truncate text-[16px]">{st.name}</h3>
                   <span className="block truncate text-[12px] text-muted">{st.note}</span>
@@ -125,7 +125,7 @@ function Fundamentals({ q }) {
         {subjects.isPending && Array.from({ length: 5 }, (_, i) => <li key={i}><Skeleton className="h-[148px] rounded-xl" /></li>)}
         {list.map((s) => (
           <li key={s.slug}>
-            <Link to={`/study/${s.slug}`} className="group flex h-full flex-col rounded-xl border border-line bg-card p-4 text-fg no-underline shadow-card transition-colors glass hover:border-line-strong">
+            <Link to={`/study/${s.slug}`} className="group flex h-full flex-col rounded-xl border border-line bg-card p-4 text-fg no-underline shadow-card transition-colors card-glass hover:border-line-strong">
               <span className="grid size-11 place-items-center rounded-[12px] bg-fill-2 text-[22px]" aria-hidden="true">{s.icon || '📘'}</span>
               <b className="mt-3 text-[15px] leading-snug">{s.name}</b>
               <span className="mt-1 line-clamp-2 text-[12.5px] text-muted">{s.description}</span>
@@ -144,7 +144,7 @@ function Aptitude({ q }) {
   return (
     <section aria-labelledby="aptitude" id="sec-aptitude" className="flex scroll-mt-[150px] flex-col">
       <SectionTitle id="aptitude" title="Aptitude and verbal" note="The non-coding half of most online assessments." />
-      <ul className="m-0 flex grow list-none flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-card p-0 shadow-card glass">
+      <ul className="m-0 flex grow list-none flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-card p-0 shadow-card card-glass">
         {list.map(([icon, name, blurb, tags]) => (
           <li key={name}>
             <Link to="/practice" className="group flex items-start gap-3.5 px-4 py-4 text-fg no-underline transition-colors hover:bg-fill">
@@ -174,7 +174,7 @@ function Algorithms({ q }) {
       <ul className="m-0 grid grow list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2">
         {list.map(([s, n, d], i) => (
           <li key={s}>
-            <Link to={`/algorithms/${s}`} className="group flex h-full flex-col justify-between gap-4 rounded-xl border border-line bg-card p-4 text-fg no-underline shadow-card transition-colors glass hover:border-line-strong">
+            <Link to={`/algorithms/${s}`} className="group flex h-full flex-col justify-between gap-4 rounded-xl border border-line bg-card p-4 text-fg no-underline shadow-card transition-colors card-glass hover:border-line-strong">
               <span className="font-mono text-[12px] font-bold text-subtle">{String(i + 1).padStart(2, '0')}</span>
               <span>
                 <b className="block text-[15px]">{n}</b>

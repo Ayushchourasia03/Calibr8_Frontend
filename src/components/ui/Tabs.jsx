@@ -56,7 +56,7 @@ export function Tabs({ tabs, value, defaultValue, onChange, variant = 'pill', cl
               className={cn(
                 'inline-flex cursor-pointer items-center gap-1.5 text-[13.5px] font-semibold whitespace-nowrap transition',
                 variant === 'pill'
-                  ? cn('h-[34px] rounded-pill px-3.5', on ? 'bg-card-solid text-fg shadow-[0_2px_10px_-4px_rgba(0,0,0,.5)] ring-1 ring-line-strong' : 'text-muted hover:text-fg')
+                  ? cn('h-[34px] rounded-pill px-3.5', on ? 'bg-card-solid text-fg shadow-seg ring-1 ring-line-strong' : 'text-muted hover:text-fg')
                   : cn('-mb-px h-11 border-b-2 px-3.5', on ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'),
               )}
             >

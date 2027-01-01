@@ -13,6 +13,7 @@ export function RevisePage() {
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') ?? 'queue';
   const first = q.data?.queue[0];
+  const due = q.data?.queue.filter((x) => x.due === 'today').length ?? 0;
   // topics you have worked on, weakest first
   const weakest = (topics.data ?? []).filter((t) => t.solved > 0 || t.health === 'weak').sort((a, b) => a.rating - b.rating);
   return (
@@ -21,7 +22,7 @@ export function RevisePage() {
         crumbs={[['Today', '/today'], ['Revise']]}
         title="Revise"
         lead="Problems you failed or solved below Tier 3 come back after about 3, 7 and 21 days. Revision is optional and never forced into your daily question."
-        actions={first && <Button to={`/solve/${first.problemId}`}><RefreshCw size={16} aria-hidden="true" /> Start revision</Button>}
+        actions={first && <Button to={`/solve/${first.problemId}`}><RefreshCw size={16} aria-hidden="true" /> {due ? `Revise ${due} due now` : 'Revise the next one early'}</Button>}
       />
       <Query q={q}>
         {(r) => {
@@ -106,7 +107,7 @@ export function RevisePage() {
                           <Card>
                             <CardHead as="h3" title="Most common failure type" />
                             {r.failures.length === 0 && <p className="m-0 text-[13px] text-muted">No failed submissions logged.</p>}
-                            {r.failures.map((f) => <LabeledProgress key={f.kind} label={f.kind} valueText={f.count} value={f.count / totalFails} tone="weak" />)}
+                            {r.failures.map((f, i) => <LabeledProgress key={f.kind} label={f.kind} valueText={f.count} value={f.count / totalFails} tone={i === 0 ? 'weak' : 'none'} />)}
                           </Card>
                           <Card variant="feature">
                             <CardHead as="h3" title="What to do next" />

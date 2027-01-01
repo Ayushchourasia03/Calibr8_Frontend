@@ -1,25 +1,30 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ArrowRight, BookOpen, Check, ChevronRight, Clock, Eye, EyeOff, Lightbulb, ListChecks, Play, RotateCcw, Signal } from 'lucide-react';
-import { useProblems } from '@/api/hooks';
-import { Button, Card, DiffTag, PageHeader, ProgressBar, Ring, SectionHead, Tag } from '@/components/ui';
-import { CompanyTile } from '@/features/tracks';
+import { useAllProblems } from '@/api/hooks';
+import { Button, Card, DiffTag, Modal, PageHeader, ProgressBar, Ring, SectionHead, Tag } from '@/components/ui';
+import { NotFoundPage } from '@/features/legal';
+import { COMPANIES, CompanyTile } from '@/features/tracks';
 import { cn } from '@/lib/utils';
 import { FEATURED_TOPICS, GROUPS, PATHS, PLANS, planBySlug } from './catalog';
 import { usePrepProgress } from './progress';
 
 /** Problem bank by slug, so plan questions that exist open in the editor. */
 function useBank() {
-  const items = useProblems({}).data?.items;
+  const items = useAllProblems().data?.items;
   return useMemo(() => new Map((items ?? []).map((p) => [p.id, p])), [items]);
 }
 
 const isDone = (item, done, bank) => done.has(item.key) || (item.kind === 'question' && !item.lang && bank.get(item.slug)?.status === 'solved');
 
+/** Can be solved in the editor today. */
+const isReady = (item, bank) => item.kind === 'question' && !item.lang && bank.has(item.slug);
+
 function planStats(plan, done, bank) {
   const items = plan.sections.flatMap((s) => s.items);
   const finished = items.filter((i) => isDone(i, done, bank)).length;
-  return { finished, total: items.length, pct: items.length ? finished / items.length : 0 };
+  const ready = items.filter((i) => isReady(i, bank)).length;
+  return { finished, ready, total: items.length, pct: items.length ? finished / items.length : 0 };
 }
 
 function PlanIcon({ plan, size = 44 }) {
@@ -45,7 +50,7 @@ function PlanCard({ plan, done, bank }) {
       </div>
       <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
         <span className="inline-flex items-center gap-1"><Clock size={13} aria-hidden="true" />{plan.duration}</span>
-        <span className="inline-flex items-center gap-1"><ListChecks size={13} aria-hidden="true" />{plan.questions} questions</span>
+        <span className="inline-flex items-center gap-1"><ListChecks size={13} aria-hidden="true" />{bank.size ? `${st.ready} of ${plan.questions} ready to solve` : `${plan.questions} questions`}</span>
         <span className="inline-flex items-center gap-1"><Signal size={13} aria-hidden="true" />{plan.level}</span>
       </div>
       {st.finished > 0 && (
@@ -63,13 +68,15 @@ export function PrepTopicsPage() {
   const bank = useBank();
   return (
     <>
-      <PageHeader crumbs={[['Prep Hub', '/prep'], ['In-depth topics']]} title="In-depth topics" />
+      <PageHeader crumbs={[['Prepare', '/prep'], ['In-depth topics']]} title="In-depth topics" lead="One topic at a time, from the first idea to interview level. For a quick map of every coding topic, use Learn." />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {PLANS.filter((p) => p.group === 'deep').map((p) => <PlanCard key={p.slug} plan={p} done={done} bank={bank} />)}
       </div>
     </>
   );
 }
+
+const TOP_COMPANIES = [...COMPANIES].sort((a, b) => b.size - a.size || a.name.localeCompare(b.name)).slice(0, 8);
 
 export function PrepHubPage() {
   const { done } = usePrepProgress();
@@ -78,7 +85,7 @@ export function PrepHubPage() {
 
   return (
     <>
-      <PageHeader title="Prep Hub" />
+      <PageHeader title="Prepare" lead="Plans, question lists and companies: what to do, in what order, for a date or a target. To learn a topic from zero, use Learn." />
 
       <section aria-labelledby="start-t">
         <SectionHead id="start-t" title="Where should I start?" />
@@ -116,8 +123,22 @@ export function PrepHubPage() {
         </section>
       )}
 
+      <section aria-labelledby="co-t" className="mt-10">
+        <SectionHead id="co-t" title="Prepare by company"><Link to="/tracks" className="inline-flex items-center gap-1">All {COMPANIES.length} companies <ArrowRight size={14} aria-hidden="true" /></Link></SectionHead>
+        <ul className="m-0 grid list-none grid-cols-2 gap-2.5 p-0 sm:grid-cols-4 xl:grid-cols-8">
+          {TOP_COMPANIES.map((c) => (
+            <li key={c.slug}>
+              <Link to={`/tracks?company=${c.slug}`} className="flex h-full flex-col items-center gap-2 rounded-lg border border-line bg-card px-2 py-3.5 text-center text-[13px] font-semibold text-fg no-underline transition-colors hover:border-accent/60">
+                <CompanyTile c={c} size={36} wide /><span className="w-full truncate">{c.name}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       {GROUPS.map((g) => {
-        const plans = PLANS.filter((p) => p.group === g.id && (g.id !== 'deep' || FEATURED_TOPICS.includes(p.slug)));
+        const plans = PLANS.filter((p) => p.group === g.id && !PATHS.some((x) => x.plan === p.slug) && (g.id !== 'deep' || FEATURED_TOPICS.includes(p.slug)));
+        if (!plans.length) return null;
         return (
           <section key={g.id} aria-labelledby={`g-${g.id}`} className="mt-10">
             <SectionHead id={`g-${g.id}`} title={g.title}>
@@ -167,36 +188,31 @@ export function PrepPlanPage() {
   const bank = useBank();
   const [asking, setAsking] = useState(false);
   const [hideDone, setHideDone] = useState(false);
+  const [readyOnly, setReadyOnly] = useState(false);
 
-  if (!plan) {
-    return (
-      <Card className="text-center">
-        <h1 className="m-0 text-2xl">Plan not found</h1>
-        <p className="text-muted">This plan does not exist or has moved.</p>
-        <Button to="/prep">Back to Prep Hub</Button>
-      </Card>
-    );
-  }
+  if (!plan) return <NotFoundPage />;
 
   const st = planStats(plan, done, bank);
   const items = plan.sections.flatMap((s) => s.items);
-  const next = items.find((i) => !isDone(i, done, bank));
-  const available = items.filter((i) => i.kind === 'question' && !i.lang && bank.has(i.slug)).length;
+  // the next step is one you can take today: a ready question, a lesson or a task
+  const left = items.filter((i) => !isDone(i, done, bank));
+  const next = left.find((i) => i.kind !== 'question' || isReady(i, bank)) ?? left[0];
   const related = PLANS.filter((p) => p.group === plan.group && p.slug !== plan.slug).slice(0, 4);
-  const goNext = () => document.getElementById(`item-${next.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const goNext = () => { setReadyOnly(false); setHideDone(false); requestAnimationFrame(() => document.getElementById(`item-${next.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })); };
 
   let n = 0;
   return (
     <>
-      <PageHeader crumbs={[['Prep Hub', '/prep'], [plan.title]]} title={plan.title} lead={plan.blurb} />
+      <PageHeader crumbs={[['Prepare', '/prep'], [plan.title]]} title={plan.title} lead={plan.blurb} />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <Tag><Clock size={13} aria-hidden="true" />{plan.duration}</Tag>
-            <Tag><ListChecks size={13} aria-hidden="true" />{plan.questions} questions</Tag>
+            <Tag><ListChecks size={13} aria-hidden="true" />{st.ready} of {plan.questions} questions ready to solve</Tag>
             <Tag><Signal size={13} aria-hidden="true" />{plan.level}</Tag>
-            <button type="button" onClick={() => setHideDone((v) => !v)} className="ml-auto inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted hover:text-fg">
+            <button type="button" aria-pressed={readyOnly} onClick={() => setReadyOnly((v) => !v)} className={cn('ml-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-pill border px-3 text-[13px] font-semibold', readyOnly ? 'border-transparent bg-grad text-on-accent' : 'border-line text-muted hover:text-fg')}><Play size={13} aria-hidden="true" /> Ready to solve</button>
+            <button type="button" onClick={() => setHideDone((v) => !v)} className="inline-flex cursor-pointer items-center gap-1.5 text-[13px] font-semibold text-muted hover:text-fg">
               {hideDone ? <Eye size={15} aria-hidden="true" /> : <EyeOff size={15} aria-hidden="true" />}
               {hideDone ? 'Show completed' : 'Hide completed'}
             </button>
@@ -204,9 +220,9 @@ export function PrepPlanPage() {
 
           {plan.sections.map((s, si) => {
             const sDone = s.items.filter((i) => isDone(i, done, bank)).length;
-            const rows = s.items.map((item) => ({ item, num: ++n, checked: isDone(item, done, bank) })).filter((r) => !hideDone || !r.checked);
+            const rows = s.items.map((item) => ({ item, num: ++n, checked: isDone(item, done, bank) })).filter((r) => (!hideDone || !r.checked) && (!readyOnly || isReady(r.item, bank)));
             return (
-              <section key={s.title} aria-labelledby={`s-${si}`} className="rounded-lg border border-line bg-card p-3 shadow-card glass">
+              <section key={s.title} aria-labelledby={`s-${si}`} className="rounded-lg border border-line bg-card p-3 shadow-card card-glass">
                 <div className="flex items-start gap-3 px-2 pt-1.5 pb-2">
                   <span className="grid size-8 shrink-0 place-items-center rounded-full font-display text-[14px] font-extrabold" style={{ color: plan.color, border: `2px solid ${plan.color}` }}>{si + 1}</span>
                   <div className="min-w-0 grow">
@@ -220,7 +236,7 @@ export function PrepPlanPage() {
                     {rows.map(({ item, num, checked }) => <ItemRow key={item.key} item={item} n={num} checked={checked} onToggle={() => toggle(item.key)} bank={bank} />)}
                   </ul>
                 ) : (
-                  <p className="m-0 px-2 pb-2 text-[13px] text-success">Section complete.</p>
+                  <p className={cn('m-0 px-2 pb-2 text-[13px]', sDone === s.items.length ? 'text-success' : 'text-muted')}>{sDone === s.items.length ? 'Section complete.' : 'Nothing to show with these filters.'}</p>
                 )}
               </section>
             );
@@ -228,7 +244,7 @@ export function PrepPlanPage() {
         </div>
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-[94px]" aria-label="Plan progress">
-          <section className="rounded-lg border border-line bg-card p-4 shadow-card glass">
+          <section className="rounded-lg border border-line bg-card p-4 shadow-card card-glass">
             <div className="flex items-center gap-4">
               <Ring value={st.pct} size={84} stroke={8}>{Math.round(st.pct * 100)}%</Ring>
               <div>
@@ -247,11 +263,11 @@ export function PrepPlanPage() {
             <Modal open={asking} onClose={() => setAsking(false)} title="Reset this plan?" size="sm" footer={<><Button variant="ghost" onClick={() => setAsking(false)}>Keep my progress</Button><Button variant="danger" onClick={() => { reset(items.map((i) => i.key)); setAsking(false); }}>Reset</Button></>}>
               <p className="m-0 text-muted">Every tick in this plan is cleared. Questions shared with other plans are unticked there too.</p>
             </Modal>
-            <p className="mt-3 mb-0 text-[12px] text-subtle">{available} of {plan.questions} questions are in the Calibr8 editor; the rest open as they are added. Progress is saved in this browser.</p>
+            <p className="mt-3 mb-0 text-[12px] text-subtle">Questions marked “Not added yet” open as they are added. Progress is saved in this browser.</p>
           </section>
 
           {plan.process && (
-            <section className="rounded-lg border border-line bg-card p-4 shadow-card glass">
+            <section className="rounded-lg border border-line bg-card p-4 shadow-card card-glass">
               <h2 className="m-0 mb-2 text-[16px]">How {plan.company.name} interviews</h2>
               <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-[13px] text-muted">
                 {plan.process.map((p) => <li key={p}>{p}</li>)}
@@ -259,7 +275,7 @@ export function PrepPlanPage() {
             </section>
           )}
 
-          <section className="rounded-lg border border-line bg-card p-4 shadow-card glass">
+          <section className="rounded-lg border border-line bg-card p-4 shadow-card card-glass">
             <h2 className="m-0 mb-2 text-[16px]">How to use this plan</h2>
             <ul className="m-0 flex flex-col gap-1.5 pl-5 text-[13px] text-muted">
               {plan.howTo.map((t) => <li key={t}>{t}</li>)}
@@ -267,7 +283,7 @@ export function PrepPlanPage() {
           </section>
 
           {related.length > 0 && (
-            <section className="rounded-lg border border-line bg-card p-3 shadow-card glass">
+            <section className="rounded-lg border border-line bg-card p-3 shadow-card card-glass">
               <h2 className="m-0 px-1.5 pt-1 pb-2 text-[16px]">Related</h2>
               <ul className="m-0 list-none p-0">
                 {related.map((p) => (

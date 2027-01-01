@@ -9,8 +9,8 @@ const variants = {
   primary: 'bg-grad text-on-accent shadow-btn hover:brightness-110 active:brightness-95',
   ghost: 'border border-line-strong text-fg hover:border-accent/70 hover:bg-fill',
   soft: 'bg-fill-2 text-accent-text hover:bg-accent/25',
-  danger: 'bg-[linear-gradient(135deg,#e5384f,#ff6b81)] text-white shadow-[0_10px_24px_-10px_rgba(229,56,79,.8)] hover:-translate-y-0.5',
-  success: 'bg-[linear-gradient(135deg,#10b981,#34d399)] text-[#03140c] hover:-translate-y-0.5',
+  danger: 'bg-danger-solid text-white hover:brightness-110 active:brightness-95',
+  success: 'bg-success text-on-success hover:brightness-110 active:brightness-95',
   link: 'h-auto! px-0! text-accent-text hover:underline',
 };
 const sizes = { sm: 'h-[34px] px-3.5 text-[13px]', md: 'h-[42px] px-5 text-sm', lg: 'h-[52px] px-7 text-base' };

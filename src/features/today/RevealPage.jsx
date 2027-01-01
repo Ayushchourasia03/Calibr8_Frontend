@@ -7,7 +7,7 @@ import { FocusLayout } from '@/components/layout/SiteLayout';
 import { Logo } from '@/components/layout/Logo';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 
-const COLORS = ['#2f8bff', '#7cc0ff', '#8b7bff', '#fbbf24', '#ff6b81', '#34d399'];
+const COLORS = ['accent', 'accent-3', 'success', 'warn', 'danger', 'accent-2'].map((c) => `var(--${c})`);
 
 /** Shown once when calibration ends (rank-up event). */
 export function RevealPage() {

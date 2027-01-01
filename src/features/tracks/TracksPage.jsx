@@ -7,7 +7,7 @@ import { Banner, Button, Card, Field, Icon, Modal, Tag, TextArea } from '@/compo
 import { COMPANIES, DEFAULT_JD, KINDS, ROLE_TYPES, roleProcess } from './companies';
 import { atsCheck } from './ats';
 import { readResume } from './resumeFile';
-import { CompanyCloud, Logo } from './CompanyCloud';
+import { CompanyCloud, CompanyTile } from './CompanyCloud';
 import { factsFor } from './companyFacts';
 
 /**
@@ -22,27 +22,6 @@ export function TracksPage() {
   const role = company?.roles.find((r) => r.slug === params.get('role'));
   if (company && role) return <RolePage company={company} role={role} />;
   return <Directory />;
-}
-
-const initials = (name) => name.replace(/[^A-Za-z ]/g, ' ').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-
-/** Circular company mark: initials on the company colour. Real logos can replace this once licensed. */
-function CompanyLogo({ c, size = 84, className }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn('relative grid shrink-0 place-items-center rounded-full font-display font-extrabold text-white', className)}
-      style={{
-        width: size,
-        height: size,
-        fontSize: size * 0.3,
-        background: `radial-gradient(circle at 30% 25%, color-mix(in srgb, ${c.color} 55%, #fff), ${c.color} 55%, color-mix(in srgb, ${c.color} 70%, #000))`,
-        boxShadow: `0 14px 34px -14px ${c.color}, inset 0 1px 0 rgba(255,255,255,.35)`,
-      }}
-    >
-      {initials(c.name)}
-    </span>
-  );
 }
 
 function Directory() {
@@ -111,9 +90,7 @@ function CompanyModal({ company: c, onClose }) {
     <Modal open onClose={onClose} size="xl" className="p-0 sm:p-0">
       <div className="relative overflow-hidden border-b border-line px-6 pt-6 pb-5 sm:px-8" style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${c.color} 26%, transparent), transparent 70%)` }}>
         <div className="flex flex-wrap items-center gap-5 pr-12">
-          <span aria-hidden="true" className="grid size-[72px] shrink-0 place-items-center rounded-[20px] text-white" style={{ background: `radial-gradient(circle at 30% 25%, color-mix(in srgb, ${c.color} 60%, #fff), ${c.color} 58%, color-mix(in srgb, ${c.color} 72%, #000))`, boxShadow: `0 14px 30px -14px ${c.color}` }}>
-            <Logo c={c} d={84} />
-          </span>
+          <CompanyTile c={c} size={64} wide />
           <div className="min-w-0">
             <h2 className="m-0 text-[clamp(24px,3vw,32px)] leading-tight">{c.name}</h2>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
@@ -222,7 +199,7 @@ function RolePage({ company: c, role }) {
 
       <Card className="mb-6">
         <div className="flex flex-wrap items-center gap-5">
-          <CompanyLogo c={c} size={72} />
+          <CompanyTile c={c} size={64} wide />
           <div className="min-w-0 grow">
             <p className="m-0 text-[13px] font-semibold text-muted">{c.name} · {role.typeLabel}</p>
             <h1 className="m-0 text-[clamp(26px,3vw,36px)]">{role.name}</h1>
@@ -231,21 +208,23 @@ function RolePage({ company: c, role }) {
         </div>
         <h2 className="mt-6 mb-2.5 text-[16px]">What this role needs</h2>
         <div className="flex flex-wrap gap-2">{type.skills.map((k) => <span key={k} className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-card-2 px-3 py-1.5 text-[13px] font-medium"><Check size={13} className="text-success" aria-hidden="true" />{k}</span>)}</div>
-        <ol className="mt-6 m-0 flex list-none flex-wrap items-center gap-2 p-0" aria-label="Process overview">
+      </Card>
+      <nav aria-label="Process overview" className="sticky top-[78px] z-10 mb-5 rounded-lg border border-line bg-card-solid px-3 py-2.5 max-md:top-[72px]">
+        <ol className="m-0 flex list-none items-center gap-2 overflow-x-auto p-0 [scrollbar-width:none]">
           {steps.map((s, i) => (
             <li key={s.id} className="flex items-center gap-2">
-              <a href={`#step-${s.id}`} className="inline-flex items-center gap-2 rounded-pill border border-line bg-card-2 py-1 pr-3 pl-1 text-[13px] font-semibold text-fg no-underline hover:border-accent">
+              <a href={`#step-${s.id}`} className="inline-flex items-center whitespace-nowrap gap-2 rounded-pill border border-line bg-card-2 py-1 pr-3 pl-1 text-[13px] font-semibold text-fg no-underline hover:border-accent">
                 <span className="grid size-6 place-items-center rounded-full bg-grad text-[11px] text-on-accent">{i + 1}</span>{s.name}
               </a>
               {i < steps.length - 1 && <ArrowRight size={14} aria-hidden="true" className="text-subtle" />}
             </li>
           ))}
         </ol>
-      </Card>
+      </nav>
 
       <ol className="relative m-0 grid list-none gap-5 p-0 before:absolute before:top-6 before:bottom-6 before:left-[23px] before:w-px before:bg-line-strong max-sm:before:hidden">
         {steps.map((s, i) => (
-          <li key={s.id} id={`step-${s.id}`} className="relative grid scroll-mt-28 gap-4 sm:grid-cols-[48px_minmax(0,1fr)]">
+          <li key={s.id} id={`step-${s.id}`} className="relative grid scroll-mt-40 gap-4 sm:grid-cols-[48px_minmax(0,1fr)]">
             <span className="relative z-1 grid size-12 place-items-center rounded-full border border-line-strong bg-card-solid font-display text-[17px] font-extrabold text-accent-text max-sm:hidden">{i + 1}</span>
             <Card>
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -294,6 +273,7 @@ function RolePage({ company: c, role }) {
           </li>
         ))}
       </ol>
+      <Button size="sm" variant="ghost" className="mt-5" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Back to top</Button>
       <p className="mt-6 text-[12.5px] text-subtle">This is the typical process reported publicly by candidates; it can change between years, roles and campuses. Calibr8 is not affiliated with {c.name}.</p>
     </>
   );

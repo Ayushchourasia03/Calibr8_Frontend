@@ -12,6 +12,12 @@ import { Banner, Button, Card, CardHead, EmptyState, Field, Input, List, Modal, 
 
 const upiSchema = z.object({ upi: z.string().regex(/^[\w.-]{2,}@[a-zA-Z]{2,}$/, 'Enter a UPI ID like name@bank') });
 
+/** "+10% bonus" as the coins it really adds. */
+const bonusOf = ({ coins, label }) => {
+  const percent = Number(/(\d+)%/.exec(label)?.[1]);
+  return percent ? `+${fmt(Math.round((coins * percent) / 100))} coins (${percent}%)` : label;
+};
+
 function History({ purchases }) {
   const toast = useToast();
   return (
@@ -93,7 +99,7 @@ export function CheckoutPage() {
               <aside className="flex flex-col gap-4 lg:sticky lg:top-[94px]">
                 <Card>
                   <CardHead as="h3" title="Order" />
-                  <dl className="grid grid-cols-[max-content_1fr] gap-x-5 gap-y-2 text-sm"><dt className="text-muted">Item</dt><dd className="m-0 font-semibold">{pack.title}</dd>{pack.label && <><dt className="text-muted">Bonus</dt><dd className="m-0 font-semibold">{pack.label}</dd></>}<dt className="text-muted">Total</dt><dd className="m-0 font-semibold">₹{pack.inr}.00</dd></dl>
+                  <dl className="grid grid-cols-[max-content_1fr] gap-x-5 gap-y-2 text-sm"><dt className="text-muted">Item</dt><dd className="m-0 font-semibold">{pack.title}</dd>{pack.label && <><dt className="text-muted">Bonus</dt><dd className="m-0 font-semibold">{bonusOf(pack)}</dd></>}<dt className="text-muted">Total</dt><dd className="m-0 font-semibold">₹{pack.inr}.00</dd></dl>
                   <hr className="my-4 border-line" />
                   <p className="m-0 text-xs text-muted">Cosmetics and coins only. Money never buys score or rating. Credited exactly once.</p>
                 </Card>

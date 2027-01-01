@@ -11,7 +11,7 @@ import { adoptGuestDrafts, assessments, drafts, setLocalUser } from '@/lib/local
 import { buildRevision } from '@/lib/revision';
 import { matchesTopic, problemsInTopic } from '@/lib/topics';
 import { safeHttpUrl } from '@/lib/utils';
-import { demo } from '@/mocks/handlers';
+import { handle } from '@/mocks/handlers';
 
 vi.mock('@/api/hooks', async (original) => ({ ...(await original()), useMe: vi.fn() }));
 
@@ -142,7 +142,7 @@ describe('links from other people’s data (SEC-003)', () => {
 
 describe('mock run (BUG-011)', () => {
   it('returns a case list like the real API', async () => {
-    const res = await demo('POST', '/attempts/att-1/run', { code: 'x', language: 'Java' });
+    const res = await handle('POST', '/attempts/att-1/run', { code: 'x', language: 'Java' });
     expect(Array.isArray(res.cases)).toBe(true);
   });
 });

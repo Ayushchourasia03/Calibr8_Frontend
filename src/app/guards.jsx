@@ -66,6 +66,7 @@ export function RedirectIfAuthed() {
 export function RedirectHomeIfAuthed() {
   const { data: me, isPending } = useMe();
   if (isPending) return <Splash />;
-  if (me) return <Navigate to={me.onboarded ? '/today' : '/onboarding'} replace />;
+  // keep the splash up while the next page's code loads, or the footer jumps to the top
+  if (me) return <><Splash /><Navigate to={me.onboarded ? '/today' : '/onboarding'} replace /></>;
   return <Outlet />;
 }

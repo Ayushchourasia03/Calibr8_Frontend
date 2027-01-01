@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, Search, Shuffle, X } from 'lucide-react';
-import { useAllProblems, useCategories, useProblems } from '@/api/hooks';
+import { useCategories, useProblemCounts, useProblems, useUpNext } from '@/api/hooks';
 import { cn } from '@/lib/utils';
 import { ErrorState, Skeleton } from '@/components/ui';
-import { DIFFS, DailyCard, ProblemRow, Ring, TableHead, problemHref } from './parts';
+import { DIFFS, DailyCard, ProblemRow, Ring, StatusIcon, TableHead, problemHref } from './parts';
 import { COMPANIES, CompanyTile } from '@/features/tracks';
 
 const STATUS_OPTIONS = [['', 'Any status'], ['todo', 'Not solved'], ['solved', 'Solved']];
@@ -15,29 +15,30 @@ const PAGE_SIZE = 30;
 
 /* ---------------- header progress ---------------- */
 
-function ProgressStrip({ all }) {
-  if (!all.length) return <div className="h-[84px] w-full max-w-[520px] animate-pulse rounded-lg bg-fill" />;
-  const solved = all.filter((p) => p.status === 'solved').length;
+function ProgressStrip({ counts }) {
+  if (!counts) return <div className="h-[84px] w-full max-w-[520px] animate-pulse rounded-lg bg-fill" />;
+  const sum = (k) => DIFFS.reduce((n, [d]) => n + counts[d][k], 0);
+  const [total, solved] = [sum('total'), sum('solved')];
+  const share = total ? solved / total : 0;
   return (
-    <section aria-label="Your progress" className="flex w-full max-w-[560px] items-stretch overflow-hidden rounded-lg border border-line bg-card shadow-card glass">
+    <section aria-label="Your progress" className="flex w-full max-w-[560px] items-stretch overflow-hidden rounded-lg border border-line bg-card shadow-card card-glass">
       <div className="flex items-center gap-3 px-4 py-3">
         <div className="relative">
-          <Ring value={solved / all.length} />
-          <span className="absolute inset-0 grid place-items-center text-[12px] font-bold tabular-nums">{Math.round((solved / all.length) * 100)}%</span>
+          <Ring value={share} />
+          <span className="absolute inset-0 grid place-items-center text-[12px] font-bold tabular-nums">{Math.round(share * 100)}%</span>
         </div>
         <div>
-          <b className="block font-display text-[20px] leading-none tabular-nums">{solved}<span className="text-[14px] font-semibold text-subtle">/{all.length}</span></b>
+          <b className="block font-display text-[20px] leading-none tabular-nums">{solved}<span className="text-[14px] font-semibold text-subtle">/{total}</span></b>
           <span className="text-[12px] text-muted">solved</span>
         </div>
       </div>
       <div className="grid min-w-0 grow grid-cols-3 border-l border-line">
         {DIFFS.map(([k, label]) => {
-          const total = all.filter((p) => p.difficulty === k).length;
-          const done = all.filter((p) => p.difficulty === k && p.status === 'solved').length;
+          const { total: size, solved: done } = counts[k];
           return (
             <div key={k} className="flex min-w-0 flex-col justify-center gap-1.5 border-l border-line px-3.5 first:border-l-0 max-sm:px-2.5">
-              <span className="flex items-baseline justify-between gap-2 text-[12px] max-sm:flex-col max-sm:gap-0"><b style={{ color: `var(--${k})` }}>{label}</b><span className="text-muted tabular-nums">{done}/{total}</span></span>
-              <span className="h-1.5 overflow-hidden rounded-pill bg-fill-2"><span className="block h-full rounded-pill" style={{ width: `${total ? (done / total) * 100 : 0}%`, background: `var(--${k})` }} /></span>
+              <span className="flex items-baseline justify-between gap-2 text-[12px] max-sm:flex-col max-sm:gap-0"><b style={{ color: `var(--${k})` }}>{label}</b><span className="text-muted tabular-nums">{done}/{size}</span></span>
+              <span className="h-1.5 overflow-hidden rounded-pill bg-fill-2"><span className="block h-full rounded-pill" style={{ width: `${size ? (done / size) * 100 : 0}%`, background: `var(--${k})` }} /></span>
             </div>
           );
         })}
@@ -87,11 +88,9 @@ export function ProblemsPage() {
   const query = Object.fromEntries(params);
   const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
   const q = useProblems({ ...query, page, limit: PAGE_SIZE });
-  const allQ = useAllProblems();
+  const counts = useProblemCounts().data;
   const categories = useCategories();
   const items = useMemo(() => q.data?.items ?? [], [q.data]);
-  const all = useMemo(() => allQ.data?.items ?? [], [allQ.data]);
-  const topicCount = useMemo(() => all.reduce((m, p) => m.set(p.topic, (m.get(p.topic) ?? 0) + 1), new Map()), [all]);
   const topics = (categories.data ?? []).filter((c) => c.totalProblems > 0);
   const difficulty = params.get('difficulty') ?? '';
 
@@ -120,13 +119,13 @@ export function ProblemsPage() {
             <h1 className="m-0 text-[clamp(28px,3vw,38px)] tracking-[-0.035em]">Problems</h1>
             <p className="m-0 mt-1 max-w-[520px] text-[14.5px] text-muted">Every problem is judged on three tiers of tests: brute force, better and optimal. Points count on your first solve.</p>
           </div>
-          <ProgressStrip all={all} />
+          <ProgressStrip counts={counts} />
         </header>
 
         {categories.isPending && <div className="mb-3 h-9 animate-pulse rounded-pill bg-fill" />}
         {topics.length > 0 && (
           <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]" role="group" aria-label="Topic">
-            {[['', 'All topics', all.length], ...topics.map((c) => [c.name, c.name, topicCount.get(c.name) ?? c.totalProblems])].map(([v, l, n]) => {
+            {[['', 'All topics', counts && DIFFS.reduce((n, [d]) => n + counts[d].total, 0)], ...topics.map((c) => [c.name, c.name, c.totalProblems])].map(([v, l, n]) => {
               const on = (params.get('topic') ?? '') === v;
               return (
                 <button key={v || 'all'} type="button" aria-pressed={on} onClick={() => set('topic', v)} className={cn('h-8 shrink-0 cursor-pointer rounded-pill border px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors', on ? 'border-transparent bg-grad text-on-accent shadow-btn' : 'border-line bg-card text-muted hover:text-fg')}>
@@ -137,7 +136,7 @@ export function ProblemsPage() {
           </div>
         )}
 
-        <div className="overflow-hidden rounded-xl border border-line bg-card shadow-card glass">
+        <div className="overflow-hidden rounded-xl border border-line bg-card shadow-card card-glass">
           <form role="search" aria-label="Filter problems" onSubmit={(e) => e.preventDefault()} className="flex flex-wrap items-center gap-2 border-b border-line p-3 sm:px-4">
             <label className="relative min-w-[130px] flex-1 sm:max-w-[300px]">
               <span className="sr-only">Search problems</span>
@@ -182,6 +181,9 @@ export function ProblemsPage() {
           {items.length > 0 && (
             <p className="m-0 border-t border-line px-5 py-2.5 text-[12.5px] text-subtle">
               Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total} problems{filtered ? ' · filtered' : ''}.
+              <span className="ml-3 inline-flex items-center gap-3 max-sm:hidden" aria-hidden="true">
+                {[['solved', 'Solved'], ...(items.some((p) => p.status === 'tried') ? [['tried', 'Attempted']] : []), ['todo', 'Not solved']].map(([s, l]) => <span key={s} className="inline-flex items-center gap-1.5"><StatusIcon status={s} />{l}</span>)}
+              </span>
             </p>
           )}
           {totalPages > 1 && <nav aria-label="Problem pages" className="flex items-center justify-between border-t border-line px-4 py-3">
@@ -193,8 +195,8 @@ export function ProblemsPage() {
       </div>
 
       <aside className="flex flex-col gap-4 xl:sticky xl:top-[94px]">
-        <DailyCard all={all} />
-        <UpNext all={all} />
+        <DailyCard />
+        <UpNext />
         <CompanySidebar />
       </aside>
     </div>
@@ -204,12 +206,11 @@ export function ProblemsPage() {
 /* ---------------- side column ---------------- */
 
 /** The next few unsolved problems, easiest first. */
-function UpNext({ all }) {
-  const order = { easy: 0, medium: 1, hard: 2 };
-  const list = all.filter((p) => p.status !== 'solved').sort((a, b) => (order[a.difficulty] ?? 3) - (order[b.difficulty] ?? 3) || (a.number ?? 0) - (b.number ?? 0)).slice(0, 4);
-  if (!list.length) return null;
+function UpNext() {
+  const list = useUpNext().data;
+  if (!list?.length) return null;
   return (
-    <section aria-labelledby="un-t" className="rounded-xl border border-line bg-card p-4 shadow-card glass">
+    <section aria-labelledby="un-t" className="rounded-xl border border-line bg-card p-4 shadow-card card-glass">
       <h2 id="un-t" className="m-0 mb-2 text-[15px]">Up next</h2>
       <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
         {list.map((p) => (
@@ -241,7 +242,7 @@ function CompanySidebar() {
   }, [q]);
   const visible = all || q.trim() ? list : list.slice(0, COMPANY_PREVIEW);
   return (
-    <section aria-labelledby="co-t" className="rounded-xl border border-line bg-card p-4 shadow-card glass">
+    <section aria-labelledby="co-t" className="rounded-xl border border-line bg-card p-4 shadow-card card-glass">
       <div className="mb-3 flex items-center justify-between">
         <h2 id="co-t" className="m-0 text-[15px]">Prepare by company</h2>
         <Link to="/tracks" className="text-[12.5px] font-semibold no-underline">All tracks</Link>
@@ -255,7 +256,7 @@ function CompanySidebar() {
         {visible.map((c) => (
           <li key={c.slug}>
             <Link to={`/tracks?company=${c.slug}`} title={`${c.name}: ${c.roles.length} roles`} className="flex items-center gap-2 rounded-md border border-line bg-card-2 px-2 py-1.5 text-fg no-underline transition-colors hover:border-accent">
-              <CompanyTile c={c} size={24} />
+              <CompanyTile c={c} size={24} wide />
               <span className="truncate text-[12.5px] font-semibold">{c.name}</span>
             </Link>
           </li>

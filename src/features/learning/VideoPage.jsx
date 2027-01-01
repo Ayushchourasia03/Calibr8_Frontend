@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Award, BookOpen, Check, Code2, Info, Lock, Pause, Play } from 'lucide-react';
-import { useAllProblems, useVideo, useVideoCheck } from '@/api/hooks';
+import { useProblems, useVideo, useVideoCheck } from '@/api/hooks';
 import { VIDEO } from '@/config';
-import { problemsInTopic } from '@/lib/topics';
 import { problemHref } from '@/features/problems';
 import { cn, duration as fmtTime } from '@/lib/utils';
 import { Banner, Button, Card, CardHead, PageHeader, PreviewNote, Query, Segmented, Tag } from '@/components/ui';
@@ -16,7 +15,7 @@ function Player({ v }) {
   const chapter = [...v.chapters].reverse().find(([, t]) => w.time >= t) ?? v.chapters[0];
   return (
     <>
-      <div className="relative grid aspect-video place-items-center overflow-hidden rounded-lg border border-line-strong bg-[#05070f] text-white" role="region" aria-label="Video player"
+      <div className="relative grid aspect-video place-items-center overflow-hidden rounded-lg border border-line-strong bg-black text-white" role="region" aria-label="Video player"
         style={{ backgroundImage: 'radial-gradient(500px 260px at 25% 30%, color-mix(in srgb, var(--accent) 40%, transparent), transparent 70%), radial-gradient(400px 260px at 80% 75%, color-mix(in srgb, var(--accent-3) 35%, transparent), transparent 70%)' }}>
         {v.src ? (
           <video ref={setVideoEl} src={v.src} className="absolute inset-0 size-full" playsInline controls={false} disablePictureInPicture controlsList="nodownload noplaybackrate">
@@ -24,23 +23,21 @@ function Player({ v }) {
           </video>
         ) : (
           <div className="p-5 text-center">
-            <span className="text-xs font-bold tracking-[0.09em] text-[#bcd8ff] uppercase">Chapter {v.chapters.indexOf(chapter) + 1} of {v.chapters.length}</span>
+            <span className="text-xs font-bold tracking-[0.09em] text-white/75 uppercase">Chapter {v.chapters.indexOf(chapter) + 1} of {v.chapters.length}</span>
             <h3 className="mt-1 text-[clamp(20px,3vw,34px)] tracking-tight">{chapter[0]}</h3>
             <p className="opacity-80">The video is being recorded. Press play to see how the lesson is paced.</p>
           </div>
         )}
-        <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-3 bg-[linear-gradient(transparent,rgba(0,0,0,.75))] px-4 py-3 text-[13px]">
-          <button type="button" onClick={w.playing ? w.pause : w.play} aria-label={w.playing ? 'Pause' : 'Play'} className="grid size-10 cursor-pointer place-items-center rounded-full bg-white text-[#0a1530]">
+        <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-3 bg-linear-to-t from-black/75 to-transparent px-4 py-3 text-[13px]">
+          <button type="button" onClick={w.playing ? w.pause : w.play} aria-label={w.playing ? 'Pause' : 'Play'} className="grid size-10 cursor-pointer place-items-center rounded-full bg-white text-black">
             {w.playing ? <Pause size={16} fill="currentColor" aria-hidden="true" /> : <Play size={16} fill="currentColor" className="ml-0.5" aria-hidden="true" />}
           </button>
           <span className="tabular-nums">{fmtTime(w.time)} / {fmtTime(v.duration)}</span>
-          <div className="relative h-1.5 flex-[1_1_200px] cursor-not-allowed overflow-hidden rounded-full bg-white/22" title="Seeking ahead is turned off" role="progressbar" aria-valuenow={Math.round((w.time / v.duration) * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Playback position, seeking disabled">
-            <i className="absolute inset-y-0 left-0 rounded-full bg-white" style={{ width: `${(w.time / v.duration) * 100}%` }} />
-          </div>
-          <Segmented size="sm" label="Playback speed" value={w.speed} onChange={w.setSpeed} options={VIDEO.speeds.map((s) => ({ value: s, label: `${s}×` }))} className="border-white/20 bg-white/12 [&_label]:text-white/80 [&_label:has(input:checked)]:bg-white [&_label:has(input:checked)]:text-[#0a1530]" />
+          <input type="range" min={0} max={v.duration} step={1} value={w.time} onChange={(e) => w.seek(Number(e.target.value))} aria-label="Playback position" aria-valuetext={`${fmtTime(w.time)} of ${fmtTime(v.duration)}`} title={w.watched ? 'Jump anywhere' : 'You can go back; skipping ahead opens once the video is watched'} className="h-1.5 min-w-0 flex-[1_1_200px] cursor-pointer accent-white" />
+          <Segmented size="sm" label="Playback speed" value={w.speed} onChange={w.setSpeed} options={VIDEO.speeds.map((s) => ({ value: s, label: `${s}×` }))} className="border-white/20 bg-white/12 [&_label]:text-white/80 [&_label:has(input:checked)]:bg-white [&_label:has(input:checked)]:text-black" />
         </div>
       </div>
-      <Banner icon={Info}><span className="text-[13px]">Seeking ahead is off and the video pauses when you switch tabs. It counts as watched at 90% coverage; the short check below then earns the completion tag.</span></Banner>
+      <Banner icon={Info}><span className="text-[13px]">You can go back at any time; skipping ahead opens once the video is watched. It pauses when you switch tabs. It counts as watched at 90% coverage; the short check below then earns the completion tag.</span></Banner>
       <Card>
         <CardHead as="h3" title="Watched so far"><b>{Math.round(w.coverage * 100)}%</b></CardHead>
         <div className="relative h-3.5 overflow-hidden rounded-full bg-fill-2" aria-label="Watched segments" role="img">
@@ -95,7 +92,7 @@ function Chapters({ v, time }) {
           const state = time >= end ? 'done' : time >= t ? 'current' : 'next';
           return (
             <li key={name} className="m-0 flex items-center gap-3 border-b border-line py-2.5 last:border-b-0" aria-current={state === 'current' ? 'step' : undefined}>
-              <span className={cn('grid size-7 place-items-center rounded-full text-xs font-bold', state === 'done' ? 'bg-success text-[#04140c]' : state === 'current' ? 'bg-grad text-on-accent' : 'border border-line-strong text-muted')}>{state === 'done' ? <Check size={13} aria-hidden="true" /> : i + 1}</span>
+              <span className={cn('grid size-7 place-items-center rounded-full text-xs font-bold', state === 'done' ? 'bg-success text-on-success' : state === 'current' ? 'bg-grad text-on-accent' : 'border border-line-strong text-muted')}>{state === 'done' ? <Check size={13} aria-hidden="true" /> : i + 1}</span>
               <span className="grow font-medium">{name}</span><span className="text-[13px] text-muted tabular-nums">{fmtTime(t)}</span>
             </li>
           );
@@ -108,8 +105,7 @@ function Chapters({ v, time }) {
 export function VideoPage() {
   const { topic } = useParams();
   const q = useVideo(topic);
-  const windowProblems = problemsInTopic('sliding-window', useAllProblems().data?.items);
-  const next = windowProblems.find((p) => p.status !== 'solved') ?? windowProblems[0];
+  const next = useProblems({ q: 'sliding window', status: 'todo', page: 1, limit: 1 }).data?.items[0];
   return (
     <Query q={q}>
       {(v) => v.soon ? (

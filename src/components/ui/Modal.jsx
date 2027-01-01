@@ -83,9 +83,9 @@ export function Modal({ open, onClose, title, icon, children, footer, size = 'md
 
 /** Big icon used at the top of state dialogs. tone: accent | warn | danger */
 export function StateIcon({ icon: I, tone = 'accent' }) {
-  const bg = { accent: 'bg-grad', warn: 'bg-[linear-gradient(135deg,#d97706,#fbbf24)]', danger: 'bg-[linear-gradient(135deg,#e5384f,#ff6b81)]' }[tone];
+  const bg = { accent: 'bg-grad text-on-accent', warn: 'bg-warn text-on-warn', danger: 'bg-danger-solid text-white' }[tone];
   return (
-    <div className={cn('mx-auto mb-4 grid size-[76px] place-items-center rounded-[24px] text-white shadow-btn', bg)}>
+    <div className={cn('mx-auto mb-4 grid size-[76px] place-items-center rounded-[24px]', bg)}>
       <I size={34} aria-hidden="true" />
     </div>
   );

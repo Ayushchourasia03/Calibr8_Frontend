@@ -125,7 +125,7 @@ export function RootLayout() {
   }, [loc.search]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <ThemeProvider defaultTheme={loc.pathname === '/' ? 'dark' : 'light'}>
+    <ThemeProvider>
       <SkinSync />
       <Outlet />
       <AnanyaWidget />

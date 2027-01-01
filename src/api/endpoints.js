@@ -10,15 +10,13 @@ import { adoptGuestDrafts, attemptLog, deviceHistory, drafts, notes, setLocalUse
  * Real mode (default) talks to the Calibr8 backend; the contract is backend/APIdetails.md and
  * the shape translations live in ./adapters.js. A few features have no backend yet (concept
  * videos, tracks, algorithms, dry run, revision, SQL practice, payments). Those read the
- * preview content from the mock module and are labelled as previews in the UI.
+ * content in src/preview and are labelled as previews in the UI.
  *
  * Mock mode (VITE_USE_MOCKS=true) keeps the original in-browser mock API.
  */
 
-let mocks;
-const loadMocks = async () => (mocks ??= await import('@/mocks/handlers'));
-/** Preview content for features the backend does not serve yet. */
-const preview = async (method, path, body) => (await loadMocks()).demo(method, path, body);
+/** Preview content for features the backend does not serve yet. Kept apart from the mock API, which never ships. */
+const preview = async (method, path, body) => (await import('@/preview')).preview(method, path, body);
 
 const notAvailable = (what) => {
   throw new ApiError({ status: 501, code: 'NOT_AVAILABLE', message: `${what} is not available yet.` });
@@ -196,7 +194,7 @@ const real = {
     const { problemId, mode } = attemptOf(attemptId);
     const res = await api.post(`/problems/${encodeURIComponent(problemId)}/submit`, { language: A.langKey(language), code, wait: true });
     const sub = A.toSubmission(res, { mode, language });
-    attemptLog.add(problemId, { id: sub.id, tier: sub.tier, verdict: sub.verdictLabel, mode, language, points: sub.points });
+    attemptLog.add(problemId, { id: sub.id, tier: sub.tier, verdict: sub.verdictLabel, mode, language, points: sub.points, code });
     return sub;
   },
   submission: async (id) => A.toSubmission((await api.get(`/execution/submissions/${encodeURIComponent(id)}`)).submission),
@@ -210,10 +208,6 @@ const real = {
   // ---------- learning ----------
   dryRun: (attemptId, input) => preview('POST', '/dry-runs', { attemptId, input }),
   practice: () => preview('GET', '/practice'),
-  async library() {
-    const [lib, categories, subjects] = await Promise.all([preview('GET', '/library'), api.get('/topics/categories'), api.get('/study/subjects').catch(() => [])]);
-    return { ...lib, categories, subjects };
-  },
   algorithms: () => preview('GET', '/algorithms'),
   algorithm: (slug) => preview('GET', `/algorithms/${slug}`),
   video: (topic) => preview('GET', `/videos/${topic}`),
@@ -353,7 +347,6 @@ const mock = {
   heartbeatBeacon: (attemptId, payload) => beacon(`/attempts/${attemptId}/heartbeat`, payload),
   dryRun: (attemptId, input) => api.post('/dry-runs', { attemptId, input }),
   practice: () => api.get('/practice'),
-  library: () => api.get('/library'),
   algorithms: () => api.get('/algorithms'),
   algorithm: (slug) => api.get(`/algorithms/${slug}`),
   video: (topic) => api.get(`/videos/${topic}`),
@@ -372,4 +365,11 @@ const mock = {
   order: (id) => api.get(`/payments/orders/${id}`),
 };
 
-export const endpoints = USE_MOCKS ? mock : real;
+/** In development every real answer is compared with the shared contract; production skips it (and the schema code). */
+function checked(layer) {
+  const check = (name) => (data) => import('./schemas').then((m) => m.checkShape(name, data));
+  const names = ['me', 'topics', 'problems', 'problem', 'runSample', 'submit', 'daily', 'rankings', 'store'];
+  return { ...layer, ...Object.fromEntries(names.map((n) => [n, (...args) => layer[n](...args).then(check(n))])) };
+}
+
+export const endpoints = USE_MOCKS ? mock : import.meta.env.DEV && import.meta.env.MODE !== 'test' ? checked(real) : real;

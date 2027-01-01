@@ -86,7 +86,7 @@ export function StatDetailsModal({ kind, me, onClose }) {
       title: 'Streak',
       body: (
         <>
-          <div className="flex flex-wrap items-center gap-3"><Flame size={28} className="text-[#ff8a3d]" aria-hidden="true" /><span className="font-display text-[34px] font-bold">{me.streak} days</span><Tag>Longest: {me.longestStreak}</Tag></div>
+          <div className="flex flex-wrap items-center gap-3"><Flame size={28} className="text-streak" aria-hidden="true" /><span className="font-display text-[34px] font-bold">{me.streak} days</span><Tag>Longest: {me.longestStreak}</Tag></div>
           <p className="mt-1 text-muted">A streak counts consecutive days with the daily question completed.</p>
           <div className="mt-4"><WeekStrip /></div>
           <div className="mt-6 grid gap-3 sm:grid-cols-2">

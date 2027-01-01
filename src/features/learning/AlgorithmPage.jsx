@@ -20,7 +20,7 @@ function Walkthrough({ walk }) {
           return (
             <div key={j} style={{ height: 30 + v * 2.6 }}
               className={cn('grid flex-1 items-end justify-items-center rounded-t-[8px] rounded-b-[4px] pb-1.5 font-mono text-xs font-bold transition-all duration-300',
-                gone ? 'bg-fill-2 text-muted opacity-25' : hit ? 'bg-success text-[#04140c]' : mid ? 'bg-accent-3 text-white ring-3 ring-accent-3/35' : j === s.lo || j === s.hi ? 'bg-accent text-white' : 'bg-fill-2 text-muted')}>
+                gone ? 'bg-fill-2 text-muted opacity-25' : hit ? 'bg-success text-on-success' : mid ? 'bg-accent-3 text-white ring-3 ring-accent-3/35' : j === s.lo || j === s.hi ? 'bg-accent text-white' : 'bg-fill-2 text-muted')}>
               {v}
             </div>
           );

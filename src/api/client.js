@@ -20,9 +20,11 @@ export class ApiError extends Error {
 // Token problems mean the session is over: drop it so the app falls back to guest mode.
 const SESSION_ENDED = new Set(['TOKEN_EXPIRED', 'INVALID_TOKEN', 'TOKEN_REVOKED', 'SESSION_EXPIRED', 'UNAUTHORIZED']);
 
+// Written out in full so a real build sees `false` here and leaves the mock API out of the bundle.
+const loadMocks = import.meta.env.VITE_USE_MOCKS === 'true' ? () => import('@/mocks/handlers') : null;
 let mockModule;
 async function mockRequest(method, path, body) {
-  mockModule ??= await import('@/mocks/handlers');
+  mockModule ??= await loadMocks();
   return mockModule.handle(method, path, body);
 }
 
@@ -31,7 +33,8 @@ const OFFLINE = import.meta.env?.DEV
   : 'We can’t reach Calibr8 right now. Check your connection and try again.';
 
 function friendlyMessage(status, code, message) {
-  if (message) return message;
+  // server faults and unknown routes carry internal wording; it stays out of the page
+  if (message && status < 500 && !/^Cannot [A-Z]+ /.test(message)) return message;
   if (status === 404) return 'Not found.';
   if (status === 429) return 'Too many requests. Please wait a moment and try again.';
   if (status >= 500) return code === 'EXECUTION_UNAVAILABLE' ? 'The code judge is unavailable right now.' : 'The server had a problem. Please try again.';

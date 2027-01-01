@@ -4,6 +4,7 @@
  * State lives in memory; the session lives in localStorage so refresh keeps you signed in.
  */
 import * as D from './data';
+import { routes as previewRoutes } from '@/preview';
 import { ApiError } from '@/api/client';
 import { scoreFor } from '@/lib/scoring';
 import { sleep, storage } from '@/lib/utils';
@@ -95,11 +96,10 @@ const routes = [
   ['GET', /^\/problems\/([\w-]+)$/, ([id]) => {
     const base = D.problems.find((p) => p.id === id);
     if (!base) throw new ApiError({ status: 404, code: 'not_found', message: 'Problem not found.' });
-    const detail = id === D.problemDetail.id ? D.problemDetail : { ...D.problemDetail, ...base, attempts: [], bestScore: 0, basePoints: base.points };
+    const detail = id === D.problemDetail.id ? D.problemDetail : { ...D.problemDetail, ...base, attempts: [], bestScore: 0, basePoints: base.points, topic: { slug: base.topic.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name: base.topic } };
     detail.samples ??= [{ input: '5 4\n4 8 5 1 7', output: '3' }, { input: '3 0\n2 2 2', output: '3' }];
     return session().signedIn ? detail : { ...detail, attempts: [], bestScore: 0 };
   }],
-  ['GET', /^\/sql\/([\w-]+)$/, () => D.sqlProblem],
   ['POST', /^\/problems\/([\w-]+)\/reports$/, () => ({ ok: true })],
   ['PATCH', /^\/problems\/([\w-]+)\/note$/, () => ({ ok: true })],
   ['POST', /^\/attempts$/, (_, { problemId, mode }) => {
@@ -145,37 +145,14 @@ const routes = [
   }],
   ['POST', /^\/attempts\/([\w-]+)\/quick-check$/, () => ({ passed: true, released: 12.5 })],
   ['POST', /^\/attempts\/([\w-]+)\/heartbeat$/, () => ({ ok: true, serverTime: Date.now() })],
-  ['POST', /^\/dry-runs$/, () => ({ ...D.dryRunTrace, code: D.problemDetail.starterCode.Python3 })],
-  ['GET', /^\/practice$/, () => D.practiceSet],
-  ['GET', /^\/library$/, () => ({ areas: D.areas, topics: state.topics, explorer: { done: 3, of: 12 } })],
-  ['GET', /^\/algorithms$/, () => D.algorithms],
-  ['GET', /^\/algorithms\/([\w-]+)$/, ([slug]) => {
-    for (const [category, items] of Object.entries(D.algorithms)) {
-      const hit = items.find(([s]) => s === slug);
-      if (!hit) continue;
-      const topic = D.algorithmTopic[slug] ?? D.algorithmTopic[category];
-      // only the written lessons have content; the rest say so instead of showing another algorithm's
-      return slug === D.algorithmDetail.slug ? { ...D.algorithmDetail, topic } : { slug, name: hit[1], category, time: hit[2], topic, soon: true };
-    }
-    throw new ApiError({ status: 404, code: 'not_found', message: 'We do not have this algorithm yet.' });
-  }],
-  ['GET', /^\/videos\/([\w-]+)$/, ([topic]) => (topic === D.video.topic ? D.video : { topic, title: topic.replace(/-/g, ' ').replace(/^\w/, (c) => c.toUpperCase()), soon: true })],
   ['POST', /^\/videos\/([\w-]+)\/progress$/, (_, { segments }) => ({ segments })],
-  ['POST', /^\/videos\/([\w-]+)\/check$/, (_, { answers }) => {
-    const passed = D.video.check.every((q) => answers[q.id] === q.answer);
-    return { passed, retryInSeconds: passed ? 0 : 60 };
-  }],
-  ['GET', /^\/tracks$/, () => D.tracks],
-  ['GET', /^\/tracks\/([\w-]+)$/, ([id]) => ({ ...D.tracks.find((t) => t.id === id), ...D.trackDetail })],
-  ['GET', /^\/tracks\/([\w-]+)\/assessment$/, () => D.assessment],
-  ['POST', /^\/tracks\/([\w-]+)\/assessment$/, () => ({
-    score: 0.74, readinessDelta: 0.04, coins: 60,
-    sections: [['Quantitative', '16 / 20', '23 min'], ['Logical', '11 / 15', '19 min'], ['Verbal', '9 / 15', '14 min'], ['Coding', 'Tier 3 · Tier 2', '27 min']],
-  })],
+  ...previewRoutes, // the same content real mode shows for features without a backend
   ['GET', /^\/leaderboards$/, (_, __, q) => {
     const scope = q.get('scope') ?? 'college';
     const strictOnly = q.get('strictOnly') === 'true';
-    const rows = D.people.map(([name, initials, rating, score, streak, strict], i) => ({ rank: i + 1, name, initials, rating, score: strictOnly ? Math.round(score * strict) : score, streak, strict }));
+    const rows = D.people.map(([name, initials, rating, score, streak, strict]) => ({ name, initials, rating, score: strictOnly ? Math.round(score * strict) : score, streak, strict }))
+      .concat(session().signedIn ? { name: state.me.name, initials: state.me.initials, rating: state.me.rating, score: state.me.score, streak: state.me.streak, strict: state.me.strictShare, me: true } : [])
+      .sort((a, b) => b.score - a.score).map((r, i) => ({ rank: i + 1, ...r }));
     const meRank = D.myRanks[scope];
     const around = [
       ...D.neighbours.slice(0, 1).map(([name, initials, rating, score, streak, strict]) => ({ rank: meRank - 1, name, initials, rating, score, streak, strict })),
@@ -217,7 +194,7 @@ function heatmap() {
 }
 
 /** Reads anyone can make without an account (browsing pages). */
-const PUBLIC_GET = /^\/(topics|practice|sql\/[\w-]+|problems(\/[\w-]+)?|library|algorithms(\/[\w-]+)?|videos\/[\w-]+|tracks(\/[\w-]+)?|leaderboards|store|topics\/categories|study\/.+|profiles\/(?!me$)[\w-]+)$/;
+const PUBLIC_GET = /^\/(topics|practice|sql\/[\w-]+|problems(\/[\w-]+)?|algorithms(\/[\w-]+)?|videos\/[\w-]+|tracks(\/[\w-]+)?|leaderboards|store|topics\/categories|study\/.+|profiles\/(?!me$)[\w-]+)$/;
 
 export async function handle(method, url, body = {}) {
   await sleep(120 + Math.random() * 180);
@@ -232,18 +209,3 @@ export async function handle(method, url, body = {}) {
   }
   throw new ApiError({ status: 404, code: 'not_found', message: `No mock for ${method} ${path}` });
 }
-
-/**
- * Preview content for features the backend does not serve yet (videos, tracks, algorithms,
- * dry run, revision…). Used by the real API layer; no session check, no artificial delay.
- */
-export async function demo(method, url, body = {}) {
-  const [path, qs = ''] = url.split('?');
-  const q = new URLSearchParams(qs);
-  for (const [m, re, fn] of routes) {
-    const match = m === method && path.match(re);
-    if (match) return structuredClone(fn(match.slice(1), body ?? {}, q) ?? null);
-  }
-  throw new ApiError({ status: 404, code: 'not_found', message: `No preview content for ${method} ${path}` });
-}
-

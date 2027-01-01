@@ -52,6 +52,11 @@ export const storage = {
   },
 };
 
+/** Names of the modifier keys on this computer, for shortcut hints. */
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform ?? '');
+export const MOD_KEY = MAC ? '⌘' : 'Ctrl';
+export const ALT_KEY = MAC ? '⌥' : 'Alt';
+
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** An http(s) address, or null. Use it for every link that comes from someone else's data. */

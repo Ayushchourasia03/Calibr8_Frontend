@@ -67,9 +67,9 @@ function Countdown() {
 }
 
 const KINDS = [
-  { kind: 'aptitude', title: 'Aptitude', caption: 'Quant & logic', icon: Brain, color: '#f5a524' },
-  { kind: 'verbal', title: 'Verbal', caption: 'English', icon: MessageSquareText, color: '#1fbf8f' },
-  { kind: 'cs', title: 'CS core', caption: 'Fundamentals', icon: Cpu, color: '#4f8cff' },
+  { kind: 'aptitude', title: 'Aptitude', caption: 'Quant & logic', icon: Brain, color: 'var(--kind-aptitude)' },
+  { kind: 'verbal', title: 'Verbal', caption: 'English', icon: MessageSquareText, color: 'var(--kind-verbal)' },
+  { kind: 'cs', title: 'CS core', caption: 'Fundamentals', icon: Cpu, color: 'var(--kind-cs)' },
 ];
 
 function McqCard({ meta, q, saved, onAnswer, index }) {
@@ -87,14 +87,14 @@ function McqCard({ meta, q, saved, onAnswer, index }) {
 
   return (
     <article
-      className="dp-card group/card relative flex flex-col overflow-hidden rounded-xl border border-line bg-card p-5 shadow-card glass transition-[border-color,box-shadow] duration-300 hover:border-[color-mix(in_srgb,var(--c)_45%,transparent)] hover:shadow-[0_18px_40px_-24px_var(--c)]"
+      className="dp-card group/card relative flex flex-col overflow-hidden rounded-xl border border-line bg-card p-5 shadow-card card-glass transition-[border-color] duration-300 hover:border-[color-mix(in_srgb,var(--c)_45%,transparent)]"
       style={{ '--c': color, '--i': index }}
       aria-label={title}
     >
-      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px]" style={{ background: `linear-gradient(90deg, ${color}, color-mix(in srgb, ${color} 30%, transparent))` }} />
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px]" style={{ background: color }} />
 
       <header className="relative flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-[12px] text-white shadow-[0_8px_18px_-8px_var(--c)]" style={{ background: `linear-gradient(140deg, color-mix(in srgb, ${color} 75%, #fff), ${color})` }}>
+        <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-[var(--c)] text-on-kind">
           <I size={18} aria-hidden="true" />
         </span>
         <div className="min-w-0 grow">
@@ -144,9 +144,9 @@ function McqCard({ meta, q, saved, onAnswer, index }) {
                     <span
                       className={cn(
                         'grid size-6 shrink-0 place-items-center rounded-full border text-[11px] font-bold transition-colors duration-200',
-                        !saved && 'border-line-strong text-muted group-hover/opt:border-transparent group-hover/opt:bg-[var(--c)] group-hover/opt:text-white',
-                        isRight && 'border-transparent bg-success text-white',
-                        isWrong && 'border-transparent bg-danger text-white',
+                        !saved && 'border-line-strong text-muted group-hover/opt:border-transparent group-hover/opt:bg-[var(--c)] group-hover/opt:text-on-kind',
+                        isRight && 'border-transparent bg-success text-on-success',
+                        isWrong && 'border-transparent bg-danger text-on-danger',
                         dim && 'border-line text-subtle',
                       )}
                     >

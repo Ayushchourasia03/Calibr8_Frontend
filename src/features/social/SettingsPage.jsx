@@ -85,7 +85,7 @@ export function SettingsPage() {
   const canRefreshGithub = !!importedGithub || !!githubProfile.data?.lastError;
   const githubConnected = !!github || !!githubProfile.data;
   const google = me.socialAccounts?.find((a) => a.provider === 'google');
-  const nav = [['account', User, 'Account'], ['college', Building2, 'College'], ['connections', Link2, 'Connected accounts'], ['security', KeyRound, 'Password and sessions'], ['appearance', Sparkles, 'Appearance'], ['data', Trash2, 'Your account']];
+  const nav = [['account', User, 'Account'], ['college', Building2, 'College'], ['connections', Link2, 'Connected accounts'], ['security', KeyRound, 'Password'], ['appearance', Sparkles, 'Appearance'], ['data', Trash2, 'Your account']];
 
   return (
     <>
@@ -141,11 +141,11 @@ export function SettingsPage() {
             {refreshGithubProfile.isError && <Banner tone="danger" className="mt-3">{refreshGithubProfile.error.message}</Banner>}
             {unlinkGithubProfile.isError && <Banner tone="danger" className="mt-3">{unlinkGithubProfile.error.message}</Banner>}
             {githubProfile.data?.lastError && <Banner tone="warn" className="mt-3">The last GitHub sync failed ({githubProfile.data.lastError.code}). Your saved profile is still available; try refreshing again.</Banner>}
-            <p className="mt-3 mb-0 text-[13px] text-muted">Calibr8 requests read:user and user:email. It displays public organization memberships and public repositories, without requesting access to private organization memberships or private repository code. Choose “Update GitHub access” to reauthorize without unlinking.</p>
+            {githubConnected && <p className="mt-3 mb-0 text-[13px] text-muted">Calibr8 requests read:user and user:email. It displays public organization memberships and public repositories, without requesting access to private organization memberships or private repository code. Choose “Update GitHub access” to reauthorize without unlinking.</p>}
           </Card>
 
           <Card id="security">
-            <CardHead title="Password and sessions" />
+            <CardHead title="Password" sub={me.socialAccounts?.length ? 'Signed up with Google or GitHub? Then this account has no password, and there is nothing to change here.' : undefined} />
             <form onSubmit={pw.handleSubmit(async ({ currentPassword, newPassword }) => { await changePassword.mutateAsync({ currentPassword, newPassword }); pw.reset(); toast('Password changed. Other devices were signed out.'); })} noValidate>
               <div className="grid gap-x-4 md:grid-cols-3">
                 <Field label="Current password" error={pw.formState.errors.currentPassword?.message}>{(a) => <Input {...a} type="password" autoComplete="current-password" {...pw.register('currentPassword')} />}</Field>
@@ -153,8 +153,7 @@ export function SettingsPage() {
                 <Field label="Repeat new password" error={pw.formState.errors.confirm?.message}>{(a) => <Input {...a} type="password" autoComplete="new-password" {...pw.register('confirm')} />}</Field>
               </div>
               {changePassword.isError && <Banner tone="danger" className="mb-3">{changePassword.error.code === 'NO_PASSWORD_SET' ? 'You signed up with Google or GitHub, so this account has no password.' : changePassword.error.message}</Banner>}
-              <div className="flex flex-wrap justify-between gap-2">
-                <Button type="button" variant="ghost" loading={logoutAll.isPending} onClick={async () => { await logoutAll.mutateAsync(); navigate('/auth?mode=login', { replace: true }); }}><ShieldCheck size={16} aria-hidden="true" /> Sign out of all devices</Button>
+              <div className="flex justify-end">
                 <Button type="submit" loading={changePassword.isPending}>Change password</Button>
               </div>
             </form>
@@ -174,6 +173,7 @@ export function SettingsPage() {
             <CardHead title="Your account" />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Button variant="soft" loading={logout.isPending} onClick={async () => { await logout.mutateAsync().catch(() => {}); navigate('/', { replace: true }); }}><LogOut size={16} aria-hidden="true" /> Log out</Button>
+              <Button variant="ghost" className="mr-auto" loading={logoutAll.isPending} onClick={async () => { await logoutAll.mutateAsync().catch(() => {}); navigate('/auth?mode=login', { replace: true }); }}><ShieldCheck size={16} aria-hidden="true" /> Sign out of all devices</Button>
               <button type="button" onClick={() => setDeleting(true)} className="cursor-pointer rounded-sm text-[13px] font-semibold text-danger hover:underline">Delete account…</button>
             </div>
           </Card>

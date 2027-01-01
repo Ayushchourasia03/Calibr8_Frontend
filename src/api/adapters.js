@@ -30,7 +30,8 @@ export function istDate(d = new Date()) {
 // ---------- user ----------
 export function toMe({ user, stats }) {
   const name = user.name ?? '';
-  const handle = slugify(user.email?.split('@')[0] ?? name) || 'me';
+  // public, so never made from the email: the first name plus the end of the account id
+  const handle = [slugify(name.trim().split(/\s+/)[0]), slugify(user.id).slice(-6)].filter(Boolean).join('-') || 'me';
   return {
     id: user.id,
     name,
@@ -146,7 +147,7 @@ export function toProblemDetail(d, attempts = []) {
     title: d.title,
     topic: { slug: d.topicSlug ?? slugify(topicName), name: topicName },
     difficulty,
-    basePoints: POINTS[difficulty] ?? 10,
+    basePoints: d.points ?? POINTS[difficulty] ?? 10,
     acceptance: null,
     solvedCount: d.solvedCount ?? 0,
     timeLimit: d.timeLimit,
@@ -251,7 +252,7 @@ export function toDaily(d, history = []) {
     title: p.title,
     topic: p.tags?.[0] ?? 'Daily problem',
     difficulty,
-    points: POINTS[difficulty] ?? 10,
+    points: p.points ?? POINTS[difficulty] ?? 10,
     done: !!d.completed,
     completedAt: d.completedAt,
     result: d.completed ? { coins: d.reward?.coins ?? 2 } : null,

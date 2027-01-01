@@ -10,7 +10,7 @@ import { Logo } from './Logo';
 export function SiteLayout({ footer = true }) {
   const guest = useIsGuest();
   return (
-    <div className="min-h-screen">
+    <div className="flow-root min-h-screen">
       <a href="#main" className="fixed -top-16 left-4 z-100 rounded-pill bg-accent px-4 py-2.5 font-semibold text-on-accent no-underline focus:top-3">Skip to content</a>
       {guest ? <SiteHeader /> : <TopBar />}
       <main id="main" tabIndex={-1} className="focus:outline-none">

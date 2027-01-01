@@ -11,7 +11,6 @@ export const qk = {
   problem: (id) => ['problem', id],
   sql: (id) => ['sql', id],
   practice: ['practice'],
-  library: ['library'],
   algorithms: ['algorithms'],
   algorithm: (s) => ['algorithm', s],
   video: (t) => ['video', t],
@@ -47,13 +46,42 @@ export const useTopics = () => useQuery({ queryKey: qk.topics, queryFn: E.topics
 export const useDaily = () => useQuery({ queryKey: qk.daily, queryFn: E.daily });
 export const useRevision = (opts) => useQuery({ queryKey: qk.revision, queryFn: E.revision, ...opts });
 export const useProblems = (q, opts) => useQuery({ queryKey: qk.problems(q), queryFn: () => E.problems(q), placeholderData: (prev) => prev, ...opts });
-/** The whole problem list, for progress and topic counts. One shared copy, refreshed after a submit. */
+const LEVELS = ['easy', 'medium', 'hard'];
+/** { easy: { total, solved }, … } from page totals, so the Problems page never downloads the whole list. */
+export function useProblemCounts() {
+  const { data: me } = useMe();
+  const count = (q) => E.problems({ ...q, page: 1, limit: 1 }).then((r) => r.total);
+  return useQuery({
+    queryKey: [...qk.problems('counts'), me?.id ?? 'guest'],
+    queryFn: async () => Object.fromEntries(await Promise.all(LEVELS.map(async (difficulty) => {
+      const [total, solved] = await Promise.all([count({ difficulty }), me ? count({ difficulty, status: 'solved' }) : 0]);
+      return [difficulty, { total, solved }];
+    }))),
+    enabled: me !== undefined,
+    staleTime: 5 * 60_000,
+  });
+}
+/** The first few unsolved problems, easiest first. */
+export const useUpNext = (n = 4) => useQuery({
+  queryKey: [...qk.problems('up-next'), n],
+  queryFn: async () => {
+    const rows = [];
+    for (const difficulty of LEVELS) {
+      if (rows.length < n) rows.push(...(await E.problems({ difficulty, status: 'todo', page: 1, limit: n })).items);
+    }
+    return rows.slice(0, n);
+  },
+  staleTime: 5 * 60_000,
+});
+/**
+ * The whole problem list. Only for pages that match problems by tag across the bank (Library, Prep Hub, lessons);
+ * everything else asks for the page or the total it needs. One shared copy, refreshed after a submit.
+ */
 export const useAllProblems = () => useQuery({ queryKey: qk.problems({}), queryFn: () => E.problems({}), staleTime: 5 * 60_000 });
 export const useProblem = (id) => useQuery({ queryKey: qk.problem(id), queryFn: () => E.problem(id), enabled: !!id });
 export const useProblemCompanies = (id) => useQuery({ queryKey: ['problem-companies', id], queryFn: () => E.problemCompanies(id), enabled: !!id, staleTime: 5 * 60_000 });
 export const useSqlProblem = (id) => useQuery({ queryKey: qk.sql(id), queryFn: () => E.sqlProblem(id), enabled: !!id });
 export const usePractice = () => useQuery({ queryKey: qk.practice, queryFn: E.practice });
-export const useLibrary = () => useQuery({ queryKey: qk.library, queryFn: E.library });
 export const useAlgorithms = () => useQuery({ queryKey: qk.algorithms, queryFn: E.algorithms, staleTime: Infinity });
 export const useAlgorithm = (s) => useQuery({ queryKey: qk.algorithm(s), queryFn: () => E.algorithm(s), staleTime: Infinity });
 export const useVideo = (t) => useQuery({ queryKey: qk.video(t), queryFn: () => E.video(t) });

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { BookOpen, Check, ChevronRight, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, X } from 'lucide-react';
 import { useStudyChapterTopics, useStudySubject, useStudySubjects, useStudySubmit, useStudyTopic } from '@/api/hooks';
 import { useSignInGate } from '@/hooks';
+import { lessons } from '@/lib/localData';
 import { cn } from '@/lib/utils';
-import { Banner, Button, Card, CardHead, IconBox, Markdown, PageHeader, Query, Tag } from '@/components/ui';
+import { Banner, Button, Card, CardHead, IconBox, Markdown, Modal, PageHeader, Query, Tag } from '@/components/ui';
 
 /** CS fundamentals study material (backend /api/study). */
 export function StudyHomePage() {
@@ -51,8 +52,8 @@ function Chapter({ subject, c, open, onToggle }) {
           {topics.data?.map((t) => (
             <li key={t.id} className="border-b border-line last:border-b-0">
               <Link to={`/study/${subject}/${t.slug}`} className="flex items-center gap-3 px-5 py-3 text-fg no-underline hover:bg-fill">
-                <BookOpen size={15} className="text-accent-text" aria-hidden="true" />
-                <span className="grow">{t.name}</span>
+                {lessons.passed(t.slug) ? <Check size={15} className="text-success" aria-hidden="true" /> : <BookOpen size={15} className="text-accent-text" aria-hidden="true" />}
+                <span className="grow">{t.name}{lessons.passed(t.slug) && <span className="ml-2 text-[12px] font-semibold text-success">Check passed</span>}</span>
                 <ChevronRight size={15} className="text-subtle" aria-hidden="true" />
               </Link>
             </li>
@@ -88,6 +89,12 @@ function Quiz({ topic }) {
   const [answers, setAnswers] = useState({});
   const graded = Object.fromEntries((submit.data?.result ?? []).map((r) => [r.mcqId, r]));
   const answered = Object.keys(answers).length;
+  const missing = topic.mcqs.length - answered;
+  const [asking, setAsking] = useState(false);
+  const check = gate(() => {
+    setAsking(false);
+    submit.mutate({ slug: topic.slug, answers }, { onSuccess: (r) => { if (r.score === topic.mcqs.length) lessons.pass(topic.slug); } });
+  });
   return (
     <Card aria-labelledby="quiz-t">
       <CardHead title="Check yourself" sub={`${topic.mcqs.length} questions. Answers are checked by the server.`}>
@@ -121,9 +128,26 @@ function Quiz({ topic }) {
       {submit.data ? (
         <Button variant="ghost" onClick={() => { submit.reset(); setAnswers({}); }}>Try again</Button>
       ) : (
-        <Button disabled={!answered} loading={submit.isPending} onClick={gate(() => submit.mutate({ slug: topic.slug, answers }))}>Check {answered} answer{answered === 1 ? '' : 's'}</Button>
+        <Button disabled={!answered} loading={submit.isPending} onClick={() => (missing ? setAsking(true) : check())}>Check my answers</Button>
       )}
+      <Modal open={asking} onClose={() => setAsking(false)} size="sm" title={`${missing} question${missing === 1 ? ' is' : 's are'} unanswered`}
+        footer={<><Button variant="ghost" onClick={() => setAsking(false)}>Keep answering</Button><Button onClick={check}>Check anyway</Button></>}>
+        <p className="m-0 text-muted">Only the questions you answered are checked. The lesson is ticked when you get all of them right.</p>
+      </Modal>
     </Card>
+  );
+}
+
+/** The lessons on either side of this one in its chapter. */
+function Neighbours({ subject, topic }) {
+  const list = useStudyChapterTopics(topic.chapter?.id).data ?? [];
+  const at = list.findIndex((x) => x.slug === topic.slug);
+  const [prev, next] = at < 0 ? [] : [list[at - 1], list[at + 1]];
+  return (
+    <nav aria-label="Lessons in this chapter" className="flex flex-wrap justify-between gap-2">
+      {prev ? <Button variant="ghost" to={`/study/${subject}/${prev.slug}`}><ArrowLeft size={15} aria-hidden="true" /> {prev.name}</Button> : <span />}
+      {next ? <Button variant="soft" to={`/study/${subject}/${next.slug}`}>{next.name} <ArrowRight size={15} aria-hidden="true" /></Button> : <Button variant="soft" to={`/study/${subject}`}>Choose the next chapter <ArrowRight size={15} aria-hidden="true" /></Button>}
+    </nav>
   );
 }
 
@@ -138,7 +162,8 @@ export function StudyTopicPage() {
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
             <div className="flex min-w-0 flex-col gap-4">
               <Card className="[&_h2:first-child]:mt-0"><Markdown text={t.content} /></Card>
-              {t.mcqs?.length > 0 && <Quiz topic={t} />}
+              {t.mcqs?.length > 0 && <Quiz key={t.slug} topic={t} />}
+              <Neighbours subject={subject} topic={t} />
             </div>
             <aside className="flex flex-col gap-4 lg:sticky lg:top-[94px]">
               <Card>

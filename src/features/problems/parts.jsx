@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { ArrowRight, CalendarCheck, Check, ChevronRight, Flame, RefreshCw } from 'lucide-react';
 import { useDaily } from '@/api/hooks';
+import { preloadEditor } from '@/lib/preloadEditor';
 import { cn } from '@/lib/utils';
 import { Verified } from '@/components/ui';
 
@@ -48,7 +49,7 @@ export function ProblemRow({ p, i, hideTopic }) {
   const acc = p.acceptance == null ? null : Math.round(p.acceptance * 100);
   return (
     <li>
-      <Link to={problemHref(p)} className={cn('group grid items-center gap-x-4 px-4 py-3 text-fg no-underline transition-colors hover:bg-fill sm:px-5', hideTopic ? COLS_NO_TOPIC : COLS)}>
+      <Link to={problemHref(p)} onPointerEnter={preloadEditor} onFocus={preloadEditor} className={cn('group grid items-center gap-x-4 px-4 py-3 text-fg no-underline transition-colors hover:bg-fill sm:px-5', hideTopic ? COLS_NO_TOPIC : COLS)}>
         <StatusIcon status={p.status} />
         <span className="min-w-0">
           <span className="flex items-center gap-1.5">
@@ -83,28 +84,27 @@ export function TableHead({ hideTopic }) {
 }
 
 /** Today's daily problem, with the week so far. */
-export function DailyCard({ all }) {
+export function DailyCard() {
   const { data: d } = useDaily();
   if (!d) return null;
-  const row = all.find((p) => p.id === d.problemId);
   return (
     <section aria-labelledby="dq-t" className="relative overflow-hidden rounded-xl border border-line-strong bg-grad-soft p-4 shadow-glow">
       <div className="flex items-center justify-between gap-2">
         <p className="m-0 inline-flex items-center gap-1.5 text-[11.5px] font-bold tracking-[0.09em] text-accent-text uppercase"><CalendarCheck size={14} aria-hidden="true" />Today's problem</p>
-        {d.streak > 0 && <span className="inline-flex items-center gap-1 text-[12px] font-semibold"><Flame size={13} className="text-[#ff8a3d]" aria-hidden="true" />{d.streak} day{d.streak === 1 ? '' : 's'}</span>}
+        {d.streak > 0 && <span className="inline-flex items-center gap-1 text-[12px] font-semibold"><Flame size={13} className="text-streak" aria-hidden="true" />{d.streak} day{d.streak === 1 ? '' : 's'}</span>}
       </div>
       <h2 id="dq-t" className="mt-2 mb-1.5 text-[18px] leading-snug">{d.title}</h2>
       <div className="mb-3 flex items-center gap-2 text-[12.5px] text-muted">
         <DiffPill d={d.difficulty} />
-        <span>{row?.topic ?? d.topic}</span>
+        <span>{d.topic}</span>
         <span aria-hidden="true">·</span>
-        <span className="tabular-nums">+{row?.points ?? d.points} pts</span>
+        <span className="tabular-nums">+{d.points} pts</span>
       </div>
       {d.week?.length > 0 && (
         <ol className="m-0 mb-3.5 grid list-none grid-cols-7 gap-1 p-0" aria-label="This week">
           {d.week.map((w, i) => (
             <li key={w.date ?? i} className="flex flex-col items-center gap-1 text-[10.5px] text-subtle">
-              <span className={cn('grid size-6 place-items-center rounded-full border', w.state === 'done' ? 'border-transparent bg-success text-[var(--on-accent)]' : w.today ? 'border-accent' : 'border-line')} aria-label={`${w.day}: ${w.state === 'done' ? 'solved' : 'not solved'}`}>
+              <span className={cn('grid size-6 place-items-center rounded-full border', w.state === 'done' ? 'border-transparent bg-success text-on-success' : w.today ? 'border-accent' : 'border-line')} aria-label={`${w.day}: ${w.state === 'done' ? 'solved' : 'not solved'}`}>
                 {w.state === 'done' && <Check size={12} strokeWidth={3} aria-hidden="true" />}
               </span>
               {w.day.slice(0, 2)}

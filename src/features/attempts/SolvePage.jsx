@@ -1,21 +1,22 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { ArrowLeft, BookOpen, Check, Clock, History, Keyboard, Lightbulb, Lock, LogIn, Maximize, Maximize2, Minimize2, NotebookPen, Play, RefreshCw, Send, Shield, Sparkles, Video } from 'lucide-react';
-import { useMe, useOpenAttempt, useProblem, useProblems, useRevealHint, useRunSample, useSubmit } from '@/api/hooks';
+import { useMe, useOpenAttempt, useProblem, useRevealHint, useRunSample, useSubmit } from '@/api/hooks';
 import { endpoints } from '@/api/endpoints';
 import { LANGUAGES, LEVEL_LABEL } from '@/config';
 import { hintCost } from '@/lib/scoring';
 import { signInPath } from '@/lib/auth';
 import { pickLanguage } from '@/lib/language';
-import { duration } from '@/lib/utils';
-import { useElapsed, useHotkey, useSignInGate } from '@/hooks';
+import { ALT_KEY, MOD_KEY, duration } from '@/lib/utils';
+import { useElapsed, useHotkey, useMediaQuery, useSignInGate } from '@/hooks';
 import { drafts, notes } from '@/lib/localData';
 import { AskedAt, Statement } from '@/features/problems';
-import { Banner, Button, ErrorBoundary, ErrorState, Field, IconButton, Kbd, List, Modal, PageSkeleton, Select, StateIcon, Tabs, Tag, TextArea, useToast } from '@/components/ui';
+import { Banner, Button, CodeView, ErrorBoundary, ErrorState, Field, IconButton, Kbd, List, Modal, PageSkeleton, Select, StateIcon, Tabs, Tag, TextArea, useToast } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { CodeEditor } from './CodeEditor';
 import { ResultDrawer } from './ResultDrawer';
 import { useDragSize } from './useDragSize';
+import { useNextProblem } from './useNextProblem';
 
 const LAST_LANG = '__lang';
 const SIGN_IN_FOR = { run: 'Sign in to run your code', strict: 'Sign in for strict mode', dry: 'Sign in for a dry run' };
@@ -35,6 +36,9 @@ export function useAttempt(problemId, mode) {
   return attemptId;
 }
 
+/** Shown to the nearest point; the exact cost follows the scoring rule. */
+const wholeCost = (problem, level) => Math.max(1, Math.round(hintCost(problem.basePoints, level)));
+
 function Hints({ attemptId, problem }) {
   const reveal = useRevealHint();
   const [shown, setShown] = useState({});
@@ -49,7 +53,7 @@ function Hints({ attemptId, problem }) {
       {problem.hints.length > 0 && <p className="text-[13px] text-muted">Each hint shows its cost before you open it. Costs come off this problem's score. Open them in order.</p>}
       <div className="grid gap-2">
         {problem.hints.map((h) => {
-          const cost = hintCost(problem.basePoints, h.level);
+          const cost = wholeCost(problem, h.level);
           const canOpen = h.level === 1 || shown[h.level - 1];
           return (
             <div key={h.level} className="rounded-md border border-line bg-card">
@@ -65,7 +69,7 @@ function Hints({ attemptId, problem }) {
         })}
       </div>
       <Modal open={!!confirm} onClose={() => setConfirm(null)} title={`Open the ${confirm?.name.toLowerCase()} hint?`} size="sm"
-        footer={<><Button variant="ghost" onClick={() => setConfirm(null)}>Cancel</Button><Button loading={reveal.isPending} onClick={() => open(confirm)}>Reveal for −{confirm && hintCost(problem.basePoints, confirm.level)} pts</Button></>}>
+        footer={<><Button variant="ghost" onClick={() => setConfirm(null)}>Cancel</Button><Button loading={reveal.isPending} onClick={() => open(confirm)}>Reveal for −{confirm && wholeCost(problem, confirm.level)} pts</Button></>}>
         <p className="text-muted">This lowers the most you can score on this problem. It also reduces the rating gain, never your base rating.</p>
       </Modal>
     </>
@@ -99,14 +103,6 @@ function Elapsed() {
   return <span className="inline-flex items-center gap-1.5 text-[13px] text-muted tabular-nums" role="timer" aria-label="Time on question"><Clock size={14} aria-hidden="true" />{duration(seconds)}</span>;
 }
 
-/** The next problem you have not solved: same topic first, then anything. */
-function useNextProblem(p, enabled) {
-  const same = useProblems({ topic: p?.topic.name, status: 'todo', page: 1, limit: 5 }, { enabled: enabled && !!p, placeholderData: undefined });
-  const any = useProblems({ status: 'todo', page: 1, limit: 5 }, { enabled, placeholderData: undefined });
-  const other = (q) => q.data?.items.find((x) => x.id !== p?.id && x.kind !== 'sql');
-  return other(same) ?? (same.isPending ? undefined : other(any));
-}
-
 function Notes({ problemId }) {
   const [text, setText] = useState(() => notes.get(problemId));
   const [saved, setSaved] = useState(true);
@@ -116,7 +112,7 @@ function Notes({ problemId }) {
     return () => clearTimeout(id);
   }, [text, saved, problemId]);
   return (
-    <Field label="Your notes (private)" hint={saved ? 'Saved to your revisit list. Hidden in strict mode.' : 'Saving…'}>
+    <Field label="Your notes (private)" hint={saved ? <>Saved on this device. Find all your notes in <Link to="/revise?tab=notes">Revise</Link>. Hidden in strict mode.</> : 'Saving…'}>
       {(a) => <TextArea {...a} rows={8} value={text} onChange={(e) => { setText(e.target.value); setSaved(false); }} />}
     </Field>
   );
@@ -148,12 +144,14 @@ function SolveWorkspace({ problemId }) {
   const [leftOpen, setLeftOpen] = useState(true);
   const [lastSubmit, setLastSubmit] = useState(null);
   const [shortcuts, setShortcuts] = useState(false);
+  const [past, setPast] = useState(null); // the earlier submission being read
+  const short = useMediaQuery('(max-height: 820px)'); // laptops: the code keeps at least 20 lines with a result open
   const [strictAsk, setStrictAsk] = useState(false);
   const goStrict = gate(() => setStrictAsk(true));
   const splitRef = useRef(null);
   const editorColRef = useRef(null);
   const split = useDragSize({ key: 'solve.split', initial: 42, min: 24, max: 64, axis: 'x', containerRef: splitRef });
-  const drawer = useDragSize({ key: 'solve.drawer', initial: 34, min: 16, max: 75, axis: 'y', containerRef: editorColRef });
+  const drawer = useDragSize({ key: 'solve.drawer', initial: short ? 26 : 34, min: 16, max: 75, axis: 'y', containerRef: editorColRef });
 
   const p = q.data;
   const languages = p?.languages ?? LANGUAGES;
@@ -208,12 +206,25 @@ function SolveWorkspace({ problemId }) {
     setCode(p.starterCode?.[lang] ?? '');
     toast('Back to the starter code', { tone: 'info', action: { label: 'Undo', onClick: () => { setCode(before); drafts.set(problemId, lang, before); } } });
   };
+  const loadPast = (a) => {
+    save();
+    const before = { lang, code };
+    const put = (l, text) => {
+      setLangState(l);
+      setCode(text);
+      drafts.set(problemId, l, text);
+      drafts.set(problemId, LAST_LANG, l);
+    };
+    const replaced = drafts.get(problemId, a.language);
+    put(a.language, a.code);
+    toast('Loaded into the editor', { tone: 'info', action: { label: 'Undo', onClick: () => { if (replaced != null) drafts.set(problemId, a.language, replaced); else drafts.clear(problemId, a.language); put(before.lang, before.code); } } });
+  };
   const noSamples = !p?.samples?.length;
 
   const showResult = () => {
     setView('result');
     setDrawerOpen(true);
-    drawer.ensure(46);
+    drawer.ensure(short ? 26 : 46);
   };
   const doRun = gate(() => {
     if (!attemptId || noSamples || run.isPending || submit.isPending) return;
@@ -256,8 +267,9 @@ function SolveWorkspace({ problemId }) {
         p.attempts.length ? (
           <List>
             {p.attempts.map((a) => (
-              <div key={a.id} className="flex w-full items-center gap-3">
+              <div key={a.id} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1">
                 <Tag tone={a.tier === 3 ? 'ok' : 'warn'}>Tier {a.tier}</Tag><span className="grow">{a.verdict}{a.points ? ` · +${a.points} pts` : ''} · {a.language}</span><span className="text-[13px] text-muted">{a.at ? new Date(a.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : a.when}</span>
+                {a.code && <Button size="sm" variant="soft" onClick={() => setPast(a)}>View code</Button>}
               </div>
             ))}
           </List>
@@ -269,9 +281,9 @@ function SolveWorkspace({ problemId }) {
   const toolBtn = 'grid size-8 cursor-pointer place-items-center rounded-[9px] text-muted transition-colors hover:bg-fill-2 hover:text-fg';
 
   return (
-    <div className="flex flex-col gap-2.5 lg:h-[calc(100vh-118px)] lg:min-h-[600px]">
+    <div className="flex flex-col gap-2.5 lg:h-[calc(100vh-118px)] lg:min-h-[600px] short:gap-1.5 short:lg:h-[calc(100vh-82px)]">
       {/* ---- slim header: where you are, how long, mode, actions ---- */}
-      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-[14px] border border-line bg-card px-2.5 py-2 shadow-card glass">
+      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-[14px] border border-line bg-card px-2.5 py-2 shadow-card card-glass short:py-1">
         <IconButton label="Back to problems" to="/problems" className="size-9"><ArrowLeft size={17} aria-hidden="true" /></IconButton>
         <div className="flex min-w-0 items-center gap-2.5">
           <h1 className="m-0 truncate text-[17px] leading-tight">{p.number ? `${p.number}. ` : ''}{p.title}</h1>
@@ -283,8 +295,8 @@ function SolveWorkspace({ problemId }) {
         <Elapsed />
         <ModeSwitch onStrict={guest ? signInTo('strict') : goStrict} />
         <span className="h-6 w-px bg-line max-sm:hidden" aria-hidden="true" />
-        <Button size="sm" variant="ghost" onClick={doRun} loading={run.isPending} disabled={waiting || noSamples || submit.isPending} title={noSamples ? 'This problem has no sample tests yet. Submit to be judged.' : "Run sample tests (Ctrl + ')"}><Play size={14} aria-hidden="true" /> Run</Button>
-        <Button size="sm" onClick={doSubmit} loading={submit.isPending} disabled={waiting || run.isPending} title="Submit (Ctrl + Enter)"><Send size={14} aria-hidden="true" /> Submit</Button>
+        <Button size="sm" variant="ghost" onClick={doRun} loading={run.isPending} disabled={waiting || noSamples || submit.isPending} title={noSamples ? 'This problem has no sample tests yet. Submit to be judged.' : `Run sample tests (${MOD_KEY} + ')`}><Play size={14} aria-hidden="true" /> Run</Button>
+        <Button size="sm" onClick={doSubmit} loading={submit.isPending} disabled={waiting || run.isPending} title={`Submit (${MOD_KEY} + Enter)`}><Send size={14} aria-hidden="true" /> Submit</Button>
       </header>
 
       {guest && (
@@ -318,7 +330,7 @@ function SolveWorkspace({ problemId }) {
         )}
 
         <section ref={editorColRef} className="flex min-h-[560px] min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] border border-line-strong bg-code shadow-card lg:min-h-0" aria-label="Editor">
-          <div className="flex shrink-0 items-center gap-1.5 border-b border-line bg-fill px-2 py-1.5">
+          <div className="flex shrink-0 items-center gap-1.5 border-b border-line bg-fill px-2 py-1.5 short:py-0.5">
             <label htmlFor="lang" className="sr-only">Language</label>
             <Select id="lang" value={lang} onChange={(e) => setLang(e.target.value)} className="h-8 min-h-0 w-auto py-0 text-[13px]">
               {languages.map((l) => <option key={l}>{l}</option>)}
@@ -374,9 +386,14 @@ function SolveWorkspace({ problemId }) {
       >
         <p className="m-0 text-muted">Your code is saved on this device. After you sign in you come straight back here and it will be waiting.</p>
       </Modal>
+      <Modal open={!!past} onClose={() => setPast(null)} title={past ? `Your ${past.language} code · ${past.verdict}` : ''} size="lg"
+        footer={<><Button variant="ghost" onClick={() => setPast(null)}>Close</Button><Button onClick={() => { loadPast(past); setPast(null); }}>Load into the editor</Button></>}>
+        <p className="text-[13px] text-muted">Read only. Loading it replaces what is in the editor now; you can undo that.</p>
+        <CodeView code={past?.code ?? ''} label="Submitted code" className="max-h-[50vh] overflow-auto" />
+      </Modal>
       <Modal open={shortcuts} onClose={() => setShortcuts(false)} title="Keyboard shortcuts" size="sm">
         <dl className="grid grid-cols-[max-content_1fr] gap-x-5 gap-y-2 text-sm">
-          {[["Ctrl '", 'Run sample'], ['Ctrl Enter', 'Submit'], ['Alt H', 'Open hints'], ['/', 'Search'], ['Esc', 'Close dialog']].map(([k, v]) => <Fragment key={k}><dt><Kbd>{k}</Kbd></dt><dd className="m-0 font-semibold">{v}</dd></Fragment>)}
+          {[[`${MOD_KEY} '`, 'Run sample'], [`${MOD_KEY} Enter`, 'Submit'], [`${ALT_KEY} H`, 'Open hints'], [`${MOD_KEY} /`, 'Comment or uncomment the line'], [`${MOD_KEY} F`, 'Find in your code'], [`${ALT_KEY} ↑ ↓`, 'Move the line up or down'], ['/', 'Search the site (outside the editor)'], ['Esc', 'Close dialog']].map(([k, v]) => <Fragment key={k}><dt><Kbd>{k}</Kbd></dt><dd className="m-0 font-semibold">{v}</dd></Fragment>)}
         </dl>
       </Modal>
     </div>
@@ -400,9 +417,9 @@ function Solution({ p }) {
 
 /** Relaxed / strict switch in the problem header. Relaxed is where you are; strict opens the fullscreen workspace. */
 function ModeSwitch({ onStrict }) {
-  const opt = 'inline-flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-[13px] font-semibold transition';
+  const opt = 'inline-flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-[13px] font-semibold transition short:h-7';
   return (
-    <div role="radiogroup" aria-label="Mode" className="inline-flex rounded-pill border border-line-strong bg-card-2 p-1">
+    <div role="radiogroup" aria-label="Mode" className="inline-flex rounded-pill border border-line-strong bg-card-2 p-1 short:p-0.5">
       <button type="button" role="radio" aria-checked="true" className={cn(opt, 'bg-grad text-on-accent shadow-btn')}>
         <Lightbulb size={14} aria-hidden="true" /> Relaxed · 1.0×
       </button>

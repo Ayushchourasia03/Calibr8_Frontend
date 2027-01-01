@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
-import { Database, Eye, Info, Lock } from 'lucide-react';
+import { Database, Eye, Info, Lightbulb } from 'lucide-react';
 import { useSqlProblem } from '@/api/hooks';
 import { LEVEL_LABEL } from '@/config';
 import { fmt } from '@/lib/utils';
@@ -20,7 +20,7 @@ export function SqlPage() {
           <PreviewNote title="The SQL judge is coming soon">Write your query here and compare it with the expected result. Running and scoring your own SQL arrives with the judge.</PreviewNote>
           <div className="mb-6 flex flex-wrap gap-1.5">
             <Tag tone={p.difficulty}>{LEVEL_LABEL[p.difficulty]}</Tag><Tag tone="accent"><Database size={13} aria-hidden="true" /> SQL · {p.dialect}</Tag>
-            <Tag>{p.basePoints} points</Tag><Tag tone="accent"><Lock size={13} aria-hidden="true" /> Relaxed · 1.0×</Tag>
+            <Tag>{p.basePoints} points</Tag><Tag tone="accent"><Lightbulb size={13} aria-hidden="true" /> Relaxed · 1.0×</Tag>
           </div>
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(340px,0.9fr)_minmax(0,1.1fr)]">
             <Card>
@@ -42,6 +42,7 @@ export function SqlPage() {
             <section className="flex flex-col overflow-hidden rounded-lg border border-line-strong bg-code shadow-glow" aria-label="SQL editor">
               <div className="flex flex-wrap items-center gap-2 border-b border-line bg-fill p-2.5"><Tag><Database size={13} aria-hidden="true" /> SQL</Tag><Tag>Practice editor</Tag></div>
               <CodeEditor value={sql ?? p.starter} onChange={setSql} language="sql" height={300} label="SQL editor" />
+              {!ran && <p className="m-0 border-t border-line px-4 py-3 text-[13px] text-muted">The expected result opens here, so you can compare it with what your query should return.</p>}
               {ran && (
                 <div className="border-t border-line p-4">
                   <Banner icon={Info} className="mb-3"><b>Expected result</b> on the sample database ({p.result.rows.length} rows). Your query was not run.</Banner>

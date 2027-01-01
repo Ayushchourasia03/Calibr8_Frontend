@@ -52,7 +52,6 @@ function Standing({ me, board, scope, loc }) {
   const rank = rankFor(me.rating);
   return (
     <Card className="relative overflow-hidden p-0">
-      <span aria-hidden="true" className="pointer-events-none absolute -top-24 -right-20 size-64 rounded-full bg-accent opacity-[0.07] blur-3xl" />
       <div className="relative grid grid-cols-2 gap-px bg-line sm:grid-cols-[1.15fr_1fr_1fr]">
         <div className="col-span-2 bg-card-solid p-5 sm:col-span-1">
           <span className="text-[12px] font-bold tracking-[0.08em] text-subtle uppercase">Your {RANKING_SCOPE_LABEL[scope].toLowerCase()} rank</span>
@@ -157,7 +156,7 @@ function BoardRow({ r, leader }) {
       <span className="hidden text-right text-[13.5px] text-muted tabular-nums sm:block">{fmt(r.rating)}</span>
       <span className="text-right text-[13.5px] tabular-nums sm:text-muted">
         <b className="sm:hidden">{fmt(r.score)}</b>
-        <span className="hidden items-center justify-end gap-1 sm:inline-flex">{r.streak > 0 ? <><Flame size={13} className={r.streak >= 7 ? 'text-[#ff8a3d]' : 'text-subtle'} aria-hidden="true" />{r.streak}</> : '—'}</span>
+        <span className="hidden items-center justify-end gap-1 sm:inline-flex">{r.streak > 0 ? <><Flame size={13} className={r.streak >= 7 ? 'text-streak' : 'text-subtle'} aria-hidden="true" />{r.streak}</> : '—'}</span>
       </span>
     </li>
   );

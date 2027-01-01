@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
-import { BarChart3, BookOpen, Building2, CalendarCheck, Check, Flame, GraduationCap, List as ListIcon, ShoppingBag } from 'lucide-react';
+import { BarChart3, BookOpen, Building2, CalendarCheck, Check, Flame, GraduationCap, List as ListIcon } from 'lucide-react';
 import { useDaily, useMe } from '@/api/hooks';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui';
@@ -12,7 +12,7 @@ import { GlobalSearch } from './GlobalSearch';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
 
-/** The one place to move between sections. Account pages live in the avatar menu. */
+/** The one place to move between sections. Account pages and the Store live in the avatar menu. */
 const RAIL = [
   ['/today', 'Today', CalendarCheck],
   ['/problems', 'Problems', ListIcon],
@@ -20,7 +20,6 @@ const RAIL = [
   ['/prep', 'Prepare', GraduationCap],
   ['/tracks', 'Companies', Building2],
   ['/rankings', 'Rankings', BarChart3],
-  ['/store', 'Store', ShoppingBag],
 ];
 /** Pages that belong to a section but live at another address, so the rail still shows where you are. */
 const SECTION_OF = [[/^\/(solve|sql)\//, '/problems'], [/^\/(study|algorithms|videos|practice)(\/|$)/, '/library'], [/^\/revise/, '/today']];
@@ -50,7 +49,7 @@ export function useIsGuest() {
   return me === null || (me === undefined && !getToken());
 }
 
-export function TopBar() {
+export function TopBar({ slim }) {
   const { data: me } = useMe();
   const { data: daily } = useDaily();
   const loc = useLocation();
@@ -58,7 +57,7 @@ export function TopBar() {
   // signed-out visitors get just the logo and one way in
   const guest = useIsGuest();
   return (
-    <header className="sticky top-2.5 z-30 col-span-full mx-3.5 mt-2.5 mb-3.5 flex h-[60px] items-center gap-3 rounded-pill border border-line bg-topbar pr-2.5 pl-4.5 shadow-glow glass max-md:mx-2 max-md:gap-1.5 max-md:pl-3">
+    <header className={cn('sticky top-2.5 z-30 col-span-full mx-3.5 mt-2.5 mb-3.5 flex h-[60px] items-center gap-3 rounded-pill border border-line bg-topbar pr-2.5 pl-4.5 shadow-glow glass max-md:mx-2 max-md:gap-1.5 max-md:pl-3', slim && 'short:top-1.5 short:mt-1.5 short:mb-1.5 short:h-[50px]')}>
       <Logo compact />
       {!guest && (
         <>
@@ -68,14 +67,14 @@ export function TopBar() {
           aria-label={daily?.done ? "Today's question is done. Open Today" : "Open today's question"}
         >
           {daily?.done ? (
-            <span className="grid size-[18px] place-items-center rounded-full bg-success text-[#04120b]"><Check size={12} strokeWidth={3} aria-hidden="true" /></span>
+            <span className="grid size-[18px] place-items-center rounded-full bg-success text-on-success"><Check size={12} strokeWidth={3} aria-hidden="true" /></span>
           ) : (
             <span className="size-2 rounded-full bg-accent-2 shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent-2)_25%,transparent)]" />
           )}
           <span>{daily?.done ? 'Done for today' : 'Today’s question'}</span>
         </Link>
         <GlobalSearch />
-        {me && <StatChip icon={Flame} label="Streak" value={`${me.streak} day${me.streak === 1 ? '' : 's'}`} onClick={() => setStat('streak')} iconClass="text-[#ff8a3d] animate-flame origin-bottom" />}
+        {me && <StatChip icon={Flame} label="Streak" value={`${me.streak} day${me.streak === 1 ? '' : 's'}`} onClick={() => setStat('streak')} iconClass="text-streak animate-flame origin-bottom" />}
         <ThemeToggle />
         </>
       )}
@@ -93,14 +92,14 @@ export function TopBar() {
   );
 }
 
-export function LeftRail() {
+export function LeftRail({ slim }) {
   const { pathname } = useLocation();
   const guest = useIsGuest();
   const section = SECTION_OF.find(([re]) => re.test(pathname))?.[1];
   return (
     <nav
       aria-label="Sections"
-      className="sticky top-[94px] z-25 col-start-1 row-start-2 flex flex-col items-center gap-1.5 self-start px-2 pt-2 pb-6 max-md:fixed max-md:inset-x-2 max-md:top-auto max-md:bottom-2 max-md:flex-row max-md:justify-around max-md:rounded-[22px] max-md:border max-md:border-line max-md:bg-topbar max-md:p-1.5 max-md:shadow-glow max-md:glass"
+      className={cn('sticky top-[94px] z-25 col-start-1 row-start-2 flex flex-col items-center gap-1.5 self-start px-2 pt-2 pb-6 max-md:fixed max-md:inset-x-2 max-md:top-auto max-md:bottom-2 max-md:flex-row max-md:justify-around max-md:rounded-[22px] max-md:border max-md:border-line max-md:bg-card-solid max-md:p-1.5 max-md:shadow-glow', slim && 'short:top-[62px] short:gap-0 short:pt-1')}
     >
       {RAIL.filter(([to]) => !(guest && to === '/today')).map(([to, label, I]) => (
         <NavLink
@@ -137,10 +136,10 @@ export function AppShell() {
   return (
     <div className="grid min-h-screen grid-cols-[92px_minmax(0,1fr)] grid-rows-[auto_1fr] max-md:grid-cols-[minmax(0,1fr)]">
       <a href="#main" className="fixed -top-16 left-4 z-100 rounded-pill bg-accent px-4 py-2.5 font-semibold text-on-accent no-underline focus:top-3">Skip to content</a>
-      <TopBar />
-      <LeftRail />
+      <TopBar slim={wide} />
+      <LeftRail slim={wide} />
       <main id="main" tabIndex={-1} className="app-panel col-start-2 row-start-2 min-h-[calc(100vh-94px)] min-w-0 focus:outline-none max-md:col-start-1 max-md:pb-24">
-        <div className={wide ? 'px-3 pt-3 pb-3 max-md:pb-6' : cn('mx-auto px-8.5 pt-7.5 pb-18 max-md:px-4 max-md:pt-5.5', listWide ? 'max-w-[1560px]' : 'max-w-[1240px]')}>
+        <div className={wide ? 'p-3 max-md:pb-6 short:p-2' : cn('mx-auto px-8.5 pt-7.5 pb-18 max-md:px-4 max-md:pt-5.5', listWide ? 'max-w-[1560px]' : 'max-w-[1240px]')}>
           <Outlet />
         </div>
       </main>
