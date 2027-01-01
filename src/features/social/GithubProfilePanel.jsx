@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Building2, CalendarDays, Code2, ExternalLink, GitFork, MapPin, RefreshCw, Star } from 'lucide-react';
 import { useGithubProfile, useRefreshGithubProfile } from '@/api/hooks';
-import { Banner, Button, Card, CardHead, EmptyState, Markdown, Skeleton, Stat, Table, Tag } from '@/components/ui';
+import { Banner, Button, Card, CardHead, Markdown, Skeleton, Stat, Table, Tag } from '@/components/ui';
 import { fmt } from '@/lib/utils';
 import { startGithubProfileLink } from '@/lib/oauth';
 import { GithubProjectsPanel } from './GithubProjectsPanel';
@@ -248,12 +248,12 @@ export function GithubProfilePanel({ userId }) {
     return <Card className="mb-6"><CardHead title="GitHub developer profile" /><Banner tone="danger">{profile.error.message}</Banner></Card>;
   }
   if (!profile.data) {
-    return <Card className="mb-6">
-      <CardHead title="GitHub developer profile" />
-      <EmptyState title="GitHub isn't connected yet">
-        <p className="mb-0 max-w-lg text-sm">Connect GitHub to view your public repositories, languages, contribution activity, and profile README here.</p>
-      </EmptyState>
-      <div className="mt-3 flex justify-center"><Button to="/settings#connections">Connect GitHub</Button></div>
+    return <Card className="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+      <div className="min-w-0 flex-[1_1_320px]">
+        <h2 className="m-0 text-xl">Add your GitHub</h2>
+        <p className="mt-1 mb-0 max-w-[560px] text-[14px] text-muted">Show your public repositories, languages, contribution activity and profile README here.</p>
+      </div>
+      <Button variant="ghost" to="/settings#connections">Connect GitHub</Button>
     </Card>;
   }
   if (!profile.data.extra) {

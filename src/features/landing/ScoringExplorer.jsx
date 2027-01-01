@@ -69,7 +69,7 @@ export function RewardPips({ n, className }) {
   return (
     <span className={cn('inline-flex items-center gap-1', className)} aria-label={n ? `${['', 'Base', 'Bigger', 'Full'][n]} reward` : 'No reward tier'}>
       {[1, 2, 3].map((k) => (
-        <span key={k} className={cn('h-2 w-5 rounded-[3px] transition-all duration-500', k <= n ? 'bg-grad shadow-[0_0_10px_color-mix(in_srgb,var(--accent-2)_70%,transparent)]' : 'bg-fill-2')} style={{ transitionDelay: `${k * 90}ms` }} />
+        <span key={k} className={cn('h-2 w-5 rounded-[3px] transition-all duration-500', k <= n ? 'bg-accent shadow-[0_0_10px_color-mix(in_srgb,var(--accent-2)_70%,transparent)]' : 'bg-fill-2')} style={{ transitionDelay: `${k * 90}ms` }} />
       ))}
     </span>
   );
@@ -80,13 +80,13 @@ export function ScoringExplorer() {
   const m = MODES[mode];
   const single = mode === 'optimal';
   return (
-    <div className="relative overflow-hidden rounded-xl border border-line-strong bg-[#060a16] p-5 text-white shadow-glow sm:p-6">
+    <div className="relative overflow-hidden rounded-xl border border-line-strong bg-[#0b0b0d] p-5 [--accent:#fafafa] [--accent-2:#a3a3a3] text-white shadow-glow sm:p-6">
       <div aria-hidden="true" className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--accent)_40%,transparent),transparent_70%)]" />
       <div className="relative mb-4 flex flex-wrap items-center justify-between gap-3">
         <div role="tablist" aria-label="Scoring example" className="relative inline-grid grid-cols-2 rounded-pill border border-white/12 bg-white/5 p-1">
-          <span aria-hidden="true" className={cn('absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-pill bg-grad shadow-btn transition-transform duration-300', single && 'translate-x-full')} />
+          <span aria-hidden="true" className={cn('absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-pill bg-white shadow-btn transition-transform duration-300', single && 'translate-x-full')} />
           {Object.entries(MODES).map(([k, v]) => (
-            <button key={k} role="tab" type="button" aria-selected={mode === k} onClick={() => setMode(k)} className={cn('relative z-1 rounded-pill px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors', mode === k ? 'text-white' : 'text-white/60 hover:text-white')}>
+            <button key={k} role="tab" type="button" aria-selected={mode === k} onClick={() => setMode(k)} className={cn('relative z-1 rounded-pill px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors', mode === k ? 'text-black' : 'text-white/60 hover:text-white')}>
               {v.tab}
             </button>
           ))}

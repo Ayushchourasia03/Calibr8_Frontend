@@ -3,6 +3,8 @@ import { useLocation, useNavigate } from 'react-router';
 import { useMe } from '@/api/hooks';
 import { signInPath } from '@/lib/auth';
 
+export { SITE_TITLE, usePageTitle } from './usePageTitle';
+
 export function useMediaQuery(query) {
   return useSyncExternalStore(
     (cb) => {

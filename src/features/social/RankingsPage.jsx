@@ -57,7 +57,7 @@ function Standing({ me, board, scope, loc }) {
         <div className="col-span-2 bg-card-solid p-5 sm:col-span-1">
           <span className="text-[12px] font-bold tracking-[0.08em] text-subtle uppercase">Your {RANKING_SCOPE_LABEL[scope].toLowerCase()} rank</span>
           <div className="mt-1 flex items-baseline gap-2">
-            <b className="font-display text-[44px] leading-none font-bold tracking-[-0.04em] tabular-nums">{mine ? `#${fmt(mine.rank)}` : '—'}</b>
+            <b className={cn('font-display leading-none font-bold tabular-nums', mine ? 'text-[44px] tracking-[-0.04em]' : 'text-[24px] tracking-[-0.03em]')}>{mine ? `#${fmt(mine.rank)}` : board ? 'Not ranked yet' : '…'}</b>
             {mine && total > 0 && <span className="text-[13px] font-semibold text-muted">Top {Math.max(1, Math.round((mine.rank / total) * 100))}%</span>}
           </div>
           <p className="m-0 mt-2 text-[13px] text-muted">
@@ -83,7 +83,6 @@ function Standing({ me, board, scope, loc }) {
 
 function Podium({ rows }) {
   const top = rows.slice(0, 3);
-  if (top.length < 3) return null;
   const order = [top[1], top[0], top[2]];
   const height = { 1: 'h-32', 2: 'h-24', 3: 'h-[76px]' };
   return (
@@ -281,7 +280,7 @@ function BoardArea({ scope, period, strictOnly, me, loc }) {
         {body ?? (
           <>
             {scope === 'college' && d.college?.verified && <p className="m-0 inline-flex items-center gap-2 text-[13px] text-muted"><Building2 size={15} aria-hidden="true" /><b className="text-fg">{d.college.name}</b> · verified by institutional email</p>}
-            <Card className="px-4 pt-8 pb-0 sm:px-8"><Podium rows={d.rows} /></Card>
+            {d.rows.length >= 3 && <Card className="px-4 pt-8 pb-0 sm:px-8"><Podium rows={d.rows} /></Card>}
             <Board key={scope} board={d} query={query} onQuery={setQuery} hasMore={q.hasNextPage} loadingMore={q.isFetchingNextPage} loadError={q.isFetchNextPageError} onLoadMore={() => q.fetchNextPage()} />
           </>
         )}
@@ -304,7 +303,7 @@ export function RankingsPage() {
     <>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="m-0 text-[clamp(30px,4vw,40px)] tracking-[-0.035em]">Rankings</h1>
+          <h1 className="m-0 text-[clamp(28px,3vw,36px)] tracking-[-0.035em] text-title">Rankings</h1>
           <p className="m-0 mt-1 max-w-[560px] text-[15px] text-muted">Every point here was earned inside Calibr8, one first solve at a time.</p>
         </div>
         {me && <Button variant="ghost" size="sm" to="/settings#college"><Building2 size={15} aria-hidden="true" /> {me.college?.name ? 'Edit college' : 'Add your college'}</Button>}

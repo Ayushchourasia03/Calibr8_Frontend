@@ -5,7 +5,7 @@ import { useMe, useProblem, useQuickCheck, useSubmit, useUnlockAttempt, useUpdat
 import { USE_MOCKS } from '@/api/client';
 import { LANGUAGES, LEVEL_LABEL, STRICT } from '@/config';
 import { cn, duration, fmt } from '@/lib/utils';
-import { useElapsed, useInterval } from '@/hooks';
+import { useElapsed, useInterval, usePageTitle } from '@/hooks';
 import { Statement } from '@/features/problems';
 import { CodeEditor, useAttempt } from '@/features/attempts';
 import { Accordion, Banner, Button, Card, CodeView, Coin, Field, Modal, PageSkeleton, Select, StateIcon, Tag, TextArea } from '@/components/ui';
@@ -77,6 +77,7 @@ export function StrictSolvePage() {
   const [answer, setAnswer] = useState('');
 
   const p = q.data;
+  usePageTitle(p?.title);
   if (!p || !me) return <PageSkeleton />;
   const needsConsent = !me.strictConsentAt && !consented;
   const value = code ?? p.starterCode?.[lang] ?? '';
@@ -93,7 +94,7 @@ export function StrictSolvePage() {
     <>
       <Logo compact />
       <Tag tone="strict"><Shield size={13} aria-hidden="true" /> Strict · 1.5×</Tag>
-      <span className="text-[13px] text-muted max-md:hidden">{p.title}</span>
+      <h1 className="m-0 text-[15px] max-md:sr-only">{p.title}</h1>
       <Tag tone={p.difficulty}>{LEVEL_LABEL[p.difficulty]}</Tag>
       <span className="grow" />
       <span className="flex items-center gap-2 text-[13px]" title="Heartbeat every 5 seconds"><span className="size-2.5 animate-heartbeat rounded-full bg-success" />Connected</span>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Code2, Info, Play, X } from 'lucide-react';
-import { useAlgorithm } from '@/api/hooks';
+import { useAlgorithm, useAlgorithms } from '@/api/hooks';
 import { cn } from '@/lib/utils';
 import { Accordion, Banner, Button, Card, CardHead, DiffTag, List, PageHeader, Query, RichText, Table, Tag } from '@/components/ui';
 
@@ -34,16 +34,35 @@ function Walkthrough({ walk }) {
   );
 }
 
+/** Only one lesson is written so far. Other entries show their own name and complexity, not that lesson. */
+function LessonPending({ slug }) {
+  const index = useAlgorithms().data ?? {};
+  const found = Object.entries(index).flatMap(([category, items]) => items.map((x) => [category, ...x])).find(([, s]) => s === slug);
+  const [category, , name, time] = found ?? [];
+  const title = name ?? 'Algorithm not found';
+  return (
+    <>
+      <PageHeader crumbs={[['Library', '/library'], ['Algorithms', '/algorithms'], [title]]} title={title} lead={found ? 'The visual lesson for this one is on its way.' : 'Check the full list for the one you need.'} />
+      {found && <div className="mb-6 flex flex-wrap gap-1.5"><Tag tone="accent">{category}</Tag><Tag className="font-mono">{time} time</Tag></div>}
+      <div className="flex flex-wrap gap-2">
+        {found && <Button to="/problems"><Code2 size={16} aria-hidden="true" /> Browse problems</Button>}
+        <Button variant="ghost" to="/algorithms">All algorithms</Button>
+      </div>
+    </>
+  );
+}
+
 export function AlgorithmPage() {
   const { slug } = useParams();
   const q = useAlgorithm(slug);
+  if (q.data && q.data.slug !== slug) return <LessonPending slug={slug} />;
   return (
     <Query q={q}>
       {(a) => (
         <>
           <PageHeader crumbs={[['Library', '/library'], ['Algorithms', '/algorithms'], [a.name]]} title={a.name} lead={a.summary} actions={<Button to="/problems"><Code2 size={16} aria-hidden="true" /> Practise ({a.practice.length})</Button>} />
           <div className="mb-6 flex flex-wrap gap-1.5"><Tag tone="accent">{a.category}</Tag><Tag className="font-mono">{a.time} time</Tag><Tag className="font-mono">{a.space} space</Tag></div>
-          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
             <div className="flex flex-col gap-4">
               <Card><CardHead title="Plain explanation" /><p className="m-0 text-muted">{a.explanation}</p></Card>
               <Card><CardHead title="Visual walk-through"><span className="text-[13px] text-muted">Find {a.walk.target}</span></CardHead><Walkthrough walk={a.walk} /></Card>

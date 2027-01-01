@@ -6,6 +6,10 @@ import { useSignInGate } from '@/hooks';
 import { cn } from '@/lib/utils';
 import { Banner, Button, Card, CardHead, IconBox, Markdown, PageHeader, Query, Tag } from '@/components/ui';
 
+const ACRONYMS = { er: 'ER', dbms: 'DBMS', oop: 'OOP', oops: 'OOPs', sql: 'SQL', acid: 'ACID', nosql: 'NoSQL', postgresql: 'PostgreSQL', os: 'OS', cpu: 'CPU', io: 'I/O', tcp: 'TCP', udp: 'UDP', ip: 'IP', http: 'HTTP', https: 'HTTPS', dns: 'DNS', osi: 'OSI', lan: 'LAN', wan: 'WAN', api: 'API', apis: 'APIs', cap: 'CAP', uml: 'UML', solid: 'SOLID', cn: 'CN' };
+/** The API title-cases slugs ("Er Model", "Transactions And Acid"); restore acronyms and small words. */
+const tidy = (name = '') => name.replace(/[A-Za-z]+/g, (w, at) => ACRONYMS[w.toLowerCase()] ?? (at > 0 && /^(And|Of|The|In|To|For|With|Vs)$/.test(w) ? w.toLowerCase() : w));
+
 /** CS fundamentals study material (backend /api/study). */
 export function StudyHomePage() {
   const q = useStudySubjects();
@@ -35,15 +39,15 @@ export function SubjectCard({ s }) {
   );
 }
 
-function Chapter({ subject, c, open, onToggle }) {
+function Chapter({ subject, c, number, open, onToggle }) {
   const topics = useStudyChapterTopics(c.id, open);
   return (
     <Card pad="none">
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full cursor-pointer items-center gap-3 px-5 py-4 text-left">
-        <span className="font-mono text-[13px] font-bold text-subtle">{String(c.order).padStart(2, '0')}</span>
-        <b className="grow">{c.name}</b>
-        <Tag>{c._count?.topics ?? 0} lessons</Tag>
-        <ChevronRight size={16} className={cn('transition-transform', open && 'rotate-90')} aria-hidden="true" />
+        <span className="font-mono text-[13px] font-bold text-subtle">{String(number).padStart(2, '0')}</span>
+        <b className="grow">{tidy(c.name)}</b>
+        <Tag>{c._count?.topics ?? 0} {c._count?.topics === 1 ? 'lesson' : 'lessons'}</Tag>
+        <ChevronRight size={16} className={cn('shrink-0 transition-transform', open && 'rotate-90')} aria-hidden="true" />
       </button>
       {open && (
         <ul className="m-0 list-none border-t border-line p-0">
@@ -52,7 +56,7 @@ function Chapter({ subject, c, open, onToggle }) {
             <li key={t.id} className="border-b border-line last:border-b-0">
               <Link to={`/study/${subject}/${t.slug}`} className="flex items-center gap-3 px-5 py-3 text-fg no-underline hover:bg-fill">
                 <BookOpen size={15} className="text-accent-text" aria-hidden="true" />
-                <span className="grow">{t.name}</span>
+                <span className="grow">{tidy(t.name)}</span>
                 <ChevronRight size={15} className="text-subtle" aria-hidden="true" />
               </Link>
             </li>
@@ -74,7 +78,7 @@ export function StudySubjectPage() {
         <>
           <PageHeader crumbs={[['Library', '/library'], ['CS fundamentals', '/study'], [s.name]]} title={s.name} lead={s.description} />
           <div className="grid gap-3">
-            {s.chapters.map((c) => <Chapter key={c.id} subject={subject} c={c} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)} />)}
+            {s.chapters.map((c, i) => <Chapter key={c.id} subject={subject} c={c} number={i + 1} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)} />)}
           </div>
         </>
       )}
@@ -90,7 +94,7 @@ function Quiz({ topic }) {
   const answered = Object.keys(answers).length;
   return (
     <Card aria-labelledby="quiz-t">
-      <CardHead title="Check yourself" sub={`${topic.mcqs.length} questions. Answers are checked by the server.`}>
+      <CardHead title="Check yourself" sub={`${topic.mcqs.length} ${topic.mcqs.length === 1 ? 'question' : 'questions'} on this lesson.`}>
         {submit.data && <Tag tone={submit.data.score === submit.data.answered ? 'ok' : 'warn'}>{submit.data.score} / {submit.data.answered} correct</Tag>}
       </CardHead>
       {topic.mcqs.map((m, qi) => {
@@ -134,7 +138,7 @@ export function StudyTopicPage() {
     <Query q={q}>
       {(t) => (
         <>
-          <PageHeader crumbs={[['Library', '/library'], ['CS fundamentals', '/study'], [t.chapter?.subject?.name ?? subject, `/study/${subject}`], [t.name]]} title={t.name} eyebrow={t.chapter?.name} />
+          <PageHeader crumbs={[['Library', '/library'], ['CS fundamentals', '/study'], [t.chapter?.subject?.name ?? subject, `/study/${subject}`], [tidy(t.name)]]} title={tidy(t.name)} />
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
             <div className="flex min-w-0 flex-col gap-4">
               <Card className="[&_h2:first-child]:mt-0"><Markdown text={t.content} /></Card>
@@ -142,7 +146,7 @@ export function StudyTopicPage() {
             </div>
             <aside className="flex flex-col gap-4 lg:sticky lg:top-[94px]">
               <Card>
-                <div className="flex items-center gap-3"><IconBox><BookOpen size={18} aria-hidden="true" /></IconBox><div><b>{t.chapter?.subject?.name}</b><p className="m-0 text-[13px] text-muted">{t.chapter?.name}</p></div></div>
+                <div className="flex items-center gap-3"><IconBox><BookOpen size={18} aria-hidden="true" /></IconBox><div><b>{t.chapter?.subject?.name}</b><p className="m-0 text-[13px] text-muted">{tidy(t.chapter?.name)}</p></div></div>
                 <Button variant="ghost" block className="mt-4" to={`/study/${subject}`}>All chapters</Button>
               </Card>
             </aside>

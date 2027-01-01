@@ -95,7 +95,7 @@ const routes = [
   }],
   ['PATCH', /^\/attempts\/([\w-]+)\/draft$/, () => ({ savedAt: new Date().toISOString() })],
   ['POST', /^\/attempts\/([\w-]+)\/run$/, () => ({ status: 'ok', output: '3', expected: '3', passed: true, timeMs: 18 })],
-  ['POST', /^\/submissions$/, ([], { attemptId }) => {
+  ['POST', /^\/submissions$/, (_, { attemptId }) => {
     const a = state.attempts[attemptId] ?? { mode: 'relaxed', hints: 0 };
     const tier = a.mode === 'strict' ? 3 : 2;
     return {
@@ -139,7 +139,8 @@ const routes = [
   ['GET', /^\/leaderboards$/, (_, __, q) => {
     const scope = q.get('scope') ?? 'college';
     const strictOnly = q.get('strictOnly') === 'true';
-    const rows = D.people.map(([name, initials, rating, score, streak, strict], i) => ({ rank: i + 1, name, initials, rating, score: strictOnly ? Math.round(score * strict) : score, streak, strict }));
+    const points = (p) => (strictOnly ? Math.round(p[3] * p[5]) : p[3]);
+    const rows = [...D.people].sort((a, b) => points(b) - points(a)).map(([name, initials, rating, score, streak, strict], i) => ({ rank: i + 1, name, initials, rating, score: strictOnly ? Math.round(score * strict) : score, streak, strict }));
     const meRank = D.myRanks[scope];
     const around = [
       ...D.neighbours.slice(0, 1).map(([name, initials, rating, score, streak, strict]) => ({ rank: meRank - 1, name, initials, rating, score, streak, strict })),

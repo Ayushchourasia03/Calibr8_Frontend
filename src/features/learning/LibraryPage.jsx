@@ -42,7 +42,7 @@ function SectionTitle({ id, title, note, children }) {
 
 /* ---------------- coding roadmap ---------------- */
 
-function TopicRow({ t, stats }) {
+function TopicRow({ t, stats, loaded }) {
   const total = stats?.total ?? 0;
   const solved = stats?.solved ?? 0;
   return (
@@ -51,7 +51,7 @@ function TopicRow({ t, stats }) {
         <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[color-mix(in_srgb,var(--stage)_16%,transparent)] text-[var(--stage)]"><Icon name={t.icon} size={17} /></span>
         <span className="min-w-0 grow">
           <span className="flex items-baseline justify-between gap-2">
-            <b className="truncate text-[14px] leading-tight">{t.name}</b>
+            <b className="min-w-0 text-[14px] leading-tight">{t.name}</b>
             {total > 0 && <span className="shrink-0 text-[11.5px] text-subtle tabular-nums">{solved}/{total}</span>}
           </span>
           {total > 0 ? (
@@ -59,7 +59,7 @@ function TopicRow({ t, stats }) {
               <span className="block h-full rounded-pill bg-[var(--stage)]" style={{ width: `${(solved / total) * 100}%` }} />
             </span>
           ) : (
-            <span className="block truncate text-[12px] text-muted">{t.blurb}</span>
+            <span className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-muted">{loaded ? 'Problems coming soon' : t.blurb}</span>
           )}
         </span>
         <ChevronRight size={15} aria-hidden="true" className="shrink-0 text-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-accent-text" />
@@ -88,13 +88,13 @@ function Roadmap({ q, stats }) {
               <div className="flex items-center gap-3 border-b border-line px-4 py-4">
                 <span className="grid size-10 shrink-0 place-items-center rounded-full font-display text-[15px] font-extrabold text-[var(--stage)]" style={{ background: `color-mix(in srgb, ${st.color} 14%, transparent)`, boxShadow: `inset 0 0 0 2px ${st.color}` }}>{si + 1}</span>
                 <div className="min-w-0 grow">
-                  <h3 className="m-0 truncate text-[16px]">{st.name}</h3>
-                  <span className="block truncate text-[12px] text-muted">{st.note}</span>
+                  <h3 className="m-0 text-[16px] leading-tight">{st.name}</h3>
+                  <span className="block text-[12px] text-muted">{st.note}</span>
                 </div>
                 {total > 0 && <span className="shrink-0 text-[12px] text-muted tabular-nums">{solved}/{total}</span>}
               </div>
               <ul className="m-0 flex list-none flex-col gap-0.5 p-1.5">
-                {topics.map((t) => <TopicRow key={t.slug} t={t} stats={stats.get(t.api)} />)}
+                {topics.map((t) => <TopicRow key={t.slug} t={t} stats={stats.get(t.api)} loaded={stats.size > 0} />)}
               </ul>
             </li>
           );

@@ -63,13 +63,15 @@ export function PrepTopicsPage() {
   const bank = useBank();
   return (
     <>
-      <PageHeader crumbs={[['Prep Hub', '/prep'], ['In-depth topics']]} title="In-depth topics" />
+      <PageHeader crumbs={[['Study plans', '/prep'], ['In-depth topics']]} title="In-depth topics" />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {PLANS.filter((p) => p.group === 'deep').map((p) => <PlanCard key={p.slug} plan={p} done={done} bank={bank} />)}
       </div>
     </>
   );
 }
+
+const STARTERS = new Set(PATHS.map((p) => p.plan));
 
 export function PrepHubPage() {
   const { done } = usePrepProgress();
@@ -78,7 +80,7 @@ export function PrepHubPage() {
 
   return (
     <>
-      <PageHeader title="Prep Hub" />
+      <PageHeader title="Study plans" lead="Start with one of the three below, or pick a list or topic further down." />
 
       <section aria-labelledby="start-t">
         <SectionHead id="start-t" title="Where should I start?" />
@@ -117,7 +119,9 @@ export function PrepHubPage() {
       )}
 
       {GROUPS.map((g) => {
-        const plans = PLANS.filter((p) => p.group === g.id && (g.id !== 'deep' || FEATURED_TOPICS.includes(p.slug)));
+        // plans already offered under "Where should I start?" aren't listed twice
+        const plans = PLANS.filter((p) => p.group === g.id && !STARTERS.has(p.slug) && (g.id !== 'deep' || FEATURED_TOPICS.includes(p.slug)));
+        if (!plans.length) return null;
         return (
           <section key={g.id} aria-labelledby={`g-${g.id}`} className="mt-10">
             <SectionHead id={`g-${g.id}`} title={g.title}>
@@ -172,7 +176,7 @@ export function PrepPlanPage() {
       <Card className="text-center">
         <h1 className="m-0 text-2xl">Plan not found</h1>
         <p className="text-muted">This plan does not exist or has moved.</p>
-        <Button to="/prep">Back to Prep Hub</Button>
+        <Button to="/prep">Back to study plans</Button>
       </Card>
     );
   }
@@ -187,7 +191,7 @@ export function PrepPlanPage() {
   let n = 0;
   return (
     <>
-      <PageHeader crumbs={[['Prep Hub', '/prep'], [plan.title]]} title={plan.title} lead={plan.blurb} />
+      <PageHeader crumbs={[['Study plans', '/prep'], [plan.title]]} title={plan.title} lead={plan.blurb} />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-4">

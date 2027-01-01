@@ -81,14 +81,14 @@ export function SettingsPage() {
   const canRefreshGithub = !!importedGithub || !!githubProfile.data?.lastError;
   const githubConnected = !!github || !!githubProfile.data;
   const google = me.socialAccounts?.find((a) => a.provider === 'google');
-  const nav = [['account', User, 'Account'], ['college', Building2, 'College'], ['connections', Link2, 'Connected accounts'], ['security', KeyRound, 'Password and sessions'], ['appearance', Sparkles, 'Appearance'], ['data', Trash2, 'Your account']];
+  const nav = [['account', User, 'Account'], ['college', Building2, 'College'], ['connections', Link2, 'Connected accounts'], ['security', KeyRound, 'Password and sessions'], ['appearance', Sparkles, 'Appearance'], ['data', LogOut, 'Log out or delete']];
 
   return (
     <>
       <PageHeader crumbs={[['Profile', '/profile'], ['Settings']]} title="Settings" />
       <div className="grid items-start gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
         <Card as="nav" pad="sm" aria-label="Settings sections" className="lg:sticky lg:top-[94px]">
-          <ul className="m-0 list-none p-0">{nav.map(([id, I, l]) => <li key={id} className="m-0"><a href={`#${id}`} className="flex items-center gap-2.5 rounded-sm px-3 py-2.5 text-sm font-medium text-fg no-underline hover:bg-fill"><I size={16} aria-hidden="true" />{l}</a></li>)}</ul>
+          <ul className="m-0 list-none p-0 max-lg:flex max-lg:overflow-x-auto max-lg:[scrollbar-width:none]">{nav.map(([id, I, l]) => <li key={id} className="m-0"><a href={`#${id}`} className="flex items-center gap-2.5 rounded-sm px-3 py-2.5 text-sm font-medium whitespace-nowrap text-fg no-underline transition-colors hover:bg-fill"><I size={16} aria-hidden="true" />{l}</a></li>)}</ul>
         </Card>
         <div className="flex flex-col gap-4">
           <Card id="account">
@@ -166,12 +166,11 @@ export function SettingsPage() {
             <p className="mt-3 mb-0 text-[13px] text-muted">Motion follows your system's reduce-motion setting.</p>
           </Card>
 
-          <Card id="data" variant="danger">
-            <CardHead title="Your account" />
-            <div className="flex flex-wrap gap-2">
-              <Button variant="danger" onClick={() => setDeleting(true)}><Trash2 size={16} aria-hidden="true" /> Delete account</Button>
-              <span className="grow" />
+          <Card id="data">
+            <CardHead title="Log out or delete" sub="Deleting removes your submissions, score, coins and streak for good." />
+            <div className="flex flex-wrap justify-between gap-2">
               <Button variant="ghost" loading={logout.isPending} onClick={async () => { await logout.mutateAsync().catch(() => {}); navigate('/', { replace: true }); }}><LogOut size={16} aria-hidden="true" /> Log out</Button>
+              <Button variant="ghost" className="border-danger/50 text-danger hover:border-danger hover:bg-danger-bg" onClick={() => setDeleting(true)}><Trash2 size={16} aria-hidden="true" /> Delete account</Button>
             </div>
           </Card>
         </div>

@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
-import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { TopBar, useIsGuest } from './AppShell';
 import { Logo } from './Logo';
+import { ThemeToggle } from './ThemeToggle';
 
 /** Public pages (landing, legal, auth): a site header for visitors, the app's top bar once signed in. */
 export function SiteLayout({ footer = true }) {
@@ -23,74 +23,70 @@ export function SiteLayout({ footer = true }) {
 }
 
 /**
- * Visitor header, in two states.
- * At the top it is the page's masthead: brand and one way in, on the content column, with a
- * hairline that fades out at both ends. It scrolls away with the hero.
- * Past the hero a small capsule slides in at the top centre, holding the brand and
- * Get started side by side, so the way in is always one tap away without a bar across the page.
+ * Visitor header: one floating bar that stays with you, the logo in the middle.
+ * A soft marker slides between links (hovered first, then the section you are in), and the
+ * line along the bottom edge fills with how far down the page you are.
  */
-/** Landing sections reachable from the docked bar. */
-const SECTIONS = [['how-it-works', 'How it works'], ['scoring', 'Scoring'], ['modes', 'Relaxed & strict'], ['concepts', 'Concept videos'], ['ranks', 'Ranks']];
+/** Landing sections reachable from the bar. */
+const SECTIONS = [['how-it-works', 'How it works'], ['scoring', 'Scoring'], ['modes', 'Relaxed & strict'], ['inside', 'Every round']];
+const MARKED = ['how-it-works', 'scoring', 'modes', 'inside', 'concepts', 'ranks'];
 
 function SiteHeader() {
   const { pathname } = useLocation();
-  const [docked, setDocked] = useState(false);
   const [current, setCurrent] = useState(null);
+  const [hover, setHover] = useState(null);
+  const [mark, setMark] = useState(null);
+  const line = useRef(null);
+  const links = useRef({});
   useEffect(() => {
-    const on = () => {
-      setDocked(window.scrollY > 160);
+    let raf = 0;
+    const read = () => {
+      raf = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (line.current) line.current.style.transform = `scaleX(${max > 0 ? window.scrollY / max : 0})`;
       // the section whose top has passed a third of the way down the screen
       let at = null;
-      for (const [id] of SECTIONS) {
+      for (const id of MARKED) {
         const el = document.getElementById(id);
         if (el && el.getBoundingClientRect().top < window.innerHeight / 3) at = id;
       }
       setCurrent(at);
     };
-    on();
+    const on = () => { if (!raf) raf = requestAnimationFrame(read); };
+    read();
     window.addEventListener('scroll', on, { passive: true });
-    return () => window.removeEventListener('scroll', on);
+    window.addEventListener('resize', on);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', on); window.removeEventListener('resize', on); };
   }, [pathname]);
+  const target = hover ?? current;
+  useEffect(() => {
+    const el = links.current[target];
+    setMark(el ? { x: el.offsetLeft, w: el.offsetWidth } : null);
+  }, [target]);
   const onAuth = pathname.startsWith('/auth') || pathname.startsWith('/onboarding');
-  const cta = (size) => (
-    <Button size={size} to="/auth" className="group/cta">
-      Get started <ArrowRight size={size === 'sm' ? 15 : 16} aria-hidden="true" className="transition-transform group-hover/cta:translate-x-0.5" />
-    </Button>
-  );
   return (
-    <>
-      <header className="relative z-40 mx-auto max-w-[1360px] px-[8vw] max-md:px-5">
-        <div className="flex h-[76px] items-center justify-between gap-4 max-md:h-16">
-          <Logo />
-          {!onAuth && cta('md')}
-        </div>
-        <span aria-hidden="true" className="block h-px bg-[linear-gradient(90deg,transparent,var(--line-strong)_18%,var(--line-strong)_82%,transparent)]" />
-      </header>
-      {!onAuth && (
-        <div
-          inert={!docked || undefined}
-          className={cn(
-            'fixed top-3 left-1/2 z-50 flex w-[min(1120px,calc(100%-24px))] -translate-x-1/2 items-center justify-between gap-4 rounded-pill border border-line-strong bg-topbar py-1.5 pr-1.5 pl-3 shadow-glow glass transition-[opacity,translate] duration-300 ease-out max-md:w-auto max-md:gap-6',
-            docked ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-[140%] opacity-0',
-          )}
-        >
-          <Logo />
-          <nav aria-label="On this page" className="flex items-center gap-0.5 max-md:hidden">
+    <header className="sticky top-3 z-50 mx-auto w-[min(1080px,calc(100%-24px))]">
+      <div className="relative grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-3 overflow-hidden rounded-pill border border-line-strong bg-sheet px-2 shadow-pop">
+        <div className="flex items-center gap-1">
+          <nav aria-label="On this page" onMouseLeave={() => setHover(null)} className="relative flex items-center max-lg:hidden">
+            <span aria-hidden="true" className={cn('absolute inset-y-0 left-0 rounded-pill bg-fill-2 transition-[transform,width,opacity] duration-300 ease-out', mark ? 'opacity-100' : 'opacity-0')} style={mark ? { width: mark.w, transform: `translateX(${mark.x}px)` } : undefined} />
             {SECTIONS.map(([id, label]) => (
-              <Link
-                key={id}
-                to={`/#${id}`}
-                aria-current={current === id ? 'location' : undefined}
-                className={cn('rounded-pill px-3.5 py-2 text-[13.5px] font-semibold whitespace-nowrap no-underline transition-colors lg:px-4', current === id ? 'bg-fill-2 text-fg' : 'text-muted hover:bg-fill hover:text-fg')}
-              >
-                {label}
-              </Link>
+              <Link key={id} ref={(el) => { links.current[id] = el; }} to={`/#${id}`} onMouseEnter={() => setHover(id)} aria-current={current === id ? 'location' : undefined} className={cn('relative rounded-pill px-3.5 py-2 text-[13.5px] font-medium whitespace-nowrap no-underline transition-colors', target === id ? 'text-fg' : 'text-muted')}>{label}</Link>
             ))}
           </nav>
-          {cta('sm')}
+          <span className="lg:hidden"><ThemeToggle /></span>
+          {!onAuth && <Link to="/auth?mode=login" className="rounded-pill px-2.5 py-2.5 text-[13.5px] font-medium whitespace-nowrap no-underline lg:hidden">Log in</Link>}
         </div>
-      )}
-    </>
+        <Logo />
+        <div className="flex items-center justify-end gap-1">
+          <Link to="/tracks" className="rounded-pill px-3.5 py-2 text-[13.5px] font-medium text-muted no-underline transition-colors hover:text-fg max-lg:hidden">Companies</Link>
+          <span className="max-lg:hidden"><ThemeToggle /></span>
+          {!onAuth && <Link to="/auth?mode=login" className="rounded-pill px-3.5 py-2 text-[13.5px] font-medium whitespace-nowrap no-underline transition-colors hover:bg-fill-2 max-lg:hidden">Log in</Link>}
+          {!onAuth && <Button size="sm" to="/auth">Start free</Button>}
+        </div>
+        <span ref={line} aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-fg" />
+      </div>
+    </header>
   );
 }
 
@@ -104,7 +100,7 @@ const FOOTER_COLUMNS = [
 export function SiteFooter() {
   return (
     <footer className="relative mt-24 border-t border-line bg-topbar text-[13.5px] text-muted glass">
-      <div className="mx-auto max-w-[1360px] px-[8vw] max-md:px-5">
+      <div className="mx-auto max-w-[1280px] px-6 max-md:px-5">
         <div className="grid gap-12 py-16 lg:grid-cols-[1.2fr_2.8fr]">
           <div>
             <Logo />

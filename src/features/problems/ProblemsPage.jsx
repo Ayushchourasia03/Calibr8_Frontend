@@ -1,47 +1,50 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
-import { ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, Search, Shuffle, X } from 'lucide-react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { ArrowUpDown, ChevronDown, Search, Shuffle, X } from 'lucide-react';
 import { useCategories, useProblems } from '@/api/hooks';
 import { cn } from '@/lib/utils';
-import { ErrorState, Skeleton } from '@/components/ui';
-import { DIFFS, DailyCard, ProblemRow, Ring, TableHead, problemHref } from './parts';
+import { Button, ErrorState, Skeleton } from '@/components/ui';
+import { useIsGuest } from '@/components/layout/AppShell';
+import { signInPath } from '@/lib/auth';
+import { DIFFS, DailyCard, ProblemRow, Ring, TableHead, hasAcceptance, problemHref } from './parts';
 import { COMPANIES, CompanyTile } from '@/features/tracks';
 
 const STATUS_OPTIONS = [['', 'Any status'], ['todo', 'Not solved'], ['solved', 'Solved']];
 const SORT_OPTIONS = [['', 'Default order'], ['acceptance', 'Acceptance'], ['points', 'Points']];
 
-/** Rows are rendered in batches as you scroll, so a long catalogue stays fast without pages. */
-const PAGE_SIZE = 30;
+/* ---------------- progress ---------------- */
 
-/* ---------------- header progress ---------------- */
-
-function ProgressStrip({ all }) {
-  if (!all.length) return <div className="h-[84px] w-full max-w-[520px] animate-pulse rounded-lg bg-fill" />;
+function ProgressCard({ all }) {
+  const guest = useIsGuest();
+  const loc = useLocation();
+  if (!all.length) return <div className="h-[220px] animate-pulse rounded-xl bg-fill" />;
   const solved = all.filter((p) => p.status === 'solved').length;
   return (
-    <section aria-label="Your progress" className="flex w-full max-w-[560px] items-stretch overflow-hidden rounded-lg border border-line bg-card shadow-card glass">
-      <div className="flex items-center gap-3 px-4 py-3">
+    <section aria-labelledby="pr-t" className="rounded-xl border border-line bg-card p-4 shadow-card glass">
+      <div className="flex items-center gap-3">
         <div className="relative">
           <Ring value={solved / all.length} />
           <span className="absolute inset-0 grid place-items-center text-[12px] font-bold tabular-nums">{Math.round((solved / all.length) * 100)}%</span>
         </div>
         <div>
-          <b className="block font-display text-[20px] leading-none tabular-nums">{solved}<span className="text-[14px] font-semibold text-subtle">/{all.length}</span></b>
-          <span className="text-[12px] text-muted">solved</span>
+          <h2 id="pr-t" className="m-0 text-[15px]">{guest ? `${all.length} problems` : 'Your progress'}</h2>
+          <p className="m-0 text-[12.5px] text-muted tabular-nums">{guest ? 'Free to browse' : `${solved} of ${all.length} solved`}</p>
         </div>
       </div>
-      <div className="grid min-w-0 grow grid-cols-3 border-l border-line">
+      <ul className="m-0 mt-4 flex list-none flex-col gap-2.5 p-0">
         {DIFFS.map(([k, label]) => {
           const total = all.filter((p) => p.difficulty === k).length;
           const done = all.filter((p) => p.difficulty === k && p.status === 'solved').length;
           return (
-            <div key={k} className="flex min-w-0 flex-col justify-center gap-1.5 border-l border-line px-3.5 first:border-l-0 max-sm:px-2.5">
-              <span className="flex items-baseline justify-between gap-2 text-[12px] max-sm:flex-col max-sm:gap-0"><b style={{ color: `var(--${k})` }}>{label}</b><span className="text-muted tabular-nums">{done}/{total}</span></span>
+            <li key={k} className="grid grid-cols-[64px_1fr_56px] items-center gap-2 text-[12.5px]">
+              <b style={{ color: `var(--${k})` }}>{label}</b>
               <span className="h-1.5 overflow-hidden rounded-pill bg-fill-2"><span className="block h-full rounded-pill" style={{ width: `${total ? (done / total) * 100 : 0}%`, background: `var(--${k})` }} /></span>
-            </div>
+              <span className="text-right text-muted tabular-nums">{guest ? total : `${done}/${total}`}</span>
+            </li>
           );
         })}
-      </div>
+      </ul>
+      {guest && <Button block size="sm" to={signInPath(loc)} className="mt-4">Sign up to track progress</Button>}
     </section>
   );
 }
@@ -74,7 +77,6 @@ export function ProblemsPage() {
   const [text, setText] = useState(params.get('q') ?? '');
   const set = (k, v) => {
     const n = new URLSearchParams(params);
-    if (k !== 'page') n.delete('page');
     if (v) n.set(k, v); else n.delete(k);
     setParams(n, { replace: true });
   };
@@ -84,9 +86,10 @@ export function ProblemsPage() {
     return () => clearTimeout(id);
   });
 
+  // the whole catalogue is one scrolling list; drop `page` from old bookmarked links
   const query = Object.fromEntries(params);
-  const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
-  const q = useProblems({ ...query, page, limit: PAGE_SIZE });
+  delete query.page;
+  const q = useProblems(query);
   const allQ = useProblems({});
   const categories = useCategories();
   const items = useMemo(() => q.data?.items ?? [], [q.data]);
@@ -94,15 +97,7 @@ export function ProblemsPage() {
   const topicCount = useMemo(() => all.reduce((m, p) => m.set(p.topic, (m.get(p.topic) ?? 0) + 1), new Map()), [all]);
   const topics = (categories.data ?? []).filter((c) => c.totalProblems > 0);
   const difficulty = params.get('difficulty') ?? '';
-
-  const total = q.data?.total ?? items.length;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const goPage = (next) => {
-    const n = new URLSearchParams(params);
-    if (next <= 1) n.delete('page'); else n.set('page', String(next));
-    setParams(n);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const hideAcc = !hasAcceptance(all);
 
   const random = () => {
     const pool = items.filter((p) => p.status !== 'solved');
@@ -115,16 +110,15 @@ export function ProblemsPage() {
   return (
     <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0">
-        <header className="mb-5 flex flex-wrap items-end justify-between gap-5">
-          <div className="min-w-0">
-            <h1 className="m-0 text-[clamp(28px,3vw,38px)] tracking-[-0.035em]">Problems</h1>
-            <p className="m-0 mt-1 max-w-[520px] text-[14.5px] text-muted">Every problem is judged on three tiers of tests: brute force, better and optimal. Points count on your first solve.</p>
-          </div>
-          <ProgressStrip all={all} />
+        <header className="mb-5">
+          <h1 className="m-0 text-[clamp(28px,3vw,38px)] tracking-[-0.035em]">Problems</h1>
+          <p className="m-0 mt-1 text-[14.5px] text-muted">Three tiers of tests on every problem: brute force, better and optimal. Points count on your first solve.</p>
         </header>
 
+        <DailyCard all={all} className="mb-6 sm:p-6" />
+
         {topics.length > 0 && (
-          <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]" role="group" aria-label="Topic">
+          <div className="mb-3 flex gap-1.5 overflow-x-auto pr-10 pb-1 [mask-image:linear-gradient(90deg,#000_calc(100%-48px),transparent)] [scrollbar-width:none]" role="group" aria-label="Topic">
             {[['', 'All topics', all.length], ...topics.map((c) => [c.name, c.name, topicCount.get(c.name) ?? c.totalProblems])].map(([v, l, n]) => {
               const on = (params.get('topic') ?? '') === v;
               return (
@@ -151,7 +145,7 @@ export function ProblemsPage() {
               ))}
             </div>
             <FilterSelect label="Status" value={params.get('status') ?? ''} onChange={(v) => set('status', v)} options={STATUS_OPTIONS} />
-            <FilterSelect label="Sort" value={params.get('sort') ?? ''} onChange={(v) => set('sort', v)} options={SORT_OPTIONS} icon={ArrowUpDown} />
+            <FilterSelect label="Sort" value={params.get('sort') ?? ''} onChange={(v) => set('sort', v)} options={SORT_OPTIONS.filter(([v]) => v !== 'acceptance' || !hideAcc)} icon={ArrowUpDown} />
             <div className="ml-auto flex items-center gap-3">
               {filtered && <button type="button" onClick={clear} className="inline-flex cursor-pointer items-center gap-1 text-[13px] text-muted hover:text-fg"><X size={14} aria-hidden="true" />Clear</button>}
               <button type="button" onClick={random} disabled={!items.length} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-pill bg-grad px-4 text-[13px] font-semibold text-on-accent shadow-btn transition hover:opacity-90 disabled:cursor-default disabled:opacity-50">
@@ -160,7 +154,7 @@ export function ProblemsPage() {
             </div>
           </form>
 
-          <TableHead />
+          <TableHead hideAcc={hideAcc} />
 
           <div aria-live="polite" aria-busy={q.isFetching}>
             {q.isError ? (
@@ -174,26 +168,20 @@ export function ProblemsPage() {
               </div>
             ) : (
               <ol className="m-0 list-none divide-y divide-line p-0" aria-label="Problems">
-                {items.map((p, i) => <ProblemRow key={p.id} p={p} i={(page - 1) * PAGE_SIZE + i} />)}
+                {items.map((p, i) => <ProblemRow key={p.id} p={p} i={i} hideAcc={hideAcc} />)}
               </ol>
             )}
           </div>
           {items.length > 0 && (
             <p className="m-0 border-t border-line px-5 py-2.5 text-[12.5px] text-subtle">
-              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total} problems{filtered ? ' · filtered' : ''}.
+              {items.length} problem{items.length === 1 ? '' : 's'}{filtered ? ' · filtered' : ''}.
             </p>
           )}
-          {totalPages > 1 && <nav aria-label="Problem pages" className="flex items-center justify-between border-t border-line px-4 py-3">
-            <button type="button" onClick={() => goPage(page - 1)} disabled={page <= 1} className="inline-flex h-9 items-center gap-1 rounded-pill border border-line px-3 text-sm disabled:opacity-40"><ChevronLeft size={15} />Previous</button>
-            <span className="text-sm text-muted">Page {page} of {totalPages}</span>
-            <button type="button" onClick={() => goPage(page + 1)} disabled={page >= totalPages} className="inline-flex h-9 items-center gap-1 rounded-pill border border-line px-3 text-sm disabled:opacity-40">Next<ChevronRight size={15} /></button>
-          </nav>}
         </div>
       </div>
 
       <aside className="flex flex-col gap-4 xl:sticky xl:top-[94px]">
-        <DailyCard all={all} />
-        <UpNext all={all} />
+        <ProgressCard all={all} />
         <CompanySidebar />
       </aside>
     </div>
@@ -201,30 +189,6 @@ export function ProblemsPage() {
 }
 
 /* ---------------- side column ---------------- */
-
-/** The next few unsolved problems, easiest first. */
-function UpNext({ all }) {
-  const order = { easy: 0, medium: 1, hard: 2 };
-  const list = all.filter((p) => p.status !== 'solved').sort((a, b) => (order[a.difficulty] ?? 3) - (order[b.difficulty] ?? 3) || (a.number ?? 0) - (b.number ?? 0)).slice(0, 4);
-  if (!list.length) return null;
-  return (
-    <section aria-labelledby="un-t" className="rounded-xl border border-line bg-card p-4 shadow-card glass">
-      <h2 id="un-t" className="m-0 mb-2 text-[15px]">Up next</h2>
-      <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-        {list.map((p) => (
-          <li key={p.id}>
-            <Link to={problemHref(p)} className="group -mx-2 flex items-center gap-2.5 rounded-md px-2 py-2 text-fg no-underline hover:bg-fill">
-              <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: `var(--${p.difficulty})` }} />
-              <span className="min-w-0 grow truncate text-[13.5px] font-medium">{p.title}</span>
-              <span className="shrink-0 text-[12px] text-subtle tabular-nums">+{p.points}</span>
-              <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-subtle group-hover:text-accent-text" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
 
 const COMPANY_PREVIEW = 8;
 

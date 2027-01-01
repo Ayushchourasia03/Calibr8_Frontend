@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { cn } from '@/lib/utils';
 
 const base =
-  'relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-pill font-semibold transition duration-150 ease-out-soft select-none ' +
+  'relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-pill font-semibold transition duration-150 ease-out-soft select-none active:scale-[0.97] ' +
   'disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45';
 const variants = {
   primary: 'bg-grad text-on-accent shadow-btn hover:brightness-110 active:brightness-95',

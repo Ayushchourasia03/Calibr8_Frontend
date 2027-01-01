@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
@@ -10,6 +10,14 @@ export function Tabs({ tabs, value, onChange, variant = 'pill', className, panel
   const refs = useRef([]);
   const current = value ?? tabs[0]?.id;
   const idx = Math.max(0, tabs.findIndex((t) => t.id === current));
+
+  // On phones the row scrolls sideways: keep the selected tab in view without moving the page
+  const bar = useRef(null);
+  useEffect(() => {
+    const box = bar.current;
+    const el = refs.current[idx];
+    if (el && box.scrollWidth > box.clientWidth) box.scrollTo?.({ left: el.offsetLeft - 24, behavior: 'smooth' });
+  }, [idx]);
 
   const onKey = (e) => {
     const n = tabs.length;
@@ -27,11 +35,12 @@ export function Tabs({ tabs, value, onChange, variant = 'pill', className, panel
   return (
     <div className={className}>
       <div
+        ref={bar}
         role="tablist"
         aria-label={label}
         onKeyDown={onKey}
         className={cn(
-          'flex max-w-full flex-wrap gap-1',
+          'relative flex max-w-full flex-wrap gap-1 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[scrollbar-width:none]',
           variant === 'pill' ? 'w-fit rounded-pill border border-line bg-fill p-1' : 'w-full border-b border-line',
         )}
       >
@@ -49,7 +58,7 @@ export function Tabs({ tabs, value, onChange, variant = 'pill', className, panel
               tabIndex={on ? 0 : -1}
               onClick={() => onChange(t.id)}
               className={cn(
-                'inline-flex cursor-pointer items-center gap-1.5 text-[13.5px] font-semibold whitespace-nowrap transition',
+                'inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-[13.5px] font-semibold whitespace-nowrap transition',
                 variant === 'pill'
                   ? cn('h-[34px] rounded-pill px-3.5', on ? 'bg-card-solid text-fg shadow-[0_2px_10px_-4px_rgba(0,0,0,.5)] ring-1 ring-line-strong' : 'text-muted hover:text-fg')
                   : cn('-mb-px h-11 border-b-2 px-3.5', on ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'),

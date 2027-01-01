@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
-import { BarChart3, BookOpen, CalendarCheck, Check, Code2, Coins, Flame, Gem, GraduationCap, List as ListIcon, Route, Search, ShoppingBag, Star, User } from 'lucide-react';
+import { BarChart3, CalendarCheck, Check, Coins, Code2, Flame, Gem, GraduationCap, List as ListIcon, Search, ShoppingBag, Star, User } from 'lucide-react';
 import { useDaily, useMe } from '@/api/hooks';
 import { rankFor } from '@/lib/scoring';
 import { cn, fmt } from '@/lib/utils';
@@ -9,33 +9,35 @@ import { Avatar, Button, IconButton, Kbd } from '@/components/ui';
 import { signInPath } from '@/lib/auth';
 import { getToken } from '@/lib/session';
 import { StatDetailsModal } from '@/components/modals/StatDetailsModal';
+import { LearnTabs, LEARN_TAB_PATHS } from './LearnTabs';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
 
+/** `also` lists the other routes that belong to a section; `account` hides it from signed-out visitors;
+ *  `wide` drops it on phones, where the avatar in the top bar already goes there. */
 const RAIL = [
-  ['/problems', 'Problems', ListIcon],
-  ['/library', 'Library', BookOpen],
-  ['/prep', 'Prep Hub', GraduationCap],
-  ['/tracks', 'Tracks', Route],
-  ['/rankings', 'Rankings', BarChart3],
-  ['/profile', 'Profile', User],
-  ['/store', 'Store', ShoppingBag],
+  { to: '/today', label: 'Today', icon: CalendarCheck, also: ['/revise'], account: true },
+  { to: '/problems', label: 'Problems', icon: ListIcon },
+  { to: '/library', label: 'Learn', icon: GraduationCap, also: ['/prep', '/tracks', '/study', '/algorithms', '/videos', '/practice'] },
+  { to: '/rankings', label: 'Rankings', icon: BarChart3 },
+  { to: '/store', label: 'Store', icon: ShoppingBag },
+  { to: '/profile', label: 'Profile', icon: User, also: ['/settings'], account: true, wide: true },
 ];
 
-function TopNavLink({ to, icon: I, children }) {
+/** The one thing to do today: solve the daily question, or see that it is done. */
+function DailyButton({ done, problemId }) {
+  if (done) {
+    return (
+      <Link to="/today" aria-label="Daily question done. Go to Today" className="ml-2 inline-flex h-[38px] items-center gap-2 rounded-pill border border-line-strong bg-fill px-3.5 text-sm font-medium whitespace-nowrap text-fg no-underline transition hover:border-accent max-md:ml-0 max-md:px-2.5">
+        <span className="grid size-[18px] place-items-center rounded-full bg-success text-[#04120b]"><Check size={12} strokeWidth={3} aria-hidden="true" /></span>
+        Daily done
+      </Link>
+    );
+  }
   return (
-    <NavLink
-      to={to}
-      className={({ isActive }) =>
-        cn(
-          'inline-flex h-[38px] items-center gap-2 rounded-pill px-3.5 text-sm font-medium whitespace-nowrap text-fg no-underline transition max-lg:px-2.5',
-          isActive ? 'bg-grad text-on-accent shadow-btn' : 'hover:bg-fill',
-        )
-      }
-    >
-      <I size={18} aria-hidden="true" />
-      <span className="max-lg:sr-only">{children}</span>
-    </NavLink>
+    <Button to={problemId ? `/solve/${problemId}` : '/problems'} aria-label="Solve today's question" className="ml-2 h-[38px] px-4 max-md:ml-0 max-md:px-3.5">
+      <Code2 size={17} aria-hidden="true" /> Solve<span className="-ml-1 max-lg:hidden"> today's question</span>
+    </Button>
   );
 }
 
@@ -94,33 +96,18 @@ export function useIsGuest() {
 export function TopBar() {
   const { data: me } = useMe();
   const { data: daily } = useDaily();
-  const dailyHref = daily?.problemId ? `/problems/${daily.problemId}` : '/problems';
   const loc = useLocation();
   const [stat, setStat] = useState(null);
   const tier = me ? rankFor(me.rating).name : '—';
-  // signed-out visitors get just the logo and one way in
+  // signed-out visitors get search, the theme switch and both ways in
   const guest = useIsGuest();
   return (
     <header className="sticky top-2.5 z-30 col-span-full mx-3.5 mt-2.5 mb-3.5 flex h-[60px] items-center gap-3 rounded-pill border border-line bg-topbar pr-2.5 pl-4.5 shadow-glow glass max-md:mx-2 max-md:gap-1.5 max-md:pl-3">
       <Logo compact />
+      {guest && <><SearchBox /><span className="grow xl:hidden" /><ThemeToggle /></>}
       {!guest && (
         <>
-        <nav aria-label="Primary" className="ml-2 flex gap-1 max-md:ml-0">
-          <TopNavLink to="/today" icon={CalendarCheck}>Today</TopNavLink>
-          <TopNavLink to={daily?.problemId ? `/solve/${daily.problemId}` : '/problems'} icon={Code2}>Solve</TopNavLink>
-        </nav>
-        <Link
-          to={me?.dailyDone ? '/today' : dailyHref}
-          className="inline-flex h-[38px] items-center gap-2 rounded-pill border border-line-strong bg-fill px-3.5 text-sm font-medium whitespace-nowrap text-fg no-underline hover:border-accent max-lg:px-2.5 max-sm:hidden"
-          aria-label={me?.dailyDone ? 'Daily question done' : "Open today's daily question"}
-        >
-          {me?.dailyDone ? (
-            <span className="grid size-[18px] place-items-center rounded-full bg-success text-[#04120b]"><Check size={12} strokeWidth={3} aria-hidden="true" /></span>
-          ) : (
-            <span className="size-2 rounded-full bg-accent-2 shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent-2)_25%,transparent)]" />
-          )}
-          <span className="max-lg:sr-only">{me?.dailyDone ? 'Daily done' : 'Daily'}</span>
-        </Link>
+        <DailyButton done={me?.dailyDone} problemId={daily?.problemId} />
         <SearchBox />
         <IconButton label="Search" to="/problems" className="ml-auto xl:hidden max-md:ml-0">
           <Search size={18} aria-hidden="true" />
@@ -130,7 +117,7 @@ export function TopBar() {
             <StatChip icon={Star} label="Score" value={fmt(me.score)} onClick={() => setStat('score')} className="max-sm:hidden" />
             <StatChip icon={Gem} label="Tier" value={me.calibrating ? 'Calibrating' : tier} onClick={() => setStat('tier')} className="max-md:hidden" />
             <StatChip icon={Coins} label="Coins" value={fmt(me.coins)} onClick={() => setStat('coins')} className="max-md:hidden" />
-            <StatChip icon={Flame} label="Streak" value={me.streak} onClick={() => setStat('streak')} iconClass="text-[#ff8a3d] animate-flame origin-bottom" />
+            <StatChip icon={Flame} label="Streak" value={me.streak} onClick={() => setStat('streak')} iconClass="text-[#ff8a3d]" />
           </div>
         )}
         <ThemeToggle />
@@ -141,7 +128,10 @@ export function TopBar() {
           <Avatar initials={me.initials ?? '··'} />
         </Link>
       ) : (
-        <Button size="sm" to={signInPath(loc)} className={guest ? 'ml-auto' : 'max-md:ml-auto'}>Get started</Button>
+        <>
+          <Button size="sm" variant="ghost" to={`${signInPath(loc)}&mode=login`}>Log in</Button>
+          <Button size="sm" to={signInPath(loc)}>Get started</Button>
+        </>
       )}
       <StatDetailsModal kind={stat} me={me} onClose={() => setStat(null)} />
     </header>
@@ -149,32 +139,38 @@ export function TopBar() {
 }
 
 export function LeftRail() {
+  const guest = useIsGuest();
+  const { pathname } = useLocation();
   return (
     <nav
       aria-label="Sections"
       className="sticky top-[94px] z-25 col-start-1 row-start-2 flex flex-col items-center gap-1.5 self-start px-2 pt-2 pb-6 max-md:fixed max-md:inset-x-2 max-md:top-auto max-md:bottom-2 max-md:flex-row max-md:justify-around max-md:rounded-[22px] max-md:border max-md:border-line max-md:bg-topbar max-md:p-1.5 max-md:shadow-glow max-md:glass"
     >
-      {RAIL.map(([to, label, I]) => (
-        <NavLink
-          key={to}
-          to={to}
-          className={({ isActive }) =>
-            cn(
-              'group flex w-[72px] flex-col items-center gap-1.5 rounded-[18px] px-1 pt-2.5 pb-2 text-[11.5px] font-semibold whitespace-nowrap no-underline transition max-md:w-auto max-md:min-w-0 max-md:flex-1 max-md:px-0 max-md:py-1.5 max-md:text-[10px]',
-              isActive ? 'text-fg' : 'text-muted hover:text-fg',
-            )
-          }
-        >
-          {({ isActive }) => (
-            <>
-              <span className={cn('grid h-[34px] w-[42px] place-items-center rounded-[12px] transition max-md:h-7 max-md:w-9', isActive ? 'bg-grad text-on-accent shadow-btn' : 'group-hover:bg-fill')}>
-                <I size={18} aria-hidden="true" />
-              </span>
-              {label}
-            </>
-          )}
-        </NavLink>
-      ))}
+      {RAIL.filter((r) => !(r.account && guest)).map(({ to, label, icon: I, also, wide }) => {
+        const within = !!also?.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+        return (
+          <NavLink
+            key={to}
+            to={to}
+            className={({ isActive }) =>
+              cn(
+                'group flex w-[72px] flex-col items-center gap-1.5 rounded-[18px] px-1 pt-2.5 pb-2 text-[11.5px] font-semibold whitespace-nowrap no-underline transition max-md:w-auto max-md:min-w-0 max-md:flex-1 max-md:px-0 max-md:py-1.5 max-md:text-[11px]',
+                wide && 'max-md:hidden',
+                isActive || within ? 'text-fg' : 'text-muted hover:text-fg',
+              )
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <span className={cn('grid h-[34px] w-[42px] place-items-center rounded-[12px] transition max-md:h-7 max-md:w-9', isActive || within ? 'bg-grad text-on-accent shadow-btn' : 'group-hover:bg-fill')}>
+                  <I size={18} aria-hidden="true" />
+                </span>
+                {label}
+              </>
+            )}
+          </NavLink>
+        );
+      })}
     </nav>
   );
 }
@@ -192,7 +188,10 @@ export function AppShell() {
       <TopBar />
       <LeftRail />
       <main id="main" tabIndex={-1} className="app-panel col-start-2 row-start-2 min-h-[calc(100vh-94px)] min-w-0 focus:outline-none max-md:col-start-1 max-md:pb-24">
-        <div className={wide ? 'px-3 pt-3 pb-3 max-md:pb-6' : cn('mx-auto px-8.5 pt-7.5 pb-18 max-md:px-4 max-md:pt-5.5', listWide ? 'max-w-[1560px]' : 'max-w-[1240px]')}>
+        <div className={wide ? 'px-3 pt-3 pb-3 max-md:pb-6' : cn('mx-auto px-8.5 pt-7.5 pb-18 max-md:px-4 max-md:pt-5.5', pathname === '/tracks' ? 'max-w-none' : listWide ? 'max-w-[1560px]' : 'max-w-[1240px]')}>
+          {LEARN_TAB_PATHS.includes(pathname) && (
+            <div className={pathname === '/tracks' ? 'mx-auto max-w-[1172px]' : undefined}><LearnTabs /></div>
+          )}
           <Outlet />
         </div>
       </main>

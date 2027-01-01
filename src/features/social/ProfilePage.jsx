@@ -9,6 +9,7 @@ import { Avatar, Button, Card, CardHead, ErrorState, Icon, IconBox, List, Modal,
 import { LogoMark } from '@/components/layout/Logo';
 import { GithubProfilePanel } from './GithubProfilePanel';
 import { GithubProjectsPanel } from './GithubProjectsPanel';
+import { drawShareCard } from './shareCard';
 
 function RatingChart({ data }) {
   const W = 640, H = 220, pad = 34;
@@ -47,19 +48,35 @@ function Heatmap({ cells }) {
 function ShareCards({ p }) {
   const toast = useToast();
   const url = `${location.origin}/u/${p.handle}`;
+  const [busy, setBusy] = useState(false);
+  const download = async () => {
+    setBusy(true);
+    try {
+      const file = URL.createObjectURL(await drawShareCard({
+        name: p.name,
+        detail: [p.college?.name, p.branch, p.batch].filter(Boolean).join(' · '),
+        stats: [[rankFor(p.rating).name, 'Tier'], [fmt(p.rating), 'Rating'], [fmt(p.solved ?? p.verifiedSolves ?? 0), 'Solved'], [p.streak, 'Day streak']],
+      }));
+      Object.assign(document.createElement('a'), { href: file, download: 'calibr8-card.png' }).click();
+      setTimeout(() => URL.revokeObjectURL(file), 1000);
+    } catch (e) {
+      toast(e.message, { tone: 'danger' });
+    }
+    setBusy(false);
+  };
   return (
     <>
       <div className="grid items-start gap-6 sm:grid-cols-[minmax(0,1fr)_172px]">
         <div className="flex aspect-[1.91/1] w-full flex-col justify-between rounded-[18px] border border-[rgba(124,192,255,.4)] bg-[#050a18] p-7 text-[#eaf2ff] shadow-[0_30px_70px_-30px_rgba(47,139,255,.7)] max-sm:aspect-auto max-sm:gap-5"
           style={{ backgroundImage: 'radial-gradient(400px 220px at 0% 0%, rgba(47,139,255,.55), transparent 70%), radial-gradient(300px 200px at 100% 100%, rgba(139,123,255,.4), transparent 70%)' }} role="img" aria-label="LinkedIn card preview">
-          <div className="flex items-center justify-between"><span className="inline-flex items-center gap-2 font-display text-xl font-bold"><LogoMark size={28} />Calibr<b className="text-[#7cc0ff]">8</b></span><span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-white/8 px-2.5 py-0.5 text-xs text-[#cfe3ff]"><ShieldCheck size={13} aria-hidden="true" /> Verified stats</span></div>
+          <div className="flex items-center justify-between"><span className="inline-flex items-center gap-2 font-display text-xl font-bold"><LogoMark size={28} /><span>Calibr<b className="text-[#7cc0ff]">8</b></span></span><span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-white/8 px-2.5 py-0.5 text-xs text-[#cfe3ff]"><ShieldCheck size={13} aria-hidden="true" /> Verified stats</span></div>
           <div><div className="font-display text-[26px] font-bold">{p.name}</div><div className="text-[13px] text-[#9fb4d6]">{[p.college?.name, [p.branch, p.batch].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}</div></div>
           <div className="grid grid-cols-4 gap-2.5 max-sm:grid-cols-2">
             {[[rankFor(p.rating).name, 'Tier'], [fmt(p.rating), 'Rating'], [p.solved ?? p.verifiedSolves ?? 0, 'Solved'], [p.streak, 'Day streak']].map(([v, l]) => <div key={l}><b className="block font-display text-[22px]">{v}</b><span className="text-[11px] text-[#9fb4d6]">{l}</span></div>)}
           </div>
           <div className="text-[11px] text-[#9fb4d6]">calibr8.app/u/{p.handle}</div>
         </div>
-        <div className="relative aspect-[9/16] w-full max-w-[200px] shrink-0 overflow-hidden max-sm:mx-auto rounded-[24px] text-white shadow-[0_30px_60px_-24px_rgba(139,123,255,.8)]" style={{ background: 'linear-gradient(165deg, var(--accent), var(--accent-3) 55%, #ff4f9a)' }} role="img" aria-label="Instagram clip preview">
+        <div className="relative aspect-[9/16] w-full max-w-[200px] shrink-0 overflow-hidden max-sm:mx-auto rounded-[24px] text-white shadow-[0_30px_60px_-24px_rgba(139,123,255,.8)]" style={{ background: 'linear-gradient(165deg, #111111, #4b4b55 55%, #e0367f)' }} role="img" aria-label="Instagram clip preview">
           <div className="absolute inset-x-0 top-3.5 z-1 flex items-center justify-center gap-1.5 font-display text-[13px] font-extrabold opacity-95"><LogoMark size={18} />Calibr8</div>
           <div className="h-full animate-clip">
             {[['Rank up', rankFor(p.rating).name, 'after 14 days'], ['Streak', `${p.streak}`, 'days in a row'], ['Solved', p.solved ?? p.verifiedSolves ?? 0, 'problems']].map(([a, b, c]) => (
@@ -71,9 +88,9 @@ function ShareCards({ p }) {
         </div>
       </div>
       <div className="mt-6 flex flex-wrap gap-2">
-        <Button><Download size={16} aria-hidden="true" /> Download card</Button>
+        <Button loading={busy} onClick={download}><Download size={16} aria-hidden="true" /> Download card</Button>
         <Button variant="ghost" href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`} target="_blank" rel="noreferrer"><Share2 size={16} aria-hidden="true" /> Share to LinkedIn</Button>
-        <Button variant="ghost"><Video size={16} aria-hidden="true" /> Make Instagram clip</Button>
+        <Button variant="ghost" onClick={() => toast('Instagram clips are coming soon', { tone: 'info' })}><Video size={16} aria-hidden="true" /> Make Instagram clip</Button>
         <Button variant="ghost" onClick={async () => { try { await navigator.clipboard.writeText(url); toast('Profile link copied'); } catch { toast(url, { tone: 'info' }); } }}><Copy size={16} aria-hidden="true" /> Copy profile link</Button>
       </div>
       <p className="mt-3 mb-0 text-xs text-muted">Cards show only verified statistics and respect your privacy settings.</p>
@@ -98,7 +115,7 @@ export function ProfileView({ handle = 'me', own = true, viewerId = null }) {
         <div className="flex flex-wrap items-center gap-5">
           <Avatar initials={p.initials} size={84} />
           <div className="min-w-[240px] grow">
-            <h1 className="mb-1 text-[32px] text-grad">{p.name}</h1>
+            <h1 className="mb-1 text-[28px] text-title">{p.name}</h1>
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
               <span>@{p.handle}</span>
               {p.college?.name && <><span>·</span><span className="inline-flex items-center gap-1.5"><Building2 size={14} aria-hidden="true" />{p.college.name}{p.college.verified && <Verified label="College verified" />}</span></>}
@@ -113,7 +130,6 @@ export function ProfileView({ handle = 'me', own = true, viewerId = null }) {
           {own && <div className="flex gap-2"><Button variant="ghost" to="/settings"><Settings size={16} aria-hidden="true" /> Edit profile</Button><Button href="#share"><Share2 size={16} aria-hidden="true" /> Share</Button></div>}
         </div>
       </Card>
-      {own && <GithubProfilePanel userId={p.id} />}
       {!own && <GithubProjectsPanel
         userId={p.id}
         editable={false}
@@ -127,8 +143,8 @@ export function ProfileView({ handle = 'me', own = true, viewerId = null }) {
         <Card pad="sm"><Stat label="Streak" value={`${p.streak} days`} note={`Longest ${p.longestStreak}`} /></Card>
         <Card pad="sm"><Stat label="Solved" value={p.solved} note={`${Math.round(p.strictShare * 100)}% in strict`} /></Card>
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="flex min-w-0 flex-col gap-4">
           {p.ratingHistory?.length > 1 ? (
             <Card><CardHead title="Rating"><Segmented label="Range" value={range} onChange={setRange} options={[{ value: '30', label: '30 days' }, { value: 'season', label: 'Season' }, { value: 'all', label: 'All' }]} /></CardHead><RatingChart data={p.ratingHistory} /></Card>
           ) : (
@@ -168,6 +184,7 @@ export function ProfileView({ handle = 'me', own = true, viewerId = null }) {
           </Card>
         </aside>
       </div>
+      {own && <div className="mt-4"><GithubProfilePanel userId={p.id} /></div>}
       <Modal open={levels} onClose={() => setLevels(false)} size="lg" title="Level details" footer={own && <Button to="/today" onClick={() => setLevels(false)}>Change levels</Button>}>
         <Table compact head={['Topic', 'Level', 'Health', ['Rating', 'right'], ['Solved', 'right']]}>
           {p.topics.map((t) => <tr key={t.slug}><td>{t.name}</td><td><Tag tone={t.level}>{LEVEL_LABEL[t.level]}</Tag></td><td><Status health={t.health} /></td><td className="text-right">{fmt(t.rating)}</td><td className="text-right">{t.solved}</td></tr>)}

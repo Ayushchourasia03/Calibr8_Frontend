@@ -7,7 +7,7 @@ import { LANGUAGES, LEVEL_LABEL } from '@/config';
 import { hintCost } from '@/lib/scoring';
 import { signInPath } from '@/lib/auth';
 import { duration } from '@/lib/utils';
-import { useElapsed, useHotkey, useSignInGate } from '@/hooks';
+import { useElapsed, useHotkey, usePageTitle, useSignInGate } from '@/hooks';
 import { drafts, notes } from '@/lib/localData';
 import { AskedAt, Statement } from '@/features/problems';
 import { Banner, Button, ErrorState, Field, IconButton, Kbd, List, Modal, PageSkeleton, Select, StateIcon, Tabs, Tag, TextArea } from '@/components/ui';
@@ -95,6 +95,7 @@ export function SolvePage() {
   const run = useRunSample();
   const submit = useSubmit();
   const elapsed = useElapsed();
+  usePageTitle(q.data?.title);
   const [lang, setLangState] = useState(null);
   const [code, setCode] = useState(null);
   const [leftTab, setLeftTab] = useState('statement');

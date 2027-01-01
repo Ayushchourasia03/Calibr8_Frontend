@@ -26,7 +26,7 @@ export function RevisePage() {
               <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <Card pad="sm"><Stat label="Due today" value={r.queue.filter((x) => x.due === 'today').length} /></Card>
                 <Card pad="sm"><Stat label="This week" value={r.queue.length} /></Card>
-                <Card pad="sm"><Stat label="Notes" value={24} /></Card>
+                <Card pad="sm"><Stat label="Notes" value={r.notes.length} /></Card>
                 <Card pad="sm"><Stat label="Mistakes logged" value={totalFails} /></Card>
               </div>
               <Tabs
@@ -36,13 +36,13 @@ export function RevisePage() {
                 tabs={[
                   {
                     id: 'queue', label: 'Queue', icon: History, content: (
-                      <Table head={['Problem', 'Topic', 'Last result', 'Due', 'Interval', ['', 'right']]} caption="Revision queue">
+                      <Table head={['Problem', 'Topic', 'Last result', 'Due', 'Interval', ['', 'right']]} caption="Revision queue" className="table-stack">
                         {r.queue.map((x) => (
                           <tr key={x.problemId}>
                             <td><Link className="font-semibold text-fg no-underline hover:underline" to={`/problems/${x.problemId}`}>{x.title}</Link></td>
                             <td>{x.topic}</td><td>{x.last}</td>
                             <td><Tag tone={x.due === 'today' ? 'warn' : 'default'}>{x.due === 'today' ? 'Due today' : x.due}</Tag></td>
-                            <td className="text-muted">{x.interval} days</td>
+                            <td className="text-muted max-sm:hidden">{x.interval} days</td>
                             <td className="text-right"><Button size="sm" variant="soft" to={`/problems/${x.problemId}`}>Revise</Button></td>
                           </tr>
                         ))}

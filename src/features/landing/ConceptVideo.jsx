@@ -189,7 +189,8 @@ function Scene({ s, local }) {
   }
 }
 
-export function ConceptVideo() {
+/** `paused` is the page's own pause switch: it stops the video and keeps it from starting by itself. */
+export function ConceptVideo({ paused = false }) {
   const [t, setT] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
@@ -224,9 +225,10 @@ export function ConceptVideo() {
   // Starts by itself when scrolled into view (unless the visitor prefers reduced motion or paused it),
   // and pauses when scrolled away.
   const frame = useRef(null);
+  useEffect(() => { if (paused) setPlaying(false); }, [paused]);
   useEffect(() => {
     const el = frame.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    if (!el || paused || typeof IntersectionObserver === 'undefined') return undefined;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
     const io = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) {
@@ -239,7 +241,7 @@ export function ConceptVideo() {
     }, { threshold: 0.5 });
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [paused]);
   const seek = (ms) => {
     setStarted(true);
     setT(Math.max(0, Math.min(TOTAL - 1, ms)));
@@ -247,7 +249,7 @@ export function ConceptVideo() {
 
   return (
     <figure ref={frame} className="m-0">
-      <div className={cn('cv-stage group relative aspect-video overflow-hidden rounded-xl border border-line-strong bg-[#05080f] text-white shadow-glow', !playing && 'cv-paused')}>
+      <div className={cn('cv-stage group relative aspect-video overflow-hidden max-sm:aspect-[4/3.6] rounded-xl border border-line-strong bg-[#05080f] text-white shadow-glow', !playing && 'cv-paused')}>
         <div aria-hidden="true" className="cv-bg absolute inset-0" />
         <span className="absolute top-3 left-3 z-2 inline-flex items-center gap-1.5 rounded-pill bg-black/45 px-2.5 py-1 text-[11px] font-semibold tracking-wide backdrop-blur">
           <Sparkles size={12} aria-hidden="true" />AI-generated sample
@@ -278,7 +280,7 @@ export function ConceptVideo() {
                   <span className="absolute inset-x-0 top-0 h-1 overflow-hidden rounded-pill bg-white/20 transition-all group-hover/ch:h-1.5">
                     <span className="block h-full bg-grad" style={{ width: `${fill * 100}%` }} />
                   </span>
-                  <span className={cn('absolute top-2 left-0 font-mono text-[10px] transition-colors', s.chapter === c.name && started ? 'text-white' : 'text-white/45')}>{c.name}</span>
+                  <span className={cn('absolute top-2 left-0 font-mono text-[10px] whitespace-nowrap transition-colors', s.chapter === c.name && started ? 'text-white' : 'text-white/60 max-sm:hidden', k === CHAPTERS.length - 1 && 'max-sm:right-0 max-sm:left-auto')}>{c.name}</span>
                 </button>
               );
             })}

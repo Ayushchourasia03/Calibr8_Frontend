@@ -1,6 +1,7 @@
 import { Children } from 'react';
 import { Link } from 'react-router';
 import { cn } from '@/lib/utils';
+import { usePageTitle } from '@/hooks/usePageTitle';
 
 export function Accordion({ summary, children, defaultOpen, className }) {
   return (
@@ -63,14 +64,15 @@ export function Breadcrumbs({ items }) {
 }
 
 export function PageHeader({ title, lead, actions, crumbs, eyebrow, className }) {
+  usePageTitle(title);
   return (
     <>
       {crumbs && <Breadcrumbs items={crumbs} />}
       <div className={cn('mb-6 flex flex-wrap items-end justify-between gap-4', className)}>
         <div className="min-w-0">
           {eyebrow && <div className="mb-1.5 text-xs font-bold tracking-[0.09em] text-accent-text uppercase">{eyebrow}</div>}
-          <h1 className="m-0 text-[clamp(30px,4vw,44px)] tracking-[-0.035em] text-grad">{title}</h1>
-          {lead && <p className="mt-1 max-w-[640px] text-[17px] text-muted">{lead}</p>}
+          <h1 className="m-0 text-[clamp(28px,3vw,36px)] tracking-[-0.035em] text-title">{title}</h1>
+          {lead && <p className="mt-1 max-w-[640px] text-[16px] text-pretty text-muted">{lead}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>

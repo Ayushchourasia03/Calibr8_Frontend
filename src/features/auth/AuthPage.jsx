@@ -9,7 +9,6 @@ import { Banner, Button, Card, Field, Input, Tabs } from '@/components/ui';
 import { safeNext } from '@/lib/auth';
 import { startOAuth } from '@/lib/oauth';
 import { loginSchema, signupSchema } from './schemas';
-import { LogoMark } from '@/components/layout/Logo';
 
 function SocialButtons({ next }) {
   const [busy, setBusy] = useState(null);
@@ -67,7 +66,8 @@ function AuthForm({ mode, onDone }) {
       {mode === 'signup' && (
         <div className="mb-4">
           <label className="flex items-center gap-2 text-[13px]">
-            <input type="checkbox" className="size-4 accent-accent" {...register('terms')} /> I agree to the <Link to="/terms">terms</Link> and <Link to="/privacy">privacy policy</Link>.
+            <input type="checkbox" className="size-4 accent-accent" {...register('terms')} />
+            <span>I agree to the <Link to="/terms">terms</Link> and <Link to="/privacy">privacy policy</Link>.</span>
           </label>
           {errors.terms && <p role="alert" className="mt-1 text-xs text-danger">{errors.terms.message}</p>}
         </div>
@@ -91,7 +91,6 @@ export function AuthPage() {
   };
   return (
     <div className="flex min-h-[calc(100vh-90px)] flex-col items-center justify-center px-4 py-8">
-      <LogoMark size={52} animate className="mb-5 drop-shadow-[0_14px_36px_rgba(47,139,255,.45)]" title="Calibr8" />
       <Card className="w-[min(460px,100%)] animate-rise">
         <Tabs
           label="Sign up or log in"

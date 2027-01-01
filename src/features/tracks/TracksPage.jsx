@@ -8,6 +8,7 @@ import { COMPANIES, DEFAULT_JD, KINDS, ROLE_TYPES, roleProcess } from './compani
 import { atsCheck } from './ats';
 import { CompanyCloud, Logo } from './CompanyCloud';
 import { factsFor } from './companyFacts';
+import { featured } from './featured';
 
 /**
  * Company tracks, three levels deep, all in the URL:
@@ -51,16 +52,20 @@ function Directory() {
   const open = COMPANIES.find((c) => c.slug === params.get('company'));
   const list = useMemo(() => {
     const t = text.trim().toLowerCase();
-    return COMPANIES.filter((c) => (!kind || c.kind === kind) && (!t || c.name.toLowerCase().includes(t)));
+    // "All" shows a hand-sized selection; a type tab or a search looks through everything
+    const pool = !kind && !t ? featured(COMPANIES) : COMPANIES;
+    return pool.filter((c) => (!kind || c.kind === kind) && (!t || c.name.toLowerCase().includes(t)));
   }, [text, kind]);
   const setKind = (k) => setParams(k ? { kind: k } : {}, { replace: true });
   const close = useCallback(() => setParams(kind ? { kind } : {}, { replace: true }), [kind, setParams]);
   return (
     <>
+      {/* title and filters keep the same side gaps as the other Learn pages; the bubbles below use the whole width */}
+      <div className="mx-auto max-w-[1172px]">
       <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
           <h1 className="m-0 text-[clamp(28px,3.4vw,38px)] tracking-[-0.035em]">Company tracks</h1>
-          <p className="m-0 mt-1 max-w-[560px] text-[14.5px] text-muted">Pick a company to see how it hires, what it pays freshers, and the path for your role.</p>
+          <p className="m-0 mt-1 max-w-[560px] text-[14.5px] text-muted">Pick a company to see its hiring rounds and fresher pay. Bigger circles mean bigger or better-paying recruiters.</p>
         </div>
         <label className="relative w-full sm:w-[320px]">
           <span className="sr-only">Search companies</span>
@@ -71,9 +76,10 @@ function Directory() {
       <div className="mb-4 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]" role="group" aria-label="Company type">
         {[['', 'All'], ...Object.entries(KINDS)].map(([k, l]) => (
           <button key={k || 'all'} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={cn('h-8 shrink-0 cursor-pointer rounded-pill border px-3 text-[13px] font-medium whitespace-nowrap', kind === k ? 'border-transparent bg-grad text-on-accent shadow-btn' : 'border-line bg-card-2 text-muted hover:border-accent hover:text-fg')}>
-            {l}<span className="ml-1.5 opacity-60 tabular-nums">{k ? COMPANIES.filter((c) => c.kind === k).length : COMPANIES.length}</span>
+            {l}{k && <span className="ml-1.5 opacity-60 tabular-nums">{COMPANIES.filter((c) => c.kind === k).length}</span>}
           </button>
         ))}
+      </div>
       </div>
 
       {list.length === 0 ? (
@@ -81,6 +87,7 @@ function Directory() {
       ) : (
         <CompanyCloud companies={list} />
       )}
+      {!kind && !text.trim() && <p className="mt-5 mb-0 text-center text-[13.5px] text-muted">Showing {list.length} top recruiters. Pick a type or search to find all {COMPANIES.length}.</p>}
       <p className="mt-6 text-center text-[12.5px] text-subtle">Processes and pay are typical, as reported publicly by candidates, and change between years, roles and campuses. Calibr8 is not affiliated with any company listed.</p>
       <CompanyModal key={open?.slug} company={open} onClose={close} />
     </>
@@ -125,8 +132,8 @@ function CompanyModal({ company: c, onClose }) {
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 px-6 py-6 sm:px-8">
         <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4">
-          <Fact label="Founded">{f.founded ?? '—'}</Fact>
-          <Fact label="People">{f.people ?? '—'}</Fact>
+          {f.founded && <Fact label="Founded">{f.founded}</Fact>}
+          {f.people && <Fact label="People">{f.people}</Fact>}
           <Fact label="Rounds">{c.steps.length} stages</Fact>
           <Fact label="Difficulty"><span className="inline-flex items-center gap-2"><span className="flex gap-0.5" aria-hidden="true">{[1, 2, 3].map((i) => <span key={i} className={cn('h-2 w-2.5 rounded-full sm:w-3.5', i <= f.difficulty ? 'bg-accent' : 'bg-fill-2')} />)}</span>{DIFF_LABEL[f.difficulty]}</span></Fact>
         </div>

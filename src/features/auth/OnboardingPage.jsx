@@ -40,9 +40,8 @@ export function OnboardingPage() {
     <div className="mx-auto w-[min(1040px,100%)] px-4 py-8">
       <div className="mb-6 flex items-center justify-between">
         <LogoMark size={44} animate title="Calibr8" />
-        <div className="flex gap-2" aria-label="Step 1 of 1"><i className="h-1.5 w-7 rounded-full bg-grad" /><i className="h-1.5 w-7 rounded-full bg-grad" /></div>
       </div>
-      <h1 className="text-[clamp(30px,4vw,44px)] tracking-[-0.035em] text-grad">Pick a topic. Get better quietly.</h1>
+      <h1 className="text-[clamp(28px,3vw,36px)] tracking-[-0.035em] text-title">Pick a topic. Get better quietly.</h1>
       <p className="text-[17px] text-muted">Choose what you want to practise. Every topic is open, so you can add more later.</p>
 
       <Card as="fieldset" className="mt-6">
@@ -58,7 +57,7 @@ export function OnboardingPage() {
         <p className="mt-4 mb-0 text-[13px] text-muted">Each topic has a short sample set. Finish it to unlock the full topic library and work towards the <b>Explorer</b> badge.</p>
       </Card>
 
-      <h2 className="mt-8 text-xl">Choose your starting level</h2>
+      <h2 className="mt-8 mb-3 text-xl">Choose your starting level</h2>
       <fieldset className="grid gap-4 md:grid-cols-3">
         <legend className="sr-only">Difficulty bar</legend>
         {BARS.map(([l, t, d]) => (
@@ -88,7 +87,7 @@ export function OnboardingPage() {
       {onboarding.isError && <Banner tone="danger" className="mt-4">{onboarding.error.message}</Banner>}
       {topics.isError && <Banner tone="danger" className="mt-4">{topics.error.message}</Banner>}
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-        <span className="flex items-center gap-2 text-[13px] text-muted"><Info size={15} aria-hidden="true" /> Your first question aims at about a 60% chance of success: real thinking, no wall.</span>
+        <span className="flex items-center gap-2 text-[13px] text-muted"><Info size={15} aria-hidden="true" /> Your first question aims at about a 70% chance of success: real thinking, no wall.</span>
         <Button size="lg" disabled={picked.size === 0} loading={onboarding.isPending} onClick={() => finish(levelsFor())}>Get my first question <ArrowRight size={18} aria-hidden="true" /></Button>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { qk, useCompleteGithubLink, useOAuthComplete } from '@/api/hooks';
@@ -6,7 +6,11 @@ import { useToast } from '@/components/ui';
 import { safeNext } from '@/lib/auth';
 import { OAUTH_ERRORS, startGithubProfileLink, takeOAuthState } from '@/lib/oauth';
 import { ThemeProvider } from '@/theme/ThemeProvider';
+import { SITE_TITLE } from '@/hooks';
 import { AnanyaWidget } from '@/components/ai/AnanyaWidget';
+
+/** Tab titles for pages with a fixed name and no PageHeader. Everything else sets its own. */
+const TITLES = { '/problems': 'Problems', '/library': 'Library', '/tracks': 'Companies', '/rankings': 'Rankings', '/auth': 'Sign up or log in', '/onboarding': 'Choose your topics', '/profile': 'Your profile' };
 
 /**
  * Root of every route.
@@ -22,6 +26,10 @@ export function RootLayout() {
   const complete = useOAuthComplete();
   const link = useCompleteGithubLink();
   const handled = useRef('');
+
+  useLayoutEffect(() => {
+    document.title = TITLES[loc.pathname] ? `${TITLES[loc.pathname]} · Calibr8` : SITE_TITLE;
+  }, [loc.pathname]);
 
   useEffect(() => {
     const onSession = (e) => { if (!e.detail?.signedIn) qc.resetQueries(); };

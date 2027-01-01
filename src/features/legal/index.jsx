@@ -1,6 +1,7 @@
 import { Check, Search, X } from 'lucide-react';
 import { Banner, Button, Card, PageHeader } from '@/components/ui';
 import { LogoMark } from '@/components/layout/Logo';
+import { useIsGuest } from '@/components/layout/AppShell';
 
 const Wrap = ({ children }) => <div className="mx-auto max-w-[860px] px-6 pt-10 pb-6">{children}</div>;
 
@@ -40,13 +41,14 @@ export function TermsPage() {
 }
 
 export function NotFoundPage() {
+  const guest = useIsGuest();
   return (
     <div className="grid min-h-[calc(100vh-90px)] place-items-center px-4 text-center">
       <div className="max-w-[520px]">
         <LogoMark size={76} animate className="mx-auto mb-4 drop-shadow-[0_16px_40px_rgba(47,139,255,.45)]" />
         <h1 className="text-7xl font-light text-grad">404</h1>
         <p className="text-[17px] text-muted">This page is off the dial. Your streak is safe.</p>
-        <div className="mt-6 flex justify-center gap-2"><Button to="/today">Go to Today</Button><Button variant="ghost" to="/problems">Browse problems</Button></div>
+        <div className="mt-6 flex justify-center gap-2"><Button to={guest ? '/' : '/today'}>{guest ? 'Go home' : 'Go to Today'}</Button><Button variant="ghost" to="/problems">Browse problems</Button></div>
       </div>
     </div>
   );

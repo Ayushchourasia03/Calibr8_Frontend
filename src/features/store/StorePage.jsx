@@ -21,7 +21,7 @@ export function ThemePreview({ id, color, className }) {
       ? ['linear-gradient(180deg,#0b1230,#1a2450)', 'rgba(255,255,255,.08)', 'repeating-linear-gradient(90deg,#263266 0 18px,transparent 18px 24px)', 6]
       : [`linear-gradient(160deg, color-mix(in srgb, ${c} 22%, #05070d), #05070d 75%)`, `linear-gradient(90deg, ${c}, color-mix(in srgb, ${c} 55%, #ffffff))`, `color-mix(in srgb, ${c} 14%, rgba(255,255,255,.05))`, 8]);
   return (
-    <div aria-hidden="true" className={cn('relative flex aspect-[16/10] flex-col gap-2 overflow-hidden rounded-md border border-line p-3', className)} style={{ background: bg }}>
+    <div aria-hidden="true" className={cn('relative flex aspect-[2/1] flex-col gap-2 overflow-hidden rounded-md border border-line p-3', className)} style={{ background: bg }}>
       <span className="flex items-center gap-2">
         <span className="h-3 w-[46%]" style={{ background: bar, borderRadius: radius, boxShadow: shadow }} />
         {font && <span className="ml-auto text-[19px] leading-none font-bold opacity-90 mix-blend-difference" style={{ fontFamily: `'${font}'`, color: '#fff' }}>Aa</span>}
@@ -96,11 +96,11 @@ export function StorePage() {
                 <Button size="sm" to={signInPath(loc)}>Sign in</Button>
               </Card>
             ) : (
-            <div className="mb-6 grid gap-4 md:grid-cols-3">
-              <Card variant="feature" pad="sm"><div className="flex items-center gap-3"><Coin size={40} /><Stat label="Coin balance" value={fmt(s.coins)} delta={me.coinsEarnedToday ? `+${me.coinsEarnedToday} today` : undefined} /></div></Card>
-              <Card pad="sm"><div className="flex items-center gap-3"><IconBox><Sparkles size={18} aria-hidden="true" /></IconBox><Stat label="Themes owned" value={s.themes.filter((t) => t.owned && THEME_IDS.includes(t.id)).length} note={`of ${THEME_IDS.length}`} /></div></Card>
-              <Card pad="sm"><div className="flex items-center gap-3"><IconBox><Star size={18} aria-hidden="true" /></IconBox><Stat label="Score (not spendable)" value={fmt(s.score ?? me.score)} /></div></Card>
-            </div>
+            <Card pad="sm" className="mb-6 grid grid-cols-3 divide-x divide-line">
+              <div className="flex items-center gap-3 sm:px-2"><Coin size={36} className="max-sm:hidden" /><Stat label="Coins" value={fmt(s.coins)} delta={me.coinsEarnedToday ? `+${me.coinsEarnedToday} today` : undefined} /></div>
+              <div className="pl-3.5 sm:pl-6"><Stat label="Themes owned" value={<>{s.themes.filter((t) => t.owned && THEME_IDS.includes(t.id)).length}<span className="text-[15px] font-medium text-muted"> of {THEME_IDS.length}</span></>} /></div>
+              <div className="pl-3.5 sm:pl-6"><Stat label="Score" value={fmt(s.score ?? me.score)} note="Never spent" /></div>
+            </Card>
             )}
             {s.offline && (
               <Banner tone="warn" className="mb-4">Could not load your coins and owned themes right now. You can still browse; try again in a moment.</Banner>

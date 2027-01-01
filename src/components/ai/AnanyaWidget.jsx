@@ -1,19 +1,23 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { useLocation } from 'react-router';
 import { Sparkles } from 'lucide-react';
 import { endpoints as E } from '@/api/endpoints';
 import { useMe } from '@/api/hooks';
 import { Button, Modal, Tag } from '@/components/ui';
 import { cn } from '@/lib/utils';
 
+/** No help in strict mode or timed tests; and it would cover the editor and the Pay button. */
+const HIDDEN = /^\/(solve\/|problems\/|sql\/|onboarding|auth|store\/checkout|reveal|tracks\/[^/]+\/assessment)/;
+
 export function AnanyaWidget() {
+  const { pathname } = useLocation();
   const { data: me } = useMe();
   const [open, setOpen] = useState(false);
   const [state, setState] = useState('idle');
   const [result, setResult] = useState(null);
   const loading = state === 'loading';
 
-  if (!me) return null;
+  if (!me || HIDDEN.test(pathname)) return null;
 
   const findRecommendation = async () => {
     setState('loading');
@@ -46,10 +50,10 @@ export function AnanyaWidget() {
           setOpen(true);
         }}
         className={cn(
-          'fixed right-5 bottom-5 z-40 grid size-14 place-items-center rounded-full border border-line-strong bg-grad text-on-accent shadow-pop transition hover:-translate-y-0.5 hover:brightness-110 disabled:pointer-events-none disabled:opacity-60 max-md:right-4 max-md:bottom-20',
+          'fixed right-5 bottom-5 z-40 grid size-12 place-items-center rounded-full border border-line-strong bg-grad text-on-accent shadow-pop transition hover:-translate-y-0.5 hover:brightness-110 disabled:pointer-events-none disabled:opacity-60 max-md:right-4 max-md:bottom-24',
         )}
       >
-        <Sparkles size={23} aria-hidden="true" />
+        <Sparkles size={20} aria-hidden="true" />
       </button>
 
       <Modal open={open} onClose={() => setOpen(false)} title="Ananya AI" size="sm">
@@ -63,7 +67,7 @@ export function AnanyaWidget() {
         )}
         {state === 'loading' && (
           <Button block loading disabled>
-            Finding your problem...
+            Finding your problem…
           </Button>
         )}
         {state === 'success' && result && (

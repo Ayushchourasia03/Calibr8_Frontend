@@ -34,7 +34,7 @@ export function Ring({ value, size = 56 }) {
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className="shrink-0">
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--fill-2)" strokeWidth="6" />
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--accent)" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${value * len} ${len}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--accent)" strokeWidth="6" strokeLinecap={value > 0 ? 'round' : 'butt'} strokeDasharray={`${value * len} ${len}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
     </svg>
   );
 }
@@ -43,12 +43,17 @@ export function Ring({ value, size = 56 }) {
 export const COLS = 'grid-cols-[22px_minmax(0,1fr)_auto] sm:grid-cols-[22px_minmax(0,1fr)_150px_120px_84px_56px]';
 /** Same table without the topic column, for pages that are already about one topic. */
 export const COLS_NO_TOPIC = 'grid-cols-[22px_minmax(0,1fr)_auto] sm:grid-cols-[22px_minmax(0,1fr)_140px_84px_56px]';
+/** Used until at least one problem has submissions, so there is no column of dashes. */
+const COLS_NO_ACC = 'grid-cols-[22px_minmax(0,1fr)_auto] sm:grid-cols-[22px_minmax(0,1fr)_150px_84px_56px]';
+const COLS_BARE = 'grid-cols-[22px_minmax(0,1fr)_auto] sm:grid-cols-[22px_minmax(0,1fr)_84px_56px]';
+const columns = (hideTopic, hideAcc) => (hideAcc ? (hideTopic ? COLS_BARE : COLS_NO_ACC) : hideTopic ? COLS_NO_TOPIC : COLS);
+export const hasAcceptance = (rows) => rows.some((p) => p.acceptance != null);
 
-export function ProblemRow({ p, i, hideTopic }) {
+export function ProblemRow({ p, i, hideTopic, hideAcc }) {
   const acc = p.acceptance == null ? null : Math.round(p.acceptance * 100);
   return (
-    <li>
-      <Link to={problemHref(p)} className={cn('group grid items-center gap-x-4 px-4 py-3 text-fg no-underline transition-colors hover:bg-fill sm:px-5', hideTopic ? COLS_NO_TOPIC : COLS)}>
+    <li className="[contain-intrinsic-size:auto_50px] [content-visibility:auto]">
+      <Link to={problemHref(p)} className={cn('group grid items-center gap-x-4 px-4 py-3 text-fg no-underline transition-colors hover:bg-fill sm:px-5', columns(hideTopic, hideAcc))}>
         <StatusIcon status={p.status} />
         <span className="min-w-0">
           <span className="flex items-center gap-1.5">
@@ -59,10 +64,12 @@ export function ProblemRow({ p, i, hideTopic }) {
           <span className="mt-0.5 flex items-center gap-2 text-[12px] text-muted sm:hidden">{p.topic}<span aria-hidden="true">·</span><span style={{ color: `var(--${p.difficulty})` }}>{DIFF_LABEL[p.difficulty]}</span></span>
         </span>
         {!hideTopic && <span className="hidden truncate text-[13px] text-muted sm:block">{p.topic}</span>}
-        <span className="hidden items-center gap-2 sm:flex" title={acc == null ? 'No submissions yet' : `${acc}% of submissions accepted`}>
-          <span className="h-1.5 grow overflow-hidden rounded-pill bg-fill-2"><span className="block h-full rounded-pill bg-fg/50" style={{ width: `${acc ?? 0}%` }} /></span>
-          <span className="w-9 text-right text-[12.5px] text-muted tabular-nums">{acc == null ? '—' : `${acc}%`}</span>
-        </span>
+        {!hideAcc && (
+          <span className="hidden items-center gap-2 sm:flex" title={acc == null ? 'No submissions yet' : `${acc}% of submissions accepted`}>
+            <span className="h-1.5 grow overflow-hidden rounded-pill bg-fill-2"><span className="block h-full rounded-pill bg-fg/50" style={{ width: `${acc ?? 0}%` }} /></span>
+            <span className="w-9 text-right text-[12.5px] text-muted tabular-nums">{acc == null ? '—' : `${acc}%`}</span>
+          </span>
+        )}
         <span className="hidden sm:block"><DiffPill d={p.difficulty} /></span>
         <span className="text-right text-[13px] font-semibold tabular-nums">
           <span className="text-muted">+{p.points}</span>
@@ -74,48 +81,50 @@ export function ProblemRow({ p, i, hideTopic }) {
 }
 
 /** Column labels for the problem table. */
-export function TableHead({ hideTopic }) {
+export function TableHead({ hideTopic, hideAcc }) {
   return (
-    <div className={cn('hidden items-center gap-x-4 border-b border-line bg-fill px-5 py-2 text-[11px] font-bold tracking-[0.08em] text-subtle uppercase sm:grid', hideTopic ? COLS_NO_TOPIC : COLS)} aria-hidden="true">
-      <span /><span>Title</span>{!hideTopic && <span>Topic</span>}<span>Acceptance</span><span>Difficulty</span><span className="text-right">Points</span>
+    <div className={cn('hidden items-center gap-x-4 border-b border-line bg-fill px-5 py-2 text-[11px] font-bold tracking-[0.08em] text-subtle uppercase sm:grid', columns(hideTopic, hideAcc))} aria-hidden="true">
+      <span /><span>Title</span>{!hideTopic && <span>Topic</span>}{!hideAcc && <span>Acceptance</span>}<span>Difficulty</span><span className="text-right">Points</span>
     </div>
   );
 }
 
-/** Today's daily problem, with the week so far. */
-export function DailyCard({ all }) {
+/** Today's daily problem: the page's main action, with the week so far. */
+export function DailyCard({ all, className }) {
   const { data: d } = useDaily();
   if (!d) return null;
   const row = all.find((p) => p.id === d.problemId);
   return (
-    <section aria-labelledby="dq-t" className="relative overflow-hidden rounded-xl border border-line-strong bg-grad-soft p-4 shadow-glow">
-      <div className="flex items-center justify-between gap-2">
-        <p className="m-0 inline-flex items-center gap-1.5 text-[11.5px] font-bold tracking-[0.09em] text-accent-text uppercase"><CalendarCheck size={14} aria-hidden="true" />Today's problem</p>
-        {d.streak > 0 && <span className="inline-flex items-center gap-1 text-[12px] font-semibold"><Flame size={13} className="text-[#ff8a3d]" aria-hidden="true" />{d.streak} day{d.streak === 1 ? '' : 's'}</span>}
-      </div>
-      <h2 id="dq-t" className="mt-2 mb-1.5 text-[18px] leading-snug">{d.title}</h2>
-      <div className="mb-3 flex items-center gap-2 text-[12.5px] text-muted">
-        <DiffPill d={d.difficulty} />
-        <span>{row?.topic ?? d.topic}</span>
-        <span aria-hidden="true">·</span>
-        <span className="tabular-nums">+{row?.points ?? d.points} pts</span>
+    <section aria-labelledby="dq-t" className={cn('relative flex flex-wrap items-center gap-x-8 gap-y-4 overflow-hidden rounded-xl border border-line-strong bg-card p-5 shadow-glow glass', className)}>
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-grad-soft" />
+      <div className="relative min-w-[220px] grow">
+        <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold tracking-[0.09em] text-accent-text uppercase"><CalendarCheck size={14} aria-hidden="true" />Today's problem</span>
+          {d.streak > 0 && <span className="inline-flex items-center gap-1 text-[12px] font-semibold"><Flame size={13} className="text-[#ff8a3d]" aria-hidden="true" />{d.streak} day{d.streak === 1 ? '' : 's'}</span>}
+        </p>
+        <h2 id="dq-t" className="mt-2 mb-2 text-[clamp(20px,2.2vw,26px)] leading-tight tracking-[-0.02em]">{d.title}</h2>
+        <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
+          <DiffPill d={d.difficulty} />
+          <span>{row?.topic ?? d.topic}</span>
+          <span aria-hidden="true">·</span>
+          <span className="tabular-nums">+{row?.points ?? d.points} pts</span>
+        </div>
       </div>
       {d.week?.length > 0 && (
-        <ol className="m-0 mb-3.5 grid list-none grid-cols-7 gap-1 p-0" aria-label="This week">
+        <ol className="relative m-0 flex list-none gap-2 p-0 max-sm:hidden" aria-label="This week">
           {d.week.map((w) => (
-            <li key={w.date} className="flex flex-col items-center gap-1 text-[10.5px] text-subtle">
-              <span className={cn('grid size-6 place-items-center rounded-full border', w.state === 'done' ? 'border-transparent bg-success text-[var(--on-accent)]' : w.today ? 'border-accent' : 'border-line')} aria-label={`${w.day}: ${w.state === 'done' ? 'solved' : 'not solved'}`}>
-                {w.state === 'done' && <Check size={12} strokeWidth={3} aria-hidden="true" />}
+            <li key={w.date ?? w.day} className="flex flex-col items-center gap-1 text-[10.5px] text-subtle">
+              <span className={cn('grid size-7 place-items-center rounded-full border', w.state === 'done' ? 'border-transparent bg-success text-[var(--on-accent)]' : w.today ? 'border-2 border-accent' : 'border-line-strong')} aria-label={`${w.day}: ${w.state === 'done' ? 'solved' : 'not solved'}`}>
+                {w.state === 'done' && <Check size={13} strokeWidth={3} aria-hidden="true" />}
               </span>
               {w.day.slice(0, 2)}
             </li>
           ))}
         </ol>
       )}
-      <Link to={`/problems/${d.problemId}`} className="flex h-10 items-center justify-center gap-1.5 rounded-pill bg-grad text-[13.5px] font-semibold text-on-accent no-underline shadow-btn">
-        {d.done ? 'Solved · open again' : 'Solve now'} <ArrowRight size={15} aria-hidden="true" />
+      <Link to={`/problems/${d.problemId}`} className="relative flex h-11 items-center justify-center gap-2 rounded-pill bg-grad px-6 text-[14px] font-semibold text-on-accent no-underline shadow-btn transition hover:-translate-y-px max-sm:w-full">
+        {d.done ? 'Solved · open again' : 'Solve now'} <ArrowRight size={16} aria-hidden="true" />
       </Link>
     </section>
   );
 }
-
