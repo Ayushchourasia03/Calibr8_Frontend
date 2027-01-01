@@ -108,7 +108,7 @@ export const INTRO_DURATION_MS =
   T.exit + Math.max(X.stripsAt + (STRIPS / 2) * X.stripStagger + X.stripDur, X.glideAt + X.glideDur);
 export const INTRO_REVEAL_EVENT = 'calibr8:intro-reveal';
 export const INTRO_DONE_EVENT = 'calibr8:intro-done';
-const SEEN_KEY = 'calibr8:intro-seen';
+let playedThisLoad = false; // module state: resets on a full reload, survives in-app navigation
 
 /* ─────────────────────────────── Easing ─────────────────────────────── */
 function bezier(x1, y1, x2, y2) {
@@ -440,13 +440,8 @@ export function useIntroDone() {
 function shouldShow(oncePerSession) {
   if (typeof window === 'undefined') return false;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
-  if (oncePerSession) {
-    try {
-      if (window.sessionStorage.getItem(SEEN_KEY)) return false;
-    } catch {
-      /* storage blocked — just show it */
-    }
-  }
+  // Plays on every full page load / refresh, but not again when you navigate back to "/" in-app.
+  if (oncePerSession && playedThisLoad) return false;
   return true;
 }
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -682,13 +677,7 @@ export function IntroSplash({ onDone, oncePerSession = true }) {
 
   useEffect(() => {
     if (!visible) return undefined;
-    if (oncePerSession) {
-      try {
-        window.sessionStorage.setItem(SEEN_KEY, '1');
-      } catch {
-        /* ignore */
-      }
-    }
+    if (oncePerSession) playedThisLoad = true;
     const root = document.documentElement;
     const prevOverflow = root.style.overflow;
     root.style.overflow = 'hidden';
