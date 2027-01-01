@@ -2,28 +2,27 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 import { Database, Eye, Info, Lightbulb } from 'lucide-react';
 import { useSqlProblem } from '@/api/hooks';
-import { LEVEL_LABEL } from '@/config';
+import { usePageTitle } from '@/hooks';
 import { fmt } from '@/lib/utils';
-import { Banner, Button, Card, PageHeader, PreviewNote, Query, Table, Tag } from '@/components/ui';
+import { Banner, Breadcrumbs, Button, Card, PreviewNote, Query, Table, Tag } from '@/components/ui';
+import { ProblemTitle } from '@/features/problems';
 import { CodeEditor } from './CodeEditor';
 
 export function SqlPage() {
   const { problemId } = useParams();
   const q = useSqlProblem(problemId);
+  usePageTitle(q.data?.title);
   const [sql, setSql] = useState(null);
   const [ran, setRan] = useState(false);
   return (
     <Query q={q}>
       {(p) => (
         <>
-          <PageHeader crumbs={[['Problems', '/problems'], [p.title]]} title={p.title} />
+          <Breadcrumbs items={[['Problems', '/problems'], [p.title]]} />
           <PreviewNote title="The SQL judge is coming soon">Write your query here and compare it with the expected result. Running and scoring your own SQL arrives with the judge.</PreviewNote>
-          <div className="mb-6 flex flex-wrap gap-1.5">
-            <Tag tone={p.difficulty}>{LEVEL_LABEL[p.difficulty]}</Tag><Tag tone="accent"><Database size={13} aria-hidden="true" /> SQL · {p.dialect}</Tag>
-            <Tag>{p.basePoints} points</Tag><Tag tone="accent"><Lightbulb size={13} aria-hidden="true" /> Relaxed · 1.0×</Tag>
-          </div>
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(340px,0.9fr)_minmax(0,1.1fr)]">
             <Card>
+              <ProblemTitle p={p} tags={<><Tag tone="accent"><Database size={13} aria-hidden="true" /> SQL · {p.dialect}</Tag><Tag tone="accent"><Lightbulb size={13} aria-hidden="true" /> Relaxed · 1.0×</Tag></>} />
               <p>{p.statement}</p>
               <h3 className="mt-5 text-lg">Schema</h3>
               <div className="grid gap-3 sm:grid-cols-2">

@@ -61,6 +61,7 @@ export function useDragSize({ key, initial, min, max, axis = 'x', containerRef }
     'aria-valuemax': max,
     onPointerDown,
     onKeyDown,
+    onDoubleClick: () => storage.set(key, commit(initial)),
   };
   /** Grow to at least `v` (not remembered: the user's own size stays the default). */
   const ensure = useCallback((v) => setSize((s) => (s < v ? Math.min(max, v) : s)), [max]);

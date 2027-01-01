@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { endpoints } from '@/api/endpoints';
 import { STRICT } from '@/config';
 import { canReturn, guardReducer, initialGuardState, pasteAllowed, PHASE } from './guard';
@@ -128,13 +128,17 @@ export function useStrictGuard({ attemptId, editorRoot, accommodation = false, e
     });
   }, []);
 
+  const [refused, setRefused] = useState(false); // the browser said no to fullscreen
   const enterFullscreen = useCallback(async () => {
+    setRefused(false);
     try {
-      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      // already fullscreen: browsers send no event then, so the state is updated here and not only in onFs
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      dispatch({ type: 'ENTER_FULLSCREEN', at: Date.now() });
     } catch {
-      /* the browser refused; the overlay stays */
+      setRefused(true);
     }
   }, []);
 
-  return { state, dispatch, enterFullscreen, onEditorMount };
+  return { state, dispatch, enterFullscreen, refused, onEditorMount };
 }

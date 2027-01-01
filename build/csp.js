@@ -12,6 +12,7 @@ export function contentSecurityPolicy(html, apiBase = '/api') {
     'script-src': ["'self'", ...hashes],
     'style-src': ["'self'", "'unsafe-inline'"], // the code editor writes its theme into <style> elements
     'img-src': ["'self'", 'data:', 'blob:', 'https:'], // avatars and project screenshots come from other sites
+    'media-src': ["'self'", 'blob:'], // voice notes play from this device
     'font-src': ["'self'", 'data:'],
     'connect-src': ["'self'", ...api],
     'worker-src': ["'self'", 'blob:'],

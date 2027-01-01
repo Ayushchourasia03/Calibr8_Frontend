@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { AccessibilityIcon, AlertTriangle, ArrowLeft, Check, Clock, Copy, Eye, EyeOff, Info, Lock, Maximize, Send, Shield, ShieldCheck, Unlock, X } from 'lucide-react';
+import { AccessibilityIcon, AlertTriangle, ArrowLeft, Check, Clock, Copy, Eye, EyeOff, Info, Lock, Maximize, MonitorPlay, Send, Shield, ShieldCheck, Unlock, X } from 'lucide-react';
 import { useMe, useProblem, useSubmit, useUnlockAttempt, useUpdateMe } from '@/api/hooks';
 import { USE_MOCKS } from '@/api/client';
-import { LANGUAGES, LEVEL_LABEL, STRICT } from '@/config';
+import { LANGUAGES, STRICT } from '@/config';
 import { pickLanguage } from '@/lib/language';
 import { drafts } from '@/lib/localData';
 import { cn, duration, fmt } from '@/lib/utils';
 import { useElapsed, useInterval, useLocalDataChange, usePageTitle } from '@/hooks';
-import { Statement } from '@/features/problems';
-import { CodeEditor, QuickCheck, useAttempt } from '@/features/attempts';
-import { Accordion, Banner, Button, Card, Coin, ErrorState, LeaveGuard, Modal, PageSkeleton, Select, StateIcon, Tag } from '@/components/ui';
+import { ProblemTitle, Statement } from '@/features/problems';
+import { CodeEditor, QuickCheck, useAttempt, useDragSize } from '@/features/attempts';
+import { Accordion, Banner, Button, Coin, ErrorState, LeaveGuard, Modal, PageSkeleton, Select, StateIcon, Tag } from '@/components/ui';
 import { FocusLayout } from '@/components/layout/SiteLayout';
 import { Logo } from '@/components/layout/Logo';
+import { SectionMenu } from '@/components/layout/SectionMenu';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { awayFor, PHASE } from './guard';
 import { useStrictGuard } from './useStrictGuard';
@@ -28,7 +29,7 @@ function ConsentDialog({ onAgree, onRelaxed }) {
         <div>
           <h3 className="text-base">The rules</h3>
           <ul className="m-0 space-y-2 p-0 text-sm">
-            {['Fullscreen from a button press', 'Paste only text copied inside the editor', 'No hints, dry run or notes', `A glance away under ${STRICT.awaySeconds} s is only logged`, `Over ${STRICT.awaySeconds} s twice locks the question${USE_MOCKS ? ` (unlock costs ${STRICT.unlockCoins} coins)` : ''}`, 'Clicking onto another monitor also counts as leaving'].map((t) => (
+            {['Fullscreen from a button press', 'Paste only text copied inside the editor', 'No hints, code visualizer or notes', `A glance away under ${STRICT.awaySeconds} s is only logged`, `Over ${STRICT.awaySeconds} s twice locks the question${USE_MOCKS ? ` (unlock costs ${STRICT.unlockCoins} coins)` : ''}`, 'Clicking onto another monitor also counts as leaving'].map((t) => (
               <li key={t} className="flex gap-2.5"><Check size={16} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />{t}</li>
             ))}
           </ul>
@@ -74,8 +75,10 @@ function StrictWorkspace({ problemId }) {
   const q = useProblem(problemId);
   const attemptId = useAttempt(problemId, 'strict');
   const editorRoot = useRef(null);
+  const splitRef = useRef(null);
+  const split = useDragSize({ key: 'solve.split', initial: 46, min: 22, max: 76, axis: 'x', containerRef: splitRef });
   const [consented, setConsented] = useState(false);
-  const { state, dispatch, enterFullscreen, onEditorMount } = useStrictGuard({ attemptId, editorRoot, accommodation: me?.accommodation, enabled: !!attemptId });
+  const { state, dispatch, enterFullscreen, refused, onEditorMount } = useStrictGuard({ attemptId, editorRoot, accommodation: me?.accommodation, enabled: !!attemptId });
   const unlock = useUnlockAttempt();
   const submit = useSubmit();
   const [now, setNow] = useState(Date.now());
@@ -99,6 +102,8 @@ function StrictWorkspace({ problemId }) {
     setLang(first);
     setCode(drafts.get(draftId, first));
   }, [ready, lang, p, preferred, draftId]);
+  // leaving for another page also leaves fullscreen
+  useEffect(() => () => { if (document.fullscreenElement) void document.exitFullscreen?.(); }, []);
   const typed = useRef(false);
   useLocalDataChange((changed) => { if (!typed.current && changed.some((c) => c.startsWith(`draft|${draftId}.`))) setLang(null); });
   const edit = (text) => {
@@ -135,10 +140,9 @@ function StrictWorkspace({ problemId }) {
 
   const bar = (
     <>
+      <SectionMenu />
       <Logo compact />
-      <Tag tone="strict"><Shield size={13} aria-hidden="true" /> Strict · 1.5×</Tag>
-      <h1 className="m-0 text-[15px] max-md:sr-only">{p.title}</h1>
-      <Tag tone={p.difficulty}>{LEVEL_LABEL[p.difficulty]}</Tag>
+      <Tag tone="strict" className="shrink-0"><Shield size={13} aria-hidden="true" /> Strict · 1.5×</Tag>
       <span className="grow" />
       <span className="flex items-center gap-2 text-[13px]" title="Focus, fullscreen and paste rules are being checked in this browser"><span className="size-2.5 animate-heartbeat rounded-full bg-success" />Rules on</span>
       <span className="flex items-center gap-2 text-[13px]" aria-label={`Long absences used: ${state.longAways} of ${STRICT.longAwaysToLock}`}>
@@ -152,49 +156,51 @@ function StrictWorkspace({ problemId }) {
   );
 
   return (
-    <FocusLayout bar={bar}>
+    <FocusLayout bar={bar} fill>
       <LeaveGuard when={!needsConsent && ![PHASE.OPENED, PHASE.LOCKED, PHASE.SUBMITTED].includes(state.phase) && !result} title="Leave this strict attempt?" stay="Keep solving" leave="Leave the attempt">
         You have not submitted yet. Your draft stays on this device, and the time you were away counts.
       </LeaveGuard>
-      <div className="mb-4 flex flex-wrap items-center gap-3.5 rounded-md border border-danger/35 bg-danger-bg px-3.5 py-2.5 text-[13px] font-semibold" role="note">
+      <div className="mb-2 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-danger/35 bg-danger-bg px-3 py-1.5 text-[12.5px] font-semibold" role="note">
         <span className="inline-flex items-center gap-1.5"><Copy size={14} aria-hidden="true" /> Paste blocked</span>
         <span className="inline-flex items-center gap-1.5"><EyeOff size={14} aria-hidden="true" /> No hints</span>
-        <span className="inline-flex items-center gap-1.5"><X size={14} aria-hidden="true" /> No dry run</span>
+        <span className="inline-flex items-center gap-1.5"><MonitorPlay size={14} aria-hidden="true" /> No visualizer</span>
         <span className="inline-flex items-center gap-1.5"><Maximize size={14} aria-hidden="true" /> Fullscreen required</span>
         <span className="inline-flex items-center gap-1.5"><Clock size={14} aria-hidden="true" /> Away &gt; {STRICT.awaySeconds} s twice locks the question</span>
       </div>
       {state.phase === PHASE.AWAY && (
-        <Banner tone="warn" icon={AlertTriangle} className="mb-4" role="alert">You left the question {Math.floor(away)} s ago. Come back within {STRICT.awaySeconds} s to keep it a short glance.</Banner>
+        <Banner tone="warn" icon={AlertTriangle} className="mb-2 shrink-0" role="alert">You left the question {Math.floor(away)} s ago. Come back within {STRICT.awaySeconds} s to keep it a short glance.</Banner>
       )}
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(340px,0.9fr)_minmax(0,1.1fr)]">
-        <Card aria-label="Problem"><Statement blocks={p.statement} /></Card>
-        <section ref={editorRoot} className="flex flex-col overflow-hidden rounded-lg border border-danger/45 bg-code shadow-glow xl:sticky xl:top-[76px] xl:h-[calc(100vh-152px)] xl:min-h-[440px]" aria-label="Editor">
-          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-fill p-2.5">
+      <div ref={splitRef} className="flex min-h-0 flex-1 max-lg:flex-col max-lg:gap-2.5">
+        <section aria-label="Problem" className="flex min-h-0 flex-col overflow-hidden rounded-[14px] border border-line bg-card shadow-card max-lg:max-h-[70vh] lg:w-[var(--w)] lg:shrink-0" style={{ '--w': `${split.size}%` }}>
+          <div tabIndex={0} role="group" aria-label="Question" className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-6 focus-visible:outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_bottom,#000_calc(100%-24px),transparent)]"><ProblemTitle p={p} /><Statement blocks={p.statement} /></div>
+        </section>
+        <div {...split.handleProps} aria-label="Resize problem and editor" title="Drag to resize. Double-click to reset." className="group relative z-10 w-2 shrink-0 cursor-col-resize outline-none max-lg:hidden">
+          <span className={cn('absolute inset-y-6 left-1/2 w-[3px] -translate-x-1/2 rounded-full transition-colors', split.dragging ? 'bg-accent' : 'bg-transparent group-hover:bg-line-strong group-focus-visible:bg-accent')} />
+        </div>
+        <section ref={editorRoot} className="flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-danger/45 bg-code shadow-card lg:min-h-0 lg:flex-1" aria-label="Editor">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-fill px-2 py-1.5">
             <label htmlFor="lang-s" className="sr-only">Language</label>
-            <Select id="lang-s" value={lang} onChange={(e) => changeLang(e.target.value)} className="h-[34px] min-h-0 w-auto py-0 text-[13px]">
+            <Select id="lang-s" value={lang} onChange={(e) => changeLang(e.target.value)} className="h-8 min-h-0 w-auto py-0 text-[13px]">
               {(p.languages ?? LANGUAGES).map((l) => <option key={l}>{l}</option>)}
             </Select>
             <Tag tone="strict">Autocomplete off</Tag><Tag>Draft autosaves</Tag>
           </div>
-          <div className="h-[420px] xl:h-auto xl:min-h-0 xl:flex-1">
+          <div className="h-[420px] lg:h-auto lg:min-h-0 lg:flex-1">
             <CodeEditor height="100%" value={value} onChange={edit} language={lang} strict onMount={onEditorMount} readOnly={state.phase === PHASE.LOCKED || state.phase === PHASE.SUBMITTED} />
           </div>
-          <div className="border-t border-line px-4 py-3.5 font-mono text-[13px] text-code-fg">
-            <span className="font-sans text-xs font-semibold tracking-[0.05em] text-muted uppercase">Last result</span>
-            <p className="mt-1 mb-0">{result ? `Verdict: ${result.verdictLabel ?? result.verdict} · Tier ${result.tier} reached` : 'No submission yet'} <span className="text-muted">(strict shows verdict and tier only)</span></p>
-          </div>
           {submit.isError && <Banner tone="danger" className="m-2.5">{submit.error.message} Your code is still here.</Banner>}
-          <div className="flex flex-wrap items-center gap-2 border-t border-line bg-fill p-2.5">
-            <span className="inline-flex items-center gap-1.5 text-[13px] text-muted"><Info size={14} aria-hidden="true" /> Copy and paste inside this editor is fine.</span>
+          <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line bg-fill px-3 py-1.5">
+            <span className="text-[13px] font-semibold">{result ? `${result.verdictLabel ?? result.verdict} · Tier ${result.tier} reached` : 'Not submitted yet'}</span>
+            <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted" title="Copy and paste inside this editor is fine."><Info size={14} aria-hidden="true" /> Strict shows the verdict and tier only.</span>
             <span className="grow" />
-            <Button onClick={doSubmit} loading={submit.isPending} disabled={state.phase === PHASE.LOCKED || state.phase === PHASE.SUBMITTED}><Send size={15} aria-hidden="true" /> Submit</Button>
+            <Button size="sm" onClick={doSubmit} loading={submit.isPending} disabled={state.phase === PHASE.LOCKED || state.phase === PHASE.SUBMITTED}><Send size={15} aria-hidden="true" /> Submit</Button>
           </div>
         </section>
       </div>
 
       {USE_MOCKS && (
-        <Accordion className="mt-6 max-w-xl" summary={<><Eye size={15} aria-hidden="true" /> Preview strict-mode states (mock API only)</>}>
+        <Accordion className="mt-2 max-w-xl shrink-0" summary={<><Eye size={15} aria-hidden="true" /> Preview strict-mode states (mock API only)</>}>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="ghost" onClick={() => dispatch({ type: 'PASTE', text: 'outside text' })}>Paste blocked</Button>
             <Button size="sm" variant="ghost" onClick={() => { const t = Date.now(); dispatch({ type: 'LEAVE', reason: 'hidden', at: t - 21000 }); dispatch({ type: 'RETURN', at: t }); }}>Long absence</Button>
@@ -207,7 +213,8 @@ function StrictWorkspace({ problemId }) {
       {needsConsent && <ConsentDialog onAgree={() => setConsented(true)} onRelaxed={() => navigate(`/problems/${problemId}`)} />}
 
       {!needsConsent && (state.phase === PHASE.OPENED || state.notice === 'fullscreen') && state.phase !== PHASE.LOCKED && !result && (
-        <StateDialog icon={Maximize} title="Enter fullscreen to start" actions={<><Button size="lg" variant="ghost" to={`/problems/${problemId}`}><ArrowLeft size={18} aria-hidden="true" /> Back to problem</Button><Button size="lg" onClick={enterFullscreen}><Maximize size={18} aria-hidden="true" /> Enter fullscreen</Button>{state.phase === PHASE.OPENED && <Button variant="link" onClick={() => dispatch({ type: 'ENTER_FULLSCREEN', waived: true, at: Date.now() })}>My browser cannot go fullscreen</Button>}</>}>
+        <StateDialog icon={Maximize} title={state.phase === PHASE.OPENED ? 'Enter fullscreen to start' : 'Go back to fullscreen'} actions={<><Button size="lg" variant="ghost" to={`/problems/${problemId}`}><ArrowLeft size={18} aria-hidden="true" /> Back to problem</Button><Button size="lg" onClick={enterFullscreen}><Maximize size={18} aria-hidden="true" /> Enter fullscreen</Button>{(state.phase === PHASE.OPENED || refused) && <Button variant="link" onClick={() => dispatch({ type: 'ENTER_FULLSCREEN', waived: true, at: Date.now() })}>My browser cannot go fullscreen</Button>}</>}>
+          {refused && <Banner tone="warn" role="alert" className="mb-3 text-left"><span className="text-[13px]">Your browser did not allow fullscreen. Open Calibr8 in a normal Chrome, Edge or Firefox window and try again, or continue without it below.</span></Banner>}
           <p className="text-muted">Your browser needs a button press to go fullscreen. {state.phase === PHASE.OPENED ? 'The timer on this page started when you opened the question.' : 'Leaving fullscreen counts the same as leaving the tab.'}</p>
           {state.phase === PHASE.OPENED && <p className="text-[13px] text-muted">Some browsers, such as Safari on iPhone, cannot go fullscreen. Continue without it there: every other rule still applies, and leaving the tab still counts.</p>}
         </StateDialog>
@@ -227,7 +234,7 @@ function StrictWorkspace({ problemId }) {
 
       {state.phase === PHASE.LOCKED && (
         <StateDialog icon={Lock} tone="danger" title="This question is locked"
-          actions={<><Button variant="ghost" to="/today">Leave it for now</Button><Button variant="danger" loading={unlock.isPending} disabled={USE_MOCKS && me.coins < STRICT.unlockCoins} onClick={async () => { await unlock.mutateAsync(attemptId); dispatch({ type: 'UNLOCKED' }); }}><Unlock size={16} aria-hidden="true" /> {USE_MOCKS ? `Unlock for ${STRICT.unlockCoins} coins` : 'Unlock (free for now)'}</Button></>}>
+          actions={<><Button variant="ghost" to="/today">Leave it for now</Button><Button variant="danger" loading={unlock.isPending} disabled={USE_MOCKS && me.coins < STRICT.unlockCoins} onClick={async () => { await unlock.mutateAsync(attemptId); dispatch({ type: 'UNLOCKED' }); if (!document.fullscreenElement && !state.fullscreenWaived) dispatch({ type: 'REQUIRE_FULLSCREEN' }); }}><Unlock size={16} aria-hidden="true" /> {USE_MOCKS ? `Unlock for ${STRICT.unlockCoins} coins` : 'Unlock (free for now)'}</Button></>}>
           <p className="text-muted">You left for more than {STRICT.awaySeconds} seconds twice. Your draft is saved on this device. {USE_MOCKS ? 'Unlocking costs a heavy coin price.' : `Unlocking will cost ${STRICT.unlockCoins} coins later; no coins are taken yet.`}</p>
           {USE_MOCKS && <p className="text-[13px] text-muted">You have <Coin /> {fmt(me.coins)}.{me.coins < STRICT.unlockCoins && <> You need {fmt(STRICT.unlockCoins - me.coins)} more. <Link to="/today">Earn coins with today’s question</Link></>}</p>}
           {unlock.isError && <Banner tone="danger">{unlock.error.message}</Banner>}

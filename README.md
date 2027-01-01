@@ -73,7 +73,7 @@ docs/             decisions/ and api-contract.md
 | `/problems/:id` | Statement, mode chooser (locks on open), scoring, attempts, report dialog |
 | `/solve/:id` | Relaxed solve: hints with cost confirmation, notes autosave, Monaco, run / submit, shortcuts |
 | `/solve/:id/strict` | Strict solve (focus layout) with the real guard, see below |
-| `/solve/:id/dry-run` | Pay-before-run picker, then a trace viewer (play, step, slider, ← → keys) |
+| `/solve/:id/dry-run` | "Visualize code": input picker, then a trace viewer (play, step, slider, ← → keys) |
 | `/problems/:id/result` | Verdict, tier ladder, score formula, reflection, complexity quiz, explanation |
 | `/sql/:id` | SQL problem with schema and result set |
 | `/practice` | MCQ, predict the output, spot the bug, fill in the blank, aptitude |

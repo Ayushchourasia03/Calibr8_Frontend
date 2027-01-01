@@ -123,7 +123,7 @@ export function LandingPage() {
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-pill border border-sky-400/50 bg-sky-400/10 px-3 py-1 text-xs font-bold text-sky-700 dark:text-sky-300"><Sparkles size={13} aria-hidden="true" />1× points</span>
                 </div>
                 <ul className="m-0 list-none p-0">
-                  {[[Lightbulb, 'Hint ladder: nudge, idea, approach.'], [Play, 'Dry run: watch your code execute step by step.'], [Eye, 'See the first failing test case.'], [NotebookPen, 'Personal notes on every problem.']].map(([I, x]) => (
+                  {[[Lightbulb, 'Hint ladder: nudge, idea, approach.'], [Play, 'Visualize code: watch it run line by line.'], [Eye, 'See the first failing test case.'], [NotebookPen, 'Personal notes on every problem.']].map(([I, x]) => (
                     <li key={x} className="flex items-start gap-2.5 border-b border-line py-2.5 last:border-b-0"><I size={18} className="mt-0.5 shrink-0 text-sky-500 dark:text-sky-300" aria-hidden="true" />{x}</li>
                   ))}
                 </ul>
@@ -148,7 +148,7 @@ export function LandingPage() {
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-pill bg-[linear-gradient(135deg,#ff4d6d,#f59e0b)] px-3 py-1 text-xs font-bold text-white shadow-[0_8px_24px_-8px_rgba(255,77,109,.8)]"><Flame size={13} aria-hidden="true" />1.5× points</span>
                   </div>
                   <ul className="m-0 list-none p-0">
-                    {[[Maximize, 'Fullscreen only. No hints, no dry run.'], [Copy, 'Paste only from inside the editor itself.'], [Clock, 'Leave for more than 15 seconds twice and it locks.'], [ShieldCheck, 'Clean solves earn the verified mark on your profile.']].map(([I, x]) => (
+                    {[[Maximize, 'Fullscreen only. No hints, no visualizer.'], [Copy, 'Paste only from inside the editor itself.'], [Clock, 'Leave for more than 15 seconds twice and it locks.'], [ShieldCheck, 'Clean solves earn the verified mark on your profile.']].map(([I, x]) => (
                       <li key={x} className="flex items-start gap-2.5 border-b border-white/10 py-2.5 last:border-b-0"><I size={18} className="mt-0.5 shrink-0 text-[#ff8fa3]" aria-hidden="true" />{x}</li>
                     ))}
                   </ul>
@@ -174,7 +174,7 @@ export function LandingPage() {
             </thead>
             <tbody>
               {[
-                ['Hints and dry run', [true, 'Yes'], [false, 'None']],
+                ['Hints and code visualizer', [true, 'Yes'], [false, 'None']],
                 ['Paste from outside', [true, 'Allowed'], [false, 'Blocked']],
                 ['Leaving the tab', [true, 'Fine'], [false, 'Locks after two leaves']],
                 ['Points', [null, '1×'], [true, '1.5×']],

@@ -4,6 +4,7 @@ import { useRevision, useTopics } from '@/api/hooks';
 import { Button, Card, CardHead, EmptyState, LabeledProgress, List, PageHeader, Query, Stat, Table, Tabs, Tag } from '@/components/ui';
 import { HEALTH_LABEL } from '@/config';
 import { USE_MOCKS } from '@/api/client';
+import { VoiceNotesByProblem } from '@/features/attempts';
 
 const Jump = ({ tab, children }) => <Link to={`?tab=${tab}`} replace className="block text-inherit no-underline">{children}</Link>;
 
@@ -76,7 +77,7 @@ export function RevisePage() {
                     ),
                   },
                   {
-                    id: 'notes', label: 'Notes and revisit list', icon: NotebookPen, content: r.notes.length === 0 ? (
+                    id: 'notes', label: 'Notes and revisit list', icon: NotebookPen, content: <>{r.notes.length === 0 ? (
                       <EmptyState icon={NotebookPen} title="No notes yet"><p className="m-0 mt-1 text-[13px]">Notes you write beside a problem show up here.</p></EmptyState>
                     ) : (
                       <div className="grid gap-4 md:grid-cols-3">
@@ -91,7 +92,7 @@ export function RevisePage() {
                           </Card>
                         ))}
                       </div>
-                    ),
+                    )}<VoiceNotesByProblem /></>,
                   },
                   {
                     id: 'weak', label: 'Weakness dashboard', icon: Target, content: (

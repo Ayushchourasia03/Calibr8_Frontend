@@ -49,7 +49,7 @@ export function Modal({ open, onClose, title, icon, children, footer, size = 'md
   }, [open]);
 
   if (!open) return null;
-  const widths = { sm: 'w-[min(440px,100%)]', md: 'w-[min(560px,100%)]', lg: 'w-[min(820px,100%)]', xl: 'w-[min(1000px,100%)]' };
+  const widths = { sm: 'w-[min(440px,100%)]', md: 'w-[min(560px,100%)]', lg: 'w-[min(820px,100%)]', xl: 'w-[min(1000px,100%)]', full: 'w-[min(1600px,100%)]' };
   return createPortal(
     <div className="fixed inset-0 z-60 grid animate-fade place-items-center bg-scrim p-4 backdrop-blur-sm">
       {dismissable && <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />}

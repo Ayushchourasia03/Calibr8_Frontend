@@ -65,7 +65,7 @@ export function StatDetailsModal({ kind, me, onClose }) {
             ))}
           </List>
           {me.demotionShieldDays > 0 && (
-            <Banner icon={Shield} className="mt-4"><strong>Demotion shield active for {me.demotionShieldDays} more days.</strong> One bad week will not drop you back. Every rank-up also gives <b>3 free dry runs</b>{USE_MOCKS ? '' : ' once dry runs go live'}.</Banner>
+            <Banner icon={Shield} className="mt-4"><strong>Demotion shield active for {me.demotionShieldDays} more days.</strong> One bad week will not drop you back. Every rank-up also gives <b>3 free visualizer runs</b>{USE_MOCKS ? '' : ' once they go live'}.</Banner>
           )}
         </>
       ),

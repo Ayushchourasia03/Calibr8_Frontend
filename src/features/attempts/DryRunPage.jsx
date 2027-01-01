@@ -117,12 +117,12 @@ export function DryRunPage() {
   return (
     <>
       <PageHeader
-        crumbs={[['Problems', '/problems'], [p?.title ?? 'Problem', `/solve/${problemId}`], ['Dry run']]}
-        title="Dry run"
-        lead="See what code does step by step: each line, each variable, each change."
+        crumbs={[['Problems', '/problems'], [p?.title ?? 'Problem', `/solve/${problemId}`], ['Visualize code']]}
+        title="Visualize code"
+        lead="Watch code run one line at a time and see every variable change. Run only tells you if the answer is right; this shows you why."
         actions={<Button variant="ghost" to={`/solve/${problemId}`} state={state}><ArrowLeft size={16} aria-hidden="true" /> Back to editor</Button>}
       />
-      <PreviewNote title="Coming soon for your own code">For now this plays one example, a sliding-window solution, so you can see how a dry run works. It is free and uses no coins.</PreviewNote>
+      <PreviewNote title="Coming soon for your own code">For now this plays one example, a sliding-window solution, so you can see how it works. It is free and uses no coins.</PreviewNote>
       {!dry.data ? (
         <Card className="max-w-3xl">
           <CardHead title="Choose an input" sub="Relaxed mode only." />

@@ -125,12 +125,12 @@ export function SiteFooter() {
   );
 }
 
-/** Focus layout: strict solve, assessments, rank reveal. No rail, minimal bar. */
-export function FocusLayout({ bar, children }) {
+/** Focus layout: strict solve, assessments, rank reveal. No rail, minimal bar. `fill`: on computers the page is exactly one screen tall. */
+export function FocusLayout({ bar, children, fill }) {
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-line bg-topbar px-4.5 py-2.5 glass">{bar}</header>
-      <main id="main" tabIndex={-1} className="flex-1 px-4.5 pt-4 pb-8 focus:outline-none">{children}</main>
+    <div className={cn('flex min-h-screen flex-col', fill && 'lg:h-screen')}>
+      <header className={cn('sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-line bg-topbar px-4.5 py-2.5 glass', fill && 'lg:flex-nowrap lg:px-3 lg:py-1.5')}>{bar}</header>
+      <main id="main" tabIndex={-1} className={cn('flex-1 px-4.5 pt-4 pb-8 focus:outline-none', fill && 'flex flex-col max-md:px-2.5 lg:min-h-0 lg:p-2')}>{children}</main>
     </div>
   );
 }
