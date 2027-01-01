@@ -182,10 +182,11 @@ const real = {
   },
   problemCompanies: (id) => api.get(`/problems/${encodeURIComponent(id)}/companies`),
   async problem(id) {
-    // the detail has no topic or acceptance; the list row does, so look up that one row by title
+    // the detail has no topic or acceptance; the list row does, so look up that one row. By slug, not title:
+    // the search also reads tags, and a title like "Binary Search" matches every problem with that tag
     const res = await api.get(`/problems/${encodeURIComponent(id)}`);
     const past = hasSession() ? api.get('/execution/submissions', { query: { problem: res.data.slug, limit: 20 } }).catch(() => null) : null;
-    const found = await api.get('/problems', { query: { search: res.data.title, page: 1, limit: 10 } }).catch(() => null);
+    const found = await api.get('/problems', { query: { search: res.data.slug, page: 1, limit: 100 } }).catch(() => null);
     const row = found?.data.find((p) => p.slug === res.data.slug);
     const detail = A.toProblemDetail({ ...res.data, topic: row?.topic, topicSlug: row?.topicSlug }, A.mergeAttempts((await past)?.submissions, attemptLog.list(res.data.slug)));
     return { ...detail, acceptance: row?.acceptanceRate == null ? null : row.acceptanceRate / 100, solved: !!row?.isSolved };

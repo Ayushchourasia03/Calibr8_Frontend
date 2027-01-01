@@ -51,7 +51,7 @@ export function ResultPage() {
   // the submission id is in the address, so a result can be reloaded, bookmarked or opened from history
   const [params] = useSearchParams();
   const latestId = params.get('s') || state?.submission?.id || attemptLog.list(problemId)[0]?.id;
-  const subQ = useSubmission(latestId, state?.submission?.id === latestId ? state.submission : undefined);
+  const subQ = useSubmission(latestId, state?.submission?.id === latestId ? state?.submission : undefined);
   const sub = subQ.data;
   const similar = useProblems({ topic: p?.topic.name, page: 1, limit: 4 }, { enabled: !!p }).data?.items?.filter((x) => x.id !== problemId).slice(0, 3) ?? [];
   const reflection = useReflection();
