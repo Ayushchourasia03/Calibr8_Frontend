@@ -10,6 +10,8 @@ import { readResume } from './resumeFile';
 import { CompanyCloud, CompanyTile } from './CompanyCloud';
 import { factsFor } from './companyFacts';
 import { featured } from './featured';
+import { useIsGuest } from '@/components/layout/AppShell';
+import { SignInGateModal } from '@/components/modals/SignInGateModal';
 
 /**
  * Company tracks, three levels deep, all in the URL:
@@ -21,7 +23,9 @@ export function TracksPage() {
   const [params] = useSearchParams();
   const company = COMPANIES.find((c) => c.slug === params.get('company'));
   const role = company?.roles.find((r) => r.slug === params.get('role'));
-  if (company && role) return <RolePage company={company} role={role} />;
+  const guest = useIsGuest();
+  // guests get the company list with a log-in prompt, never a company's details
+  if (company && role && !guest) return <RolePage company={company} role={role} />;
   return <Directory />;
 }
 
@@ -30,6 +34,7 @@ function Directory() {
   const [text, setText] = useState('');
   const kind = params.get('kind') ?? '';
   const open = COMPANIES.find((c) => c.slug === params.get('company'));
+  const guest = useIsGuest();
   const list = useMemo(() => {
     const t = text.trim().toLowerCase();
     // "All" shows a hand-sized selection; a type tab or a search looks through everything
@@ -69,7 +74,7 @@ function Directory() {
       )}
       {!kind && !text.trim() && <p className="mt-5 mb-0 text-center text-[13.5px] text-muted">Showing {list.length} top recruiters. Pick a type or search to find all {COMPANIES.length}.</p>}
       <p className="mt-6 text-center text-[12.5px] text-subtle">Processes and pay are typical, as reported publicly by candidates, and change between years, roles and campuses. Calibr8 is not affiliated with any company listed.</p>
-      <CompanyModal key={open?.slug} company={open} onClose={close} />
+      {open && guest ? <SignInGateModal what={open.name} onClose={close} /> : <CompanyModal key={open?.slug} company={open} onClose={close} />}
     </>
   );
 }

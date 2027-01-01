@@ -1,8 +1,10 @@
-import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router';
+import { Navigate, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useMe } from '@/api/hooks';
 import { safeNext, signInPath } from '@/lib/auth';
 import { LogoMark } from '@/components/layout/Logo';
 import { Button } from '@/components/ui';
+import { SignInGateModal } from '@/components/modals/SignInGateModal';
+import { hasSession } from '@/lib/session';
 
 export function Splash() {
   return (
@@ -68,5 +70,17 @@ export function RedirectHomeIfAuthed() {
   if (isPending) return <Splash />;
   // keep the splash up while the next page's code loads, or the footer jumps to the top
   if (me) return <><Splash /><Navigate to={me.onboarded ? '/today' : '/onboarding'} replace /></>;
+  return <Outlet />;
+}
+
+/**
+ * Members-only pages (problems, learn, prepare, rankings, store…). Guests see none of the page,
+ * only a log-in prompt. While /me loads, a stored session counts as signed in so nobody flashes a gate.
+ */
+export function RequireAccount() {
+  const { data: me } = useMe();
+  const navigate = useNavigate();
+  const guest = me === null || (me === undefined && !hasSession());
+  if (guest) return <div className="min-h-[60vh]"><SignInGateModal onClose={() => navigate('/', { replace: true })} /></div>;
   return <Outlet />;
 }

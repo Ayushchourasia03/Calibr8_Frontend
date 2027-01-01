@@ -2,7 +2,7 @@ import { createBrowserRouter, createMemoryRouter, isRouteErrorResponse, useRoute
 import { AppShell } from '@/components/layout/AppShell';
 import { SiteLayout } from '@/components/layout/SiteLayout';
 import { Button } from '@/components/ui';
-import { RedirectHomeIfAuthed, RedirectIfAuthed, RequireAuth, RequireOnboarded, Splash } from './guards';
+import { RedirectHomeIfAuthed, RedirectIfAuthed, RequireAccount, RequireAuth, RequireOnboarded, Splash } from './guards';
 import { RootLayout } from './OAuthReturn';
 import { LogoMark } from '@/components/layout/Logo';
 
@@ -77,8 +77,12 @@ export const routes = [
       {
         element: <AppShell />,
         children: [
-          // open to everyone: browse without an account. Actions inside these pages
-          // (run, submit, buy, report, video check) ask guests to sign in first.
+          // the company bubbles are visible to everyone; opening a company asks guests to log in (TracksPage)
+          { path: '/tracks', lazy: page(tracks, 'TracksPage') },
+          // every other page needs an account: guests get a log-in prompt instead of the page
+          {
+            element: <RequireAccount />,
+            children: [
           { path: '/problems', lazy: page(problems, 'ProblemsPage') },
           // opening a problem goes straight into the workspace: statement left, editor right
           { path: '/problems/:problemId', lazy: page(attempts, 'SolvePage') },
@@ -91,7 +95,6 @@ export const routes = [
           { path: '/prep/planner', lazy: page(prep, 'PlannerPage') },
           { path: '/prep/topics', lazy: page(prep, 'PrepTopicsPage') },
           { path: '/prep/:slug', lazy: page(prep, 'PrepPlanPage') },
-          { path: '/tracks', lazy: page(tracks, 'TracksPage') },
           { path: '/practice', lazy: page(learning, 'PracticePage') },
           { path: '/sql/:problemId', lazy: page(attempts, 'SqlPage') },
           { path: '/study', lazy: page(study, 'StudyHomePage') },
@@ -114,6 +117,8 @@ export const routes = [
               { path: '/profile', lazy: page(social, 'ProfilePage') },
               { path: '/settings', lazy: page(social, 'SettingsPage') },
               { path: '/store/checkout', lazy: page(store, 'CheckoutPage') },
+            ],
+          },
             ],
           },
         ],
