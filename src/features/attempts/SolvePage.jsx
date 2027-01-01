@@ -8,13 +8,16 @@ import { hintCost } from '@/lib/scoring';
 import { signInPath } from '@/lib/auth';
 import { pickLanguage } from '@/lib/language';
 import { ALT_KEY, MOD_KEY, duration } from '@/lib/utils';
-import { useElapsed, useHotkey, useMediaQuery, useSignInGate } from '@/hooks';
+import { useElapsed, useHotkey, useLocalDataChange, useMediaQuery, useSignInGate } from '@/hooks';
+import { useSynced } from '@/api/sync';
 import { drafts, notes } from '@/lib/localData';
 import { AskedAt, Statement } from '@/features/problems';
 import { Banner, Button, CodeView, ErrorBoundary, ErrorState, Field, IconButton, Kbd, List, Modal, PageSkeleton, Select, StateIcon, Tabs, Tag, TextArea, useToast } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { CodeEditor } from './CodeEditor';
 import { ResultDrawer } from './ResultDrawer';
+import { PatternHints } from './HintPanel';
+import { ReportProblem } from './ReportProblem';
 import { useDragSize } from './useDragSize';
 import { useNextProblem } from './useNextProblem';
 
@@ -106,13 +109,16 @@ function Elapsed() {
 function Notes({ problemId }) {
   const [text, setText] = useState(() => notes.get(problemId));
   const [saved, setSaved] = useState(true);
+  const synced = useSynced();
+  // the same note, changed on another device, while nothing is being typed here
+  useLocalDataChange((changed) => { if (saved && changed.includes(`note|${problemId}`)) setText(notes.get(problemId)); });
   useEffect(() => {
     if (saved) return;
     const id = setTimeout(() => endpoints.saveNote(problemId, text).then(() => setSaved(true)), 800);
     return () => clearTimeout(id);
   }, [text, saved, problemId]);
   return (
-    <Field label="Your notes (private)" hint={saved ? <>Saved on this device. Find all your notes in <Link to="/revise?tab=notes">Revise</Link>. Hidden in strict mode.</> : 'Saving…'}>
+    <Field label="Your notes (private)" hint={saved ? <>{synced ? 'Saved to your account.' : 'Saved on this device.'} Find all your notes in <Link to="/revise?tab=notes">Revise</Link>. Hidden in strict mode.</> : 'Saving…'}>
       {(a) => <TextArea {...a} rows={8} value={text} onChange={(e) => { setText(e.target.value); setSaved(false); }} />}
     </Field>
   );
@@ -167,6 +173,10 @@ function SolveWorkspace({ problemId }) {
     setCode(drafts.get(problemId, first) ?? p.starterCode?.[first] ?? '');
   }, [p, mePending, lang, me?.preferredLanguage, problemId]);
 
+  // Code from another device arrives after the page opened: show it, unless you already typed here.
+  const typed = useRef(false);
+  useLocalDataChange((changed) => { if (!typed.current && changed.some((c) => c.startsWith(`draft|${problemId}.`))) setLangState(null); });
+
   // Drafts save on this device a moment after you stop typing, and again when the page goes away.
   const unsaved = useRef(null);
   const save = useCallback(() => {
@@ -178,6 +188,7 @@ function SolveWorkspace({ problemId }) {
     if (attemptId) Promise.resolve(endpoints.saveDraft(attemptId, text, language)).catch(() => {});
   }, [problemId, attemptId]);
   const edit = (text) => {
+    typed.current = true;
     setCode(text);
     unsaved.current = { language: lang, text };
   };
@@ -259,7 +270,7 @@ function SolveWorkspace({ problemId }) {
   const signInTo = (what) => () => setAskSignIn(what);
   const leftTabs = [
     { id: 'statement', label: 'Statement', icon: BookOpen, content: <><Statement blocks={p.statement} /><AskedAt key={problemId} problemId={problemId} className="mt-5" /><ProblemDetails p={p} signedIn={!!me} loc={loc} /></> },
-    { id: 'hints', label: 'Hints', icon: Lightbulb, content: !p.hints?.length ? <HintsSoon problem={p} /> : attemptId ? <Hints attemptId={attemptId} problem={p} /> : !me ? <p className="text-[13px] text-muted"><Link to={signInPath(loc)}>Sign in</Link> to use the hint ladder on this problem.</p> : null },
+    { id: 'hints', label: 'Hints', icon: Lightbulb, content: !p.hints?.length ? <PatternHints problemId={problemId} fallback={<HintsSoon problem={p} />} /> : attemptId ? <Hints attemptId={attemptId} problem={p} /> : !me ? <p className="text-[13px] text-muted"><Link to={signInPath(loc)}>Sign in</Link> to use the hint ladder on this problem.</p> : null },
     ...(solved && p.explanation?.length ? [{ id: 'solution', label: 'Solution', icon: Sparkles, content: <Solution p={p} /> }] : []),
     { id: 'notes', label: 'Notes', icon: NotebookPen, content: <Notes problemId={problemId} /> },
     ...(guest ? [] : [{
@@ -273,7 +284,7 @@ function SolveWorkspace({ problemId }) {
               </div>
             ))}
           </List>
-        ) : <p className="text-[13px] text-muted">No submissions from this device yet.</p>
+        ) : <p className="text-[13px] text-muted">No submissions yet.</p>
       ),
     }]),
   ];
@@ -344,7 +355,7 @@ function SolveWorkspace({ problemId }) {
               {leftOpen ? <Maximize2 size={15} aria-hidden="true" /> : <Minimize2 size={15} aria-hidden="true" />}
             </button>
           </div>
-          <div className="min-h-[300px] flex-1 lg:min-h-0">
+          <div className="max-lg:h-[max(300px,45vh)] max-lg:shrink-0 lg:min-h-0 lg:flex-1">
             <ErrorBoundary message="The editor ran into a problem. Your draft is saved on this device."><CodeEditor value={code ?? ''} onChange={edit} language={lang} height="100%" /></ErrorBoundary>
           </div>
           <div className="shrink-0 border-t border-line bg-card" style={drawerOpen ? { height: `${drawer.size}%` } : undefined}>
@@ -434,6 +445,7 @@ function ModeSwitch({ onStrict }) {
 function ProblemDetails({ p, signedIn, loc }) {
   return (
     <div className="mt-8 grid gap-4 border-t border-line pt-6">
+      {signedIn && <ReportProblem problemId={p.id} />}
       <div>
         <h2 className="mb-3 text-[17px]">Your attempts</h2>
         {p.attempts.length ? (

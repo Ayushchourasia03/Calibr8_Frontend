@@ -120,7 +120,7 @@ The server stays in charge. It measures heartbeat gaps and uses the larger absen
 ## Connecting the real API
 
 1. Set `VITE_USE_MOCKS=false` and `VITE_API_BASE_URL`.
-2. Make sure the API matches `docs/api-contract.md`. Errors are `{ error: { code, message, requestId } }`, and the session token is sent as a Bearer header.
+2. Make sure the API matches `docs/api-contract.md`. The session is an HttpOnly cookie set by the backend, so page scripts never see it; every request carries `X-Calibr8-Client: web`, which the backend requires for cookie-signed writes. Against an older backend the app falls back to a Bearer token in `localStorage`. Notes, drafts, lessons and study plan ticks sync through `src/api/sync.js`.
 3. Mutations send an `Idempotency-Key` header.
 4. Polling verdicts can later be swapped for the SSE client (Roadmap P14).
 

@@ -5,7 +5,7 @@ import { useDaily, useMe } from '@/api/hooks';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui';
 import { signInPath } from '@/lib/auth';
-import { getToken } from '@/lib/session';
+import { hasSession } from '@/lib/session';
 import { StatDetailsModal } from '@/components/modals/StatDetailsModal';
 import { AccountMenu } from './AccountMenu';
 import { GlobalSearch } from './GlobalSearch';
@@ -46,7 +46,7 @@ function StatChip({ icon: I, label, value, onClick, className, iconClass }) {
  */
 export function useIsGuest() {
   const { data: me } = useMe();
-  return me === null || (me === undefined && !getToken());
+  return me === null || (me === undefined && !hasSession());
 }
 
 export function TopBar({ slim }) {

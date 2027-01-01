@@ -1,8 +1,9 @@
-import { ApiError, USE_MOCKS, api, beacon } from './client';
+import { ApiError, USE_MOCKS, api, beacon, endServerSession } from './client';
+import { startSync } from './sync';
 import * as A from './adapters';
-import { getToken, setToken } from '@/lib/session';
+import { endSession, hasSession, startSession } from '@/lib/session';
 import { buildRevision } from '@/lib/revision';
-import { adoptGuestDrafts, attemptLog, deviceHistory, drafts, notes, setLocalUser, strictConsent } from '@/lib/localData';
+import { adoptGuestWork, attemptLog, deviceHistory, drafts, notes, setLocalUser, strictConsent } from '@/lib/localData';
 
 /*
  * Every call the front end makes.
@@ -55,19 +56,19 @@ async function saveLevel(slug, level) {
 }
 
 async function signedIn(res) {
-  adoptGuestDrafts(res.user?.id); // before the token: pages refetch as soon as it is set
-  setLocalUser(res.user?.id);
-  setToken(res.token);
+  adoptGuestWork(res.user?.id); // before the session: pages refetch as soon as it starts
+  startSession(res);
   return { onboarded: !!res.user?.onboarded, isNewUser: !!res.isNewUser, rewards: res.rewards };
 }
 
 const real = {
   // ---------- session ----------
   async me() {
-    if (!getToken()) return null;
+    if (!hasSession()) return null;
     // /auth/me has the header stats (and grants the daily login coin); /users/me adds college, branch, batch, state, country
     const [me, profile] = await Promise.all([api.get('/auth/me'), api.get('/users/me').catch(() => null)]);
     setLocalUser(me.user.id);
+    startSync();
     return { ...A.toMe({ ...me, user: { ...profile?.user, ...me.user, ...pickAcademic(profile?.user) } }), strictConsentAt: strictConsent.get() };
   },
   login: (email, password) => api.post('/auth/login', { email, password }, { auth: false }).then(signedIn),
@@ -76,9 +77,9 @@ const real = {
   oauthComplete: (code, verifier) => api.post('/auth/oauth/complete', { code, verifier }, { auth: false }).then(signedIn),
   async logout() {
     try {
-      await api.post('/auth/logout');
+      await endServerSession();
     } finally {
-      setToken(null);
+      endSession();
       setLocalUser(null);
     }
     return null;
@@ -87,18 +88,27 @@ const real = {
     try {
       await api.post('/auth/logout-all');
     } finally {
-      setToken(null);
+      endSession();
+      setLocalUser(null);
     }
   },
   async changePassword(currentPassword, newPassword) {
     const res = await api.post('/auth/change-password', { currentPassword, newPassword });
-    if (res.token) setToken(res.token); // every other session was signed out
+    startSession(res); // every other session was signed out
     return res;
   },
   async deleteAccount(password) {
     await api.del('/users/me', { body: { ...(password ? { password } : {}), confirm: 'DELETE' } });
-    setToken(null);
+    endSession();
+    setLocalUser(null);
   },
+  forgotPassword: (email) => api.post('/auth/forgot-password', { email }, { auth: false }),
+  async resetPassword(token, newPassword) {
+    const res = await api.post('/auth/reset-password', { token, newPassword }, { auth: false });
+    endSession(); // the reset signed every device out
+    return res;
+  },
+  exportData: () => api.get('/users/me/export'),
 
   // ---------- profile ----------
   async updateMe(patch) {
@@ -107,7 +117,7 @@ const real = {
     for (const k of ['name', 'college', 'branch', 'batch', 'state', 'country']) if (patch[k] !== undefined) profile[k] = patch[k];
     if (Object.keys(profile).length) jobs.push(api.patch('/users/me', profile));
     if (patch.preferredLanguage) jobs.push(api.patch('/users/me/language', { language: A.langKey(patch.preferredLanguage) }));
-    if (patch.strictConsentAt) strictConsent.set(patch.strictConsentAt); // kept on this device until the backend stores it
+    if (patch.strictConsentAt) strictConsent.set(patch.strictConsentAt);
     if (!jobs.length && !patch.strictConsentAt) notAvailable('Saving this setting');
     await Promise.all(jobs);
     return { ok: true };
@@ -132,7 +142,7 @@ const real = {
   async topics() {
     const [all, status] = await Promise.all([
       api.get('/topics', { query: { category: 'dsa' } }),
-      getToken() ? api.get('/onboarding/status').catch(() => null) : null,
+      hasSession() ? api.get('/onboarding/status').catch(() => null) : null,
     ]);
     const levels = Object.fromEntries((status?.user?.topics ?? []).map((ut) => [ut.topic.slug, String(ut.level).toLowerCase()]));
     return all.topics.map((t) => A.toTopic(t, levels[t.canonicalSlug ?? t.slug]));
@@ -152,13 +162,18 @@ const real = {
     return A.toDaily(d, h?.history ?? []);
   },
   dailyRecommendation: () => api.post('/ananya/daily-recommendation'),
-  revision: async () => buildRevision(deviceHistory()), // the backend keeps no revision queue yet
+  /** Built from the submissions of every device; only from this one when the server can't list them. */
+  async revision() {
+    const local = deviceHistory();
+    const res = hasSession() ? await api.get('/execution/submissions', { query: { limit: 300 } }).catch(() => null) : null;
+    return buildRevision({ ...local, attempts: res ? A.toAttemptsByProblem(res.submissions) : local.attempts });
+  },
 
   // ---------- problems ----------
   async problems(query = {}) {
     const status = query.status === 'solved' || query.status === 'todo' ? query.status : query.hideSolved === 'true' ? 'todo' : undefined;
     const res = await api.get('/problems', {
-      query: { search: query.q, difficulty: A.toApiDifficulty(query.difficulty), topic: query.topic, status: getToken() || status !== 'solved' ? status : undefined, sort: query.sort, page: query.page, limit: query.limit },
+      query: { search: query.q, difficulty: A.toApiDifficulty(query.difficulty), topic: query.topic, status: hasSession() || status !== 'solved' ? status : undefined, sort: query.sort, page: query.page, limit: query.limit },
     });
     let items = res.data.map(A.toProblemRow);
     if (query.sort === 'acceptance') items = [...items].sort((a, b) => (b.acceptance ?? -1) - (a.acceptance ?? -1));
@@ -169,16 +184,19 @@ const real = {
   async problem(id) {
     // the detail has no topic or acceptance; the list row does, so look up that one row by title
     const res = await api.get(`/problems/${encodeURIComponent(id)}`);
+    const past = hasSession() ? api.get('/execution/submissions', { query: { problem: res.data.slug, limit: 20 } }).catch(() => null) : null;
     const found = await api.get('/problems', { query: { search: res.data.title, page: 1, limit: 10 } }).catch(() => null);
     const row = found?.data.find((p) => p.slug === res.data.slug);
-    const detail = A.toProblemDetail({ ...res.data, topic: row?.topic, topicSlug: row?.topicSlug }, attemptLog.list(res.data.slug));
+    const detail = A.toProblemDetail({ ...res.data, topic: row?.topic, topicSlug: row?.topicSlug }, A.mergeAttempts((await past)?.submissions, attemptLog.list(res.data.slug)));
     return { ...detail, acceptance: row?.acceptanceRate == null ? null : row.acceptanceRate / 100, solved: !!row?.isSolved };
   },
   categories: () => api.get('/topics/categories'),
   categoryProblems: (slug) => api.get(`/topics/dsa/${encodeURIComponent(slug)}/problems`),
   languages: () => api.get('/execution/languages'),
   sqlProblem: (id) => preview('GET', `/sql/${id}`),
-  report: () => notAvailable('Reporting a problem'),
+  report: (id, { kind, text }) => api.post(`/problems/${encodeURIComponent(id)}/report`, { kind, text }),
+  /** { pattern, hints: [{ level, name, text }] }: free, general to the pattern behind the problem. */
+  patternHints: (id) => api.get(`/problems/${encodeURIComponent(id)}/hints`),
 
   // ---------- attempts (judged by the backend per problem) ----------
   openAttempt: async (problemId, mode) => ({ id: `${mode}:${problemId}`, problemId, mode }),
@@ -192,7 +210,7 @@ const real = {
   },
   async submit(attemptId, code, language) {
     const { problemId, mode } = attemptOf(attemptId);
-    const res = await api.post(`/problems/${encodeURIComponent(problemId)}/submit`, { language: A.langKey(language), code, wait: true });
+    const res = await api.post(`/problems/${encodeURIComponent(problemId)}/submit`, { language: A.langKey(language), code, mode, wait: true });
     const sub = A.toSubmission(res, { mode, language });
     attemptLog.add(problemId, { id: sub.id, tier: sub.tier, verdict: sub.verdictLabel, mode, language, points: sub.points, code });
     return sub;
@@ -231,7 +249,7 @@ const real = {
   /** query: { scope, me } — scope is a front-end scope id; non-global boards use the user's own college/state/… */
   async rankings({ scope = 'global', me, page = 1 } = {}) {
     const field = { india: 'country', state: 'state', college: 'college', batch: 'batch' }[scope];
-    if (field && !getToken()) return { scope, rows: [], around: [], me: null, needsSignIn: true };
+    if (field && !hasSession()) return { scope, rows: [], around: [], me: null, needsSignIn: true };
     const value = field === 'college' ? me?.college?.name : field ? me?.[field] : undefined;
     if (field && !value) return { scope, rows: [], around: [], me: null, missingField: field };
     const res = await api.get('/rankings', { query: { scope: field ? (field === 'country' ? 'country' : field) : 'global', [field]: value, page, limit: 100 } });
@@ -275,7 +293,7 @@ const real = {
     // only themes exist in the backend store; the other sections stay empty (and hidden)
     const empty = { editorLooks: [], avatars: [], dryRuns: [], coinPacks: [], purchases: [] };
     const catalogue = { ...empty, themes: GUEST_THEMES.map(toStoreTheme), coins: 0, ledger: [], guest: true };
-    if (!getToken()) return catalogue;
+    if (!hasSession()) return catalogue;
     try {
       const [themes, history] = await Promise.all([api.get('/themes'), api.get('/coins/history', { query: { limit: 50 } }).catch(() => ({ transactions: [] }))]);
       return { ...empty, themes: themes.themes.map(toStoreTheme), coins: themes.coins, ledger: history.transactions.map(A.toLedgerRow), ledgerHasMore: !!history.hasMore };
@@ -283,7 +301,7 @@ const real = {
       if (err?.name === 'AbortError') throw err;
       // Session ended (the client already dropped the token) or the server is unreachable:
       // the catalogue is static, so the Store still opens; only coins and owned themes are missing.
-      return getToken() ? { ...catalogue, offline: true } : catalogue;
+      return hasSession() ? { ...catalogue, offline: true } : catalogue;
     }
   },
   async coinHistory(offset) {
@@ -322,6 +340,10 @@ const mock = {
   setLevel: (slug, level) => api.patch(`/topics/${slug}/level`, { level }),
   daily: () => api.get('/daily'),
   activeTheme: async () => null,
+  patternHints: () => notAvailable('Hints in mock mode'),
+  forgotPassword: async () => ({ ok: true }),
+  resetPassword: async () => ({ ok: true }),
+  exportData: () => api.get('/me'),
   dailyRecommendation: async () => ({
     status: 'no_candidates',
     message: 'Daily recommendations are unavailable in mock mode.',

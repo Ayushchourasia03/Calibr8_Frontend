@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { ArrowRight, Compass, Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { ArrowRight, Compass, Mail } from 'lucide-react';
 import { useLogin, useRegister } from '@/api/hooks';
 import { USE_MOCKS } from '@/api/client';
-import { Banner, Button, Card, Field, GithubIcon, GoogleIcon, Input, Tabs, useToast } from '@/components/ui';
+import { Banner, Button, Card, Field, GithubIcon, GoogleIcon, Input, Tabs } from '@/components/ui';
 import { safeNext } from '@/lib/auth';
 import { startOAuth } from '@/lib/oauth';
+import { ForgotPassword } from './ForgotPassword';
+import { PasswordInput } from './PasswordInput';
 import { loginSchema, signupSchema } from './schemas';
 import { LogoMark } from '@/components/layout/Logo';
 
@@ -35,26 +37,13 @@ function SocialButtons({ next }) {
   );
 }
 
-function PasswordInput({ field, ...rest }) {
-  const [show, setShow] = useState(false);
-  return (
-    <div className="relative">
-      <Input {...rest} {...field} icon={Lock} type={show ? 'text' : 'password'} className="pr-11" />
-      <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-fill hover:text-fg">
-        {show ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
-      </button>
-    </div>
-  );
-}
-
 /** The server needs a name; someone who skips it gets this one until they set theirs in Settings. */
 const NO_NAME = 'Learner';
 
-function AuthForm({ mode, onDone }) {
+function AuthForm({ mode, onDone, onForgot }) {
   const login = useLogin();
   const signup = useRegister();
   const m = mode === 'signup' ? signup : login;
-  const toast = useToast();
   const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(mode === 'signup' ? signupSchema : loginSchema) });
   const submit = handleSubmit(async ({ name, email, password }) => {
     const res = await m.mutateAsync({ name: name || NO_NAME, email, password }).catch(() => null); // the banner shows the reason
@@ -82,7 +71,7 @@ function AuthForm({ mode, onDone }) {
       )}
       {mode === 'login' && (
         <p className="-mt-2 mb-4 text-right text-[13px]">
-          <button type="button" className="cursor-pointer font-semibold text-accent-text" onClick={() => toast('Password reset by email is coming soon. If you signed up with Google or GitHub, use that button above.', { tone: 'info' })}>Forgot password?</button>
+          <button type="button" className="cursor-pointer font-semibold text-accent-text" onClick={onForgot}>Forgot password?</button>
         </p>
       )}
       {m.isError && <Banner tone="danger" className="mb-3">{m.error.message}</Banner>}
@@ -98,8 +87,16 @@ export function AuthPage() {
   const mode = params.get('mode') ?? (params.has('next') ? 'login' : 'signup');
   const next = safeNext(params.get('next'));
   const done = (res) => navigate(res?.onboarded ? next : '/onboarding', { replace: true });
+  const setForgot = (on) => {
+    const n = new URLSearchParams(params);
+    n.set('mode', 'login');
+    if (on) n.set('forgot', '1');
+    else n.delete('forgot');
+    setParams(n);
+  };
   const switchTo = (m) => {
     const n = new URLSearchParams(params);
+    n.delete('forgot');
     n.set('mode', m);
     setParams(n, { replace: true });
   };
@@ -128,13 +125,13 @@ export function AuthPage() {
             {
               id: 'login',
               label: 'Log in',
-              content: (
+              content: params.has('forgot') ? <ForgotPassword onBack={() => setForgot(false)} /> : (
                 <>
                   <h1 className="text-[30px]">Welcome back</h1>
                   <p className="mb-5 text-muted">Your daily question is waiting.</p>
                   <SocialButtons next={next} />
                   <Divider />
-                  <AuthForm mode="login" onDone={done} />
+                  <AuthForm mode="login" onDone={done} onForgot={() => setForgot(true)} />
                 </>
               ),
             },

@@ -263,7 +263,7 @@ export function PrepPlanPage() {
             <Modal open={asking} onClose={() => setAsking(false)} title="Reset this plan?" size="sm" footer={<><Button variant="ghost" onClick={() => setAsking(false)}>Keep my progress</Button><Button variant="danger" onClick={() => { reset(items.map((i) => i.key)); setAsking(false); }}>Reset</Button></>}>
               <p className="m-0 text-muted">Every tick in this plan is cleared. Questions shared with other plans are unticked there too.</p>
             </Modal>
-            <p className="mt-3 mb-0 text-[12px] text-subtle">Questions marked “Not added yet” open as they are added. Progress is saved in this browser.</p>
+            <p className="mt-3 mb-0 text-[12px] text-subtle">Questions marked “Not added yet” open as they are added. Your ticks are saved as you go.</p>
           </section>
 
           {plan.process && (

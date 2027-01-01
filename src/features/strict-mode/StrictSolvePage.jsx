@@ -7,7 +7,7 @@ import { LANGUAGES, LEVEL_LABEL, STRICT } from '@/config';
 import { pickLanguage } from '@/lib/language';
 import { drafts } from '@/lib/localData';
 import { cn, duration, fmt } from '@/lib/utils';
-import { useElapsed, useInterval } from '@/hooks';
+import { useElapsed, useInterval, useLocalDataChange } from '@/hooks';
 import { Statement } from '@/features/problems';
 import { CodeEditor, QuickCheck, useAttempt } from '@/features/attempts';
 import { Accordion, Banner, Button, Card, Coin, ErrorState, LeaveGuard, Modal, PageSkeleton, Select, StateIcon, Tag } from '@/components/ui';
@@ -98,7 +98,10 @@ function StrictWorkspace({ problemId }) {
     setLang(first);
     setCode(drafts.get(draftId, first));
   }, [ready, lang, p, preferred, draftId]);
+  const typed = useRef(false);
+  useLocalDataChange((changed) => { if (!typed.current && changed.some((c) => c.startsWith(`draft|${draftId}.`))) setLang(null); });
   const edit = (text) => {
+    typed.current = true;
     setCode(text);
     drafts.set(draftId, lang, text);
     drafts.set(draftId, '__lang', lang);

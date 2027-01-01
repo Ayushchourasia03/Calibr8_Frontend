@@ -1,5 +1,5 @@
-import { idempotencyKey } from '@/lib/utils';
-import { clearToken, getToken, setToken, tokenAgeSeconds } from '@/lib/session';
+import { idempotencyKey, storage } from '@/lib/utils';
+import { endSession, getToken, hasSession, sessionAgeSeconds, startSession } from '@/lib/session';
 
 /** API base. In development Vite proxies /api to the backend (vite.config.js), so no CORS setup is needed. */
 const BASE = (import.meta.env?.VITE_API_BASE_URL ?? '/api').replace(/\/$/, '');
@@ -43,22 +43,25 @@ function friendlyMessage(status, code, message) {
 
 /**
  * request('GET', '/problems', { query: { difficulty: 'Easy' } })
- * - sends the session token as a Bearer header when signed in
+ * - the session travels in an HttpOnly cookie; an older session still held as a token goes as a Bearer header
  * - mutating requests carry an Idempotency-Key so retries never double-award
  */
-export async function request(method, path, { body, query, signal, idempotent = method !== 'GET', auth = true, keepalive = false } = {}) {
+export async function request(method, path, { body, query, signal, idempotent = method !== 'GET', auth = true, token: givenToken, keepalive = false } = {}) {
   const qs = query ? `?${new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== ''))}` : '';
   if (USE_MOCKS) return mockRequest(method, path + qs, body);
 
-  const token = auth ? getToken() : null;
+  const token = auth ? getToken() : givenToken;
+  const signedIn = auth && hasSession();
   let res;
   try {
     res = await fetch(`${BASE}${path}${qs}`, {
       method,
       signal,
       keepalive,
+      credentials: signedIn || !auth ? 'include' : 'omit', // a guest request never carries a leftover cookie
       headers: {
         Accept: 'application/json',
+        'X-Calibr8-Client': 'web', // asks for a cookie session, and proves the request comes from our own page
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(idempotent ? { 'Idempotency-Key': idempotencyKey() } : {}),
@@ -82,7 +85,7 @@ export async function request(method, path, { body, query, signal, idempotent = 
     // An empty 5xx comes from the dev proxy (or a gateway) when the backend itself is not reachable.
     if (res.status >= 500 && !text) throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: OFFLINE });
     const err = typeof data.error === 'string' ? { ...data, code: data.error } : data.error ?? data;
-    if (res.status === 401 && token && SESSION_ENDED.has(err.code)) clearToken();
+    if (res.status === 401 && signedIn && SESSION_ENDED.has(err.code)) endSession();
     const retry = Number(res.headers.get('retry-after')) || err.details?.retryAfterSeconds || (err.retryAfterMs ? Math.ceil(err.retryAfterMs / 1000) : 0);
     throw new ApiError({
       status: res.status,
@@ -114,21 +117,40 @@ export function beacon(path, payload) {
 }
 
 /**
- * Sliding session: a token lives one day, and whenever the app is opened or the tab is shown
- * with a token older than an hour, it is swapped for a fresh one. Visiting daily keeps you
- * signed in for up to 30 days; the backend (JWT_EXPIRES_IN, SESSION_MAX_AGE_DAYS) has the last word.
- * A lock shared by all tabs stops two tabs renewing at once (renewing cancels the old token).
+ * Sliding session: whenever the app is opened or the tab is shown
+ * with a session older than an hour, it is swapped for a fresh one. Visiting regularly keeps
+ * you signed in; the backend (JWT_EXPIRES_IN, SESSION_MAX_AGE_DAYS) has the last word.
+ * A lock shared by all tabs stops two tabs renewing at once (renewing ends the old session).
  */
 const RENEW_AFTER_SECONDS = 3600;
+const LOGOUT_PENDING = 'logout-pending';
+
+/**
+ * Tells the server to end this browser's session. Page scripts cannot delete the cookie, so a
+ * log-out made while offline is remembered and finished on the next visit.
+ */
+export async function endServerSession() {
+  storage.set(LOGOUT_PENDING, true);
+  const token = getToken();
+  try {
+    await request('POST', '/auth/logout', { auth: false, token });
+  } catch (err) {
+    if (err.status !== 401) throw err; // 401: it was already over
+  }
+  storage.remove(LOGOUT_PENDING);
+}
 export async function renewSessionIfStale() {
-  if (USE_MOCKS || !getToken()) return;
-  const stale = () => (tokenAgeSeconds() ?? 0) > RENEW_AFTER_SECONDS;
+  if (USE_MOCKS) return;
+  if (!hasSession()) {
+    if (storage.get(LOGOUT_PENDING)) await endServerSession().catch(() => {});
+    return;
+  }
+  const stale = () => (sessionAgeSeconds() ?? 0) > RENEW_AFTER_SECONDS;
   if (!stale()) return;
   const run = async () => {
     if (!stale()) return; // another tab just renewed
     try {
-      const data = await api.post('/auth/refresh');
-      if (data?.token) setToken(data.token);
+      startSession(await api.post('/auth/refresh'));
     } catch {
       /* a dead session is cleared by request(); network errors are retried on the next visit */
     }

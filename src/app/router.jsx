@@ -61,6 +61,7 @@ export const routes = [
         element: <SiteLayout footer={false} />,
         children: [
           { element: <RedirectIfAuthed />, children: [{ path: '/auth', lazy: page(auth, 'AuthPage') }] },
+          { path: '/reset-password', lazy: page(auth, 'ResetPasswordPage') },
         ],
       },
       // focus layouts (no rail): always need an account

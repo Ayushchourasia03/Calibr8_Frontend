@@ -130,7 +130,7 @@ export function ResultPage() {
           )}
 
           <Card aria-labelledby="rf-t">
-            <CardHead title="What was the key idea?" sub="One line. It is saved with your notes for this problem, on this device." />
+            <CardHead title="What was the key idea?" sub="One line. It is saved with your notes for this problem." />
             <form className="flex flex-wrap gap-2" onSubmit={async (e) => { e.preventDefault(); await reflection.mutateAsync({ attemptId: `relaxed:${problemId}`, text: idea }); toast('Saved on this device'); }}>
               <label htmlFor="rf" className="sr-only">Key idea</label>
               <Input id="rf" className="min-w-[240px] flex-1" value={idea} onChange={(e) => setIdea(e.target.value)} placeholder="e.g. Sort first, then move two pointers inwards" maxLength={200} />

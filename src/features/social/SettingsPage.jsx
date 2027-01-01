@@ -3,10 +3,11 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate } from 'react-router';
-import { Building2, KeyRound, Link2, LogOut, Moon, ShieldCheck, Sparkles, Sun, Trash2, Unlink, User } from 'lucide-react';
-import { useChangePassword, useDeleteAccount, useGithubProfile, useLogout, useLogoutAll, useMe, useRefreshGithubProfile, useUnlinkGithubProfile, useUpdateMe } from '@/api/hooks';
+import { Building2, Download, KeyRound, Link2, LogOut, Moon, ShieldCheck, Sparkles, Sun, Trash2, Unlink, User } from 'lucide-react';
+import { useChangePassword, useDeleteAccount, useExportData, useGithubProfile, useLogout, useLogoutAll, useMe, useRefreshGithubProfile, useUnlinkGithubProfile, useUpdateMe } from '@/api/hooks';
 import { USE_MOCKS } from '@/api/client';
 import { LANGUAGES } from '@/config';
+import { saveFile } from '@/lib/utils';
 import { startGithubProfileLink } from '@/lib/oauth';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Banner, Button, Card, CardHead, Field, GithubIcon, GoogleIcon, Input, LeaveGuard, List, Modal, PageHeader, PageSkeleton, Segmented, Select, Tag, useToast } from '@/components/ui';
@@ -48,6 +49,20 @@ function DeleteAccount({ open, onClose, mayLackPassword }) {
       {del.isError && <Banner tone="danger">{del.error.message}</Banner>}
     </Modal>
   );
+}
+
+function DownloadData() {
+  const data = useExportData();
+  const toast = useToast();
+  const save = async () => {
+    try {
+      saveFile('calibr8-data.json', JSON.stringify(await data.mutateAsync(), null, 2));
+      toast('Your data was downloaded');
+    } catch (e) {
+      toast(e.message, { tone: 'danger' });
+    }
+  };
+  return <Button variant="ghost" loading={data.isPending} onClick={save}><Download size={16} aria-hidden="true" /> Download my data</Button>;
 }
 
 export function SettingsPage() {
@@ -173,6 +188,7 @@ export function SettingsPage() {
             <CardHead title="Your account" />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Button variant="soft" loading={logout.isPending} onClick={async () => { await logout.mutateAsync().catch(() => {}); navigate('/', { replace: true }); }}><LogOut size={16} aria-hidden="true" /> Log out</Button>
+              <DownloadData />
               <Button variant="ghost" className="mr-auto" loading={logoutAll.isPending} onClick={async () => { await logoutAll.mutateAsync().catch(() => {}); navigate('/auth?mode=login', { replace: true }); }}><ShieldCheck size={16} aria-hidden="true" /> Sign out of all devices</Button>
               <button type="button" onClick={() => setDeleting(true)} className="cursor-pointer rounded-sm text-[13px] font-semibold text-danger hover:underline">Delete account…</button>
             </div>

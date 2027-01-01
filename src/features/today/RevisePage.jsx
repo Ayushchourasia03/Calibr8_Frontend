@@ -35,7 +35,7 @@ export function RevisePage() {
                 <Card pad="sm"><Jump tab="notes"><Stat label="Notes" value={r.notes.length} /></Jump></Card>
                 <Card pad="sm"><Jump tab="mistakes"><Stat label="Mistakes logged" value={totalFails} /></Jump></Card>
               </div>
-              {!USE_MOCKS && <p className="mb-4 text-[13px] text-muted">Built from the submissions and notes made in this browser. Revision that follows you to every device is on the way.</p>}
+              {!USE_MOCKS && <p className="mb-4 text-[13px] text-muted">Built from your submissions and notes. A problem comes back after 3, 7 and then 21 days until you clear all three tiers.</p>}
               <Tabs
                 label="Revision sections"
                 value={tab}

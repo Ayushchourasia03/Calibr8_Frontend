@@ -52,6 +52,13 @@ export const storage = {
   },
 };
 
+/** Offers a text as a file download. */
+export function saveFile(name, text, type = 'application/json') {
+  const href = URL.createObjectURL(new Blob([text], { type }));
+  Object.assign(document.createElement('a'), { href, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(href), 10_000);
+}
+
 /** Names of the modifier keys on this computer, for shortcut hints. */
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform ?? '');
 export const MOD_KEY = MAC ? '⌘' : 'Ctrl';

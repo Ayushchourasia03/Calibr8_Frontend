@@ -265,6 +265,10 @@ export function useSubmit() {
   return useMutation({ mutationFn: ({ attemptId, code, language }) => E.submit(attemptId, code, language), onSuccess: () => { void inv(qk.me, qk.daily, ['problems'], ['problem'], qk.store, qk.revision); } }); // the verdict never waits for these
 }
 export const useReflection = () => useMutation({ mutationFn: ({ attemptId, text }) => E.reflection(attemptId, text) });
+export const usePatternHints = (id, enabled) => useQuery({ queryKey: ['pattern-hints', id], queryFn: () => E.patternHints(id), enabled, staleTime: Infinity, retry: false });
+export const useForgotPassword = () => useMutation({ mutationFn: (email) => E.forgotPassword(email) });
+export const useResetPassword = () => useMutation({ mutationFn: ({ token, password }) => E.resetPassword(token, password) });
+export const useExportData = () => useMutation({ mutationFn: () => E.exportData() });
 export const useReport = () => useMutation({ mutationFn: ({ problemId, ...payload }) => E.report(problemId, payload) });
 export function useUnlockAttempt() {
   const inv = useInvalidate();

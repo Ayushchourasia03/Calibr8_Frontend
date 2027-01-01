@@ -120,7 +120,7 @@ function McqCard({ meta, q, saved, onAnswer, index }) {
       ) : (
         <>
           <p className="relative mt-4 mb-4 text-[15px] leading-[1.45] font-semibold tracking-[-0.005em] text-fg">{q.question}</p>
-          <ul className="relative m-0 grid list-none gap-2 p-0 sm:grid-cols-2" role="list">
+          <ul className={cn('relative m-0 grid list-none gap-2 p-0 sm:grid-cols-2', q.options.every((o) => String(o).length <= 14) && 'xl:grid-cols-4')} role="list">
             {q.options.map((o, i) => {
               const isRight = saved && i === saved.correct;
               const isWrong = saved && i === saved.choice && i !== saved.correct;

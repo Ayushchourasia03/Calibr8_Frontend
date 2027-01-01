@@ -7,10 +7,10 @@ const Wrap = ({ children }) => <div className="mx-auto max-w-[860px] px-6 pt-10 
 export function PrivacyPage() {
   return (
     <Wrap>
-      <PageHeader title="Privacy" lead="Plain language first. Draft, pending legal review." />
+      <PageHeader title="Privacy" lead="What we store, why, and what you can do about it." />
       <Banner tone="warn" className="mb-6">Calibr8 will obtain qualified legal advice on India's data protection law and on users who are minors before launch.</Banner>
       <div className="flex flex-col gap-4">
-        <Card><h2 className="text-xl">What we collect</h2><ul className="m-0 space-y-1 pl-5"><li>Account: name, email, optional college email for verification.</li><li>Practice: submissions, results, ratings, notes and reflections.</li><li>Payments are handled by the payment gateway. We never store card numbers.</li></ul></Card>
+        <Card><h2 className="text-xl">What we collect</h2><ul className="m-0 space-y-1 pl-5"><li>Account: name, email, optional college email for verification.</li><li>Practice: submissions, results, ratings, notes, unfinished code and study progress.</li><li>Payments are handled by the payment gateway. We never store card numbers.</li></ul></Card>
         <Card id="strict">
           <h2 className="text-xl">Strict-mode data</h2>
           <p>When the integrity system goes live, strict mode will collect these behavioural signals, only for fairness checks and rating. Today they are used in your browser to run the strict rules and are not sent to us:</p>
@@ -20,7 +20,7 @@ export function PrivacyPage() {
           </div>
           <p className="mt-3 mb-0 text-[13px] text-muted">Signals are kept for a limited time, and you are asked for consent before your first strict attempt. No single signal decides an outcome, and every outcome is reversible.</p>
         </Card>
-        <Card><h2 className="text-xl">Your choices</h2><p className="m-0">Delete your account and everything in it from Settings, at any time. A switch to hide your profile and a download of your data are being built, and will appear in Settings too.</p></Card>
+        <Card><h2 className="text-xl">Your choices</h2><p className="m-0">Delete your account and everything in it from Settings, at any time. You can also download everything we store about you from Settings. A switch to hide your profile is being built.</p></Card>
       </div>
     </Wrap>
   );
@@ -29,7 +29,7 @@ export function PrivacyPage() {
 export function TermsPage() {
   return (
     <Wrap>
-      <PageHeader title="Terms" lead="The short version of how Calibr8 works. Draft, pending legal review." />
+      <PageHeader title="Terms" lead="The short version of how Calibr8 works." />
       <div className="flex flex-col gap-4">
         <Card><h2 className="text-xl">Fair play</h2><p className="m-0">Solve questions yourself. Strict-mode results are checked automatically; a held bonus can be released by passing a quick check.</p></Card>
         <Card><h2 className="text-xl">Money and coins</h2><p className="m-0">Money can buy coins and cosmetics only. It never buys score or rating. Coins have no cash value.</p></Card>

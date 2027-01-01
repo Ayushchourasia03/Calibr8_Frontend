@@ -60,7 +60,7 @@ export function AnanyaWidget() {
 
       <Modal open={open} onClose={() => setOpen(false)} title="Ananya AI" size="sm">
         <p className="mb-5 text-sm leading-relaxed text-muted">
-          Get one problem picked for your practice today. Ananya uses your topic ratings and recent results.
+          Get one problem picked for your practice today. Ananya uses your topic ratings and recent results. It does not replace today’s question, which is the one that keeps your streak.
         </p>
         {state === 'idle' && (
           <Button block onClick={findRecommendation}>

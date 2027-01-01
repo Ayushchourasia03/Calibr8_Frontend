@@ -278,6 +278,7 @@
   background-image: var(--grad-soft);
 }
 @utility text-grad {
+  padding-bottom: 0.12em; /* the gradient must reach the tails of g and y */
   background-image: var(--heading-grad);
   -webkit-background-clip: text;
   background-clip: text;

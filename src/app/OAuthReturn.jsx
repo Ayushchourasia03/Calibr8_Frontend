@@ -37,7 +37,7 @@ export function RootLayout() {
 
   useEffect(() => {
     const onSession = (e) => { if (!e.detail?.signedIn) qc.resetQueries(); };
-    const onStorage = (e) => { if (e.key === 'calibr8.token') qc.resetQueries(); };
+    const onStorage = (e) => { if (e.key === 'calibr8.token' || (e.key === 'calibr8.session' && !e.oldValue !== !e.newValue)) qc.resetQueries(); };
     window.addEventListener('calibr8:session', onSession);
     window.addEventListener('storage', onStorage);
     return () => { window.removeEventListener('calibr8:session', onSession); window.removeEventListener('storage', onStorage); };

@@ -270,7 +270,7 @@ Mark a finding **Done** only when its **Verification** step in its own document 
 | P0 | UX-003 | Medium | U | Reveal and Revise pages show fabricated personal stats |  | Done |
 | P0 | UX-008 | Medium | U | Run and Submit for guests redirect without warning |  | Done |
 | P0 | UX-017 | Medium | U | "Next problem" after a solve goes back to the full list |  | Done |
-| P0 | UX-018 | Medium | U | The Hints tab is always empty, and "Report a problem" doesn't exist |  | In progress (the tab gives a way forward until hints arrive; hint data and the report endpoint need the backend) |
+| P0 | UX-018 | Medium | U | The Hints tab is always empty, and "Report a problem" doesn't exist |  | Done (three free hints per pattern, and "Report a problem"; reports need the migration) |
 | P0 | UX-019 | Medium | U | Leaving the page loses work without a warning |  | Done |
 | P0 | UX-024 | Medium | U | Guests see a full editor full of features they can't use |  | Done |
 | P1 | PERF-001 | High | P | Problem detail, profile and the problems list download the whole problem catalogue |  | Done (only Library, topic, algorithm and Prepare pages read the full list, because they match problems by tag) |
@@ -289,20 +289,20 @@ Mark a finding **Done** only when its **Verification** step in its own document 
 | P1 | PERF-006 | Medium | P | The whole Solve page re-renders every second |  | Done (checked in code: only the timer holds the ticking state) |
 | P1 | UX-005 | Medium | U | The Ananya button covers the editor and console, and appears where it should not |  | Done |
 | P1 | UX-006 | Medium | U | Onboarding looks like the app and its progress indicator is wrong |  | Done |
-| P1 | UX-007 | Medium | U | Returning users land on Sign up, and there is no password reset |  | In progress (password reset needs a backend endpoint) |
+| P1 | UX-007 | Medium | U | Returning users land on Sign up, and there is no password reset |  | Done in code (reset by email; needs the backend branch `feat/frontend-audit-backend` and its migration on the live database, plus an email provider key) |
 | P1 | UX-010 | Medium | U | At 1280×720 the editor shows about 12 lines once results are open |  | Done (20 lines at 1280×720 with results open) |
 | P1 | UX-014 | Medium | U | The sign-up form has avoidable friction and weak trust signals |  | Done (name optional; the terms checkbox stays until someone confirms it is not legally needed) |
 | P1 | UX-020 | Medium | U | Company tracks are a cloud of 40 coloured logo bubbles |  | Won't fix (owner wants real company logos in colour) |
 | P1 | UX-022 | Medium | U | The stat chips in the top bar are unexplained numbers |  | Done |
-| P1 | UX-028 | Medium | U | The Today page is overloaded, repeats the top bar, and mislabels its links |  | In progress (question and start button are above the fold; the page is 2.1 screens tall, target 2) |
-| P1 | UX-029 | Medium | U | Prep plans are mostly "Not added yet", their counts disagree, and progress lives only in the browser |  | In progress (dialogs and wording done; progress sync needs the backend) |
+| P1 | UX-028 | Medium | U | The Today page is overloaded, repeats the top bar, and mislabels its links |  | Done (question and start button above the fold; 2 screens tall at 1366×768; no number twice) |
+| P1 | UX-029 | Medium | U | Prep plans are mostly "Not added yet", their counts disagree, and progress lives only in the browser |  | Done in code (ticks follow the account and merge across devices; needs the backend branch `feat/frontend-audit-backend` and its migration on the live database) |
 | P1 | UX-031 | Medium | U | The public profile jumps while loading (CLS 0.69) and mixes two layouts |  | Done |
 | P1 | UX-034 | Medium | U | Error states show raw technical messages to students |  | Done |
 | P1 | A11Y-002 | Medium | U | Secondary text and code comments fail contrast |  | Done |
 | P1 | A11Y-004 | Medium | U | Selected Easy, Medium and Hard pills fail contrast in the light theme |  | Done |
-| P1 | ARCH-002 | Medium | M | Attempts, drafts, notes and unlocks exist only in the browser |  | To do (backend) |
+| P1 | ARCH-002 | Medium | M | Attempts, drafts, notes and unlocks exist only in the browser |  | Done in code (notes, drafts, lessons and consent sync; submissions come from the server. Strict unlocks are not built; needs the backend branch `feat/frontend-audit-backend` and its migration on the live database) |
 | P2 | BUG-011 | Medium | B | Run crashes the solve page in mock mode, and a failed submit shows "0 of 0 tests passed" |  | Done |
-| P2 | SEC-001 | Medium | S | The bearer token is stored in localStorage |  | To do (backend) |
+| P2 | SEC-001 | Medium | S | The bearer token is stored in localStorage |  | Done in code (HttpOnly cookie with a header check against CSRF; falls back to the old token until the backend branch is deployed) |
 | P2 | PERF-004 | Medium | P | The landing page is heavy for a first impression |  | Won't fix (owner wants the landing intro and animations kept) |
 | P2 | PERF-005 | Medium | P | The Store loads the fonts for every theme at once |  | Done |
 | P2 | PERF-007 | Medium | P | The Today page loads its data in a sequential waterfall |  | Done |
@@ -317,14 +317,14 @@ Mark a finding **Done** only when its **Verification** step in its own document 
 | P3 | BUG-014 | Low | B | "Reset code" has no confirmation |  | Done |
 | P3 | BUG-015 | Low | B | Every page load logs "No HydrateFallback element provided" |  | Done |
 | P3 | BUG-016 | Low | B | `Tabs` documents uncontrolled use that it does not support |  | Done |
-| P3 | BUG-017 | Low | B | The activity heatmap buckets days in UTC |  | To do (backend: the server groups days in UTC) |
+| P3 | BUG-017 | Low | B | The activity heatmap buckets days in UTC |  | Done (the server groups by India date; live once the backend branch is deployed) |
 | P3 | BUG-018 | Low | B | Dead code and stray files |  | Done |
 | P3 | SEC-003 | Low | S | GitHub project links are rendered without URL sanitisation |  | Done |
 | P3 | SEC-004 | Low | S | The public handle is derived from the email's local part |  | Done (handle is the first name plus the end of the account id) |
 | P3 | SEC-006 | Low | S | Dependency advisories |  | Done |
 | P3 | PERF-008 | Low | P | Layout and render jank sources |  | Done |
 | P3 | UX-009 | Low | U | Light app after a dark landing |  | Done (one default everywhere: light, by owner decision) |
-| P3 | UX-011 | Low | U | The Privacy page promises a data export that does not exist |  | In progress (data export needs a backend endpoint; text corrected) |
+| P3 | UX-011 | Low | U | The Privacy page promises a data export that does not exist |  | Done ("Download my data" in Settings; live once the backend branch is deployed and migrated) |
 | P3 | UX-021 | Low | U | Settings puts the destructive action first, and unsaved state is unclear |  | Done |
 | P3 | UX-023 | Low | U | Library has empty sections, cut-off text and blank cards |  | Done |
 | P3 | UX-026 | Low | U | The strict quick check and the assessment result use fixed content |  | Done |
@@ -339,4 +339,4 @@ Mark a finding **Done** only when its **Verification** step in its own document 
 | P3 | A11Y-003 | Low | U | Error toasts are announced politely |  | In review (alert region is in place; not heard with a screen reader) |
 **Totals:** 84 findings: P0 20, P1 28, P2 12, P3 24.
 
-**Status on 2027-01-01:** Done 68 · Won't fix 5 · In progress 6 · To do 3 · In review 2.
+**Status on 2027-01-01:** Done 76 (7 of them go live with the backend branch) · Won't fix 5 · In progress 1 · To do 0 · In review 2.

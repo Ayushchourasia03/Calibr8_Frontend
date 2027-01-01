@@ -7,7 +7,7 @@ import { canReturn, guardReducer, initialGuardState } from '@/features/strict-mo
 import { useMe } from '@/api/hooks';
 import { signInPath } from '@/lib/auth';
 import { pickLanguage } from '@/lib/language';
-import { adoptGuestDrafts, assessments, drafts, setLocalUser } from '@/lib/localData';
+import { adoptGuestWork, assessments, drafts, setLocalUser } from '@/lib/localData';
 import { buildRevision } from '@/lib/revision';
 import { matchesTopic, problemsInTopic } from '@/lib/topics';
 import { safeHttpUrl } from '@/lib/utils';
@@ -85,9 +85,7 @@ describe('guest drafts (BUG-008)', () => {
   it('move to the account that signs in', () => {
     setLocalUser(null);
     drafts.set('two-sum', 'Java', 'my code');
-    adoptGuestDrafts('u1');
-    expect(drafts.get('two-sum', 'Java')).toBeNull();
-    setLocalUser('u1');
+    adoptGuestWork('u1');
     expect(drafts.get('two-sum', 'Java')).toBe('my code');
   });
 });

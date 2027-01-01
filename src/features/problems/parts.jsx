@@ -48,18 +48,18 @@ export const COLS_NO_TOPIC = 'grid-cols-[22px_minmax(0,1fr)_auto] sm:grid-cols-[
 export function ProblemRow({ p, i, hideTopic }) {
   const acc = p.acceptance == null ? null : Math.round(p.acceptance * 100);
   return (
-    <li>
-      <Link to={problemHref(p)} onPointerEnter={preloadEditor} onFocus={preloadEditor} className={cn('group grid items-center gap-x-4 px-4 py-3 text-fg no-underline transition-colors hover:bg-fill sm:px-5', hideTopic ? COLS_NO_TOPIC : COLS)}>
+    <li onPointerEnter={preloadEditor} onFocus={preloadEditor} className={cn('group relative grid items-center gap-x-4 px-4 py-3 text-fg transition-colors hover:bg-fill sm:px-5', hideTopic ? COLS_NO_TOPIC : COLS)}>
         <StatusIcon status={p.status} />
         <span className="min-w-0">
           <span className="flex items-center gap-1.5">
             <span className="shrink-0 text-[13px] text-subtle tabular-nums">{p.number ?? i + 1}.</span>
-            <span className="truncate text-[14.5px] font-semibold group-hover:underline">{p.title}</span>
+            {/* this link covers the whole row; the topic sits above it */}
+            <Link to={problemHref(p)} className="truncate text-[14.5px] font-semibold text-fg no-underline group-hover:underline after:absolute after:inset-0">{p.title}</Link>
             {p.verified && <Verified />}
           </span>
           <span className="mt-0.5 flex items-center gap-2 text-[12px] text-muted sm:hidden">{p.topic}<span aria-hidden="true">·</span><span style={{ color: `var(--${p.difficulty})` }}>{DIFF_LABEL[p.difficulty]}</span></span>
         </span>
-        {!hideTopic && <span className="hidden truncate text-[13px] text-muted sm:block">{p.topic}</span>}
+        {!hideTopic && <span className="hidden min-w-0 sm:block"><Link to={`/problems?topic=${encodeURIComponent(p.topic)}`} title={`Show only ${p.topic} problems`} className="relative z-1 block w-fit max-w-full truncate text-[13px] text-muted hover:text-fg hover:underline">{p.topic}</Link></span>}
         <span className="hidden items-center gap-2 sm:flex" title={acc == null ? 'No submissions yet' : `${acc}% of submissions accepted`}>
           <span className="h-1.5 grow overflow-hidden rounded-pill bg-fill-2"><span className="block h-full rounded-pill bg-fg/50" style={{ width: `${acc ?? 0}%` }} /></span>
           <span className="w-9 text-right text-[12.5px] text-muted tabular-nums">{acc == null ? '—' : `${acc}%`}</span>
@@ -69,7 +69,6 @@ export function ProblemRow({ p, i, hideTopic }) {
           <span className="text-muted">+{p.points}</span>
           <ChevronRight size={15} aria-hidden="true" className="ml-1 hidden align-[-3px] text-subtle sm:inline" />
         </span>
-      </Link>
     </li>
   );
 }

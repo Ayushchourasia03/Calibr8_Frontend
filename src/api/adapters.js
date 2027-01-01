@@ -234,6 +234,23 @@ export function toSubmission(s, { mode = 'relaxed', language } = {}) {
   };
 }
 
+// ---------- submission history ----------
+const toAttempt = (s) => ({ id: s.id, tier: s.tier, verdict: verdictLabel(s.status), mode: s.mode, language: LANG_LABEL[s.language] ?? s.language, code: s.code, at: s.createdAt });
+
+/** The server's list, which covers every device, with the points this device saw when it submitted. */
+export function mergeAttempts(server, local = []) {
+  if (!server) return local;
+  const points = new Map(local.map((a) => [a.id, a.points]));
+  return server.map((s) => ({ ...toAttempt(s), points: points.get(s.id) ?? 0 }));
+}
+
+/** { [problemId]: newest-first attempts } */
+export function toAttemptsByProblem(submissions = []) {
+  const out = {};
+  for (const s of submissions) if (s.problem) (out[s.problem.slug] ??= []).push(toAttempt(s));
+  return out;
+}
+
 // ---------- daily ----------
 export function toDaily(d, history = []) {
   const p = d.problem;

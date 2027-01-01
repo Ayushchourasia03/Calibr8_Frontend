@@ -46,6 +46,17 @@ export function useFullscreen() {
   return { active, enter, exit, supported: !!document.documentElement.requestFullscreen };
 }
 
+/** Runs handler(changed) when stored notes, drafts or ticks were replaced from outside this page; changed holds 'kind|id' names. */
+export function useLocalDataChange(handler) {
+  const ref = useRef(handler);
+  ref.current = handler;
+  useEffect(() => {
+    const on = (e) => ref.current(e.detail.changed);
+    window.addEventListener('calibr8:local-data', on);
+    return () => window.removeEventListener('calibr8:local-data', on);
+  }, []);
+}
+
 /** useHotkey('mod+enter', handler). mod = Ctrl on Windows/Linux, Cmd on macOS. */
 export function useHotkey(combo, handler, { enabled = true, allowInInputs = false } = {}) {
   const ref = useRef(handler);
