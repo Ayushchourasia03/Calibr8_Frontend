@@ -4,8 +4,7 @@ import { Particles } from './Particles';
  * What lives behind the signed-in pages. Each theme has a drawn scene (here), a few moving
  * particles (Particles.jsx) and its motion in styles/scenes.css. All of it is decorative.
  */
-const PARTICLES = { default: 'needles', frost: 'snow', arcade: 'pixels', pearl: 'bubbles', orbit: 'stars', anime: 'petals', storybook: 'motes' };
-const TICKS = Array.from({ length: 55 }, (_, i) => -135 + i * 5);
+const PARTICLES = { frost: 'snow', arcade: 'pixels', pearl: 'bubbles', orbit: 'stars', anime: 'petals', storybook: 'motes' };
 
 const INVADER = ['00100000100', '00010001000', '00111111100', '01101110110', '11111111111', '10111111101', '10100000101', '00011011000'];
 
@@ -14,7 +13,6 @@ const DRAWN = {
     <svg className="sc-dial" viewBox="0 0 600 600" fill="none" stroke="currentColor">
       <circle cx="300" cy="300" r="286" strokeOpacity=".35" />
       <circle cx="300" cy="300" r="196" strokeOpacity=".3" strokeDasharray="2 9" />
-      <g className="sc-spin">{TICKS.map((a, i) => <line key={a} x1="300" y1={i % 9 ? 30 : 22} x2="300" y2={i % 9 ? 42 : 58} strokeWidth={i % 9 ? 1.2 : 2.4} transform={`rotate(${a} 300 300)`} />)}</g>
       <path d="M163 437 A194 194 0 1 1 457 186" strokeWidth="7" strokeOpacity=".55" strokeLinecap="round" />
       <g className="sc-needle"><line x1="300" y1="330" x2="300" y2="112" strokeWidth="5" strokeLinecap="round" /><circle cx="300" cy="300" r="15" fill="currentColor" stroke="none" /></g>
     </svg>

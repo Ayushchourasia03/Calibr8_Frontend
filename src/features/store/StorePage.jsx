@@ -154,7 +154,7 @@ export function StorePage() {
               tabs={(tabs = [
                 {
                   id: 'themes', label: 'Themes', icon: Sparkles, content: (
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                       {s.themes.filter((t) => THEME_IDS.includes(t.id)).sort((x, y) => ORDER[x.id] - ORDER[y.id]).map((t) => ({ ...t, name: themeById(t.id).name, note: themeById(t.id).note })).map((t) => {
                         const equipped = USE_MOCKS ? skin === t.id : t.applied;
                         return (

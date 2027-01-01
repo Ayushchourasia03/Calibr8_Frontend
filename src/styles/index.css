@@ -311,6 +311,10 @@
   html {
     -webkit-text-size-adjust: 100%;
     scroll-padding-top: 96px;
+    scrollbar-width: none; /* the page scrolls as usual, without a bar at the right edge */
+  }
+  html::-webkit-scrollbar {
+    display: none;
   }
   body {
     min-height: 100vh;
@@ -675,6 +679,27 @@
   60% { opacity: 0.8; }
   75%, 100% { transform: translateX(100vw); opacity: 0; }
 }
+
+/* ---------- Landing hero: a hand of questions, one picked for you (QuestionFan) ----------
+   The plain rules are the resting picture; the keyframes only describe how it gets there. */
+.fan { --step: 14%; --w: calc(var(--step) - 12px); --rest: 26px; position: absolute; inset: 0 0 auto; z-index: -1; height: 150px; opacity: 0; }
+.fan[data-play] { opacity: 1; }
+.fan-slot { position: absolute; top: 0; left: calc(50% + var(--o) * var(--step) - var(--w) / 2); width: var(--w); transform: translateY(calc(var(--d) * var(--d) * 0.5px)) rotate(calc(var(--o) * 0.8deg)); }
+.fan-slot[data-far='0'] { --w: 186px; }
+.fan-card { position: relative; height: 130px; padding: 11px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-m); background: var(--card-solid); box-shadow: 0 10px 24px -18px rgb(0 0 0 / 0.5); transform: translateY(var(--rest)); }
+.fan-pick { border-color: var(--success); transform: none; }
+.fan-tick { position: absolute; top: -9px; right: -9px; display: grid; width: 22px; height: 22px; place-items: center; border-radius: 99px; background: var(--success); color: var(--on-success); }
+.fan[data-play] .fan-slot { animation: fan-open 0.75s cubic-bezier(0.23, 1, 0.32, 1) calc(0.25s + var(--d) * 35ms) backwards; }
+.fan[data-play] .fan-card { animation: fan-ripple 0.5s cubic-bezier(0.45, 0, 0.55, 1) calc(0.95s + var(--i) * 75ms) backwards; }
+.fan[data-play] .fan-pick { animation: fan-pick 0.6s cubic-bezier(0.23, 1, 0.32, 1) 1.9s backwards; }
+.fan[data-play] .fan-tick { animation: fan-tick 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) 2.15s backwards; }
+@keyframes fan-open { from { transform: translate(calc(var(--o) * -150px), 150px) rotate(0deg); } }
+@keyframes fan-ripple { from { transform: translateY(14px); } 45% { transform: translateY(0); } }
+@keyframes fan-pick { from { border-color: var(--line-strong); transform: translateY(14px); } }
+@keyframes fan-tick { from { opacity: 0; transform: scale(0.6); } }
+@media (max-width: 1023px) { .fan { --step: 19%; } .fan-slot[data-far='3'] { display: none; } }
+@media (max-width: 639px) { .fan { --step: 21%; --w: 56%; } .fan-slot[data-far='2'] { display: none; } .fan-slot:nth-child(n + 5) .fan-topic { justify-content: flex-end; } }
+@media (prefers-reduced-motion: reduce) { .fan[data-play] * { animation: none !important; } }
 
 /* ---------- Logo: the calibration dial ---------- */
 @layer components {

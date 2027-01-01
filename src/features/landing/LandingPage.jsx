@@ -7,9 +7,9 @@ import { ConceptVideo } from './ConceptVideo';
 import { DailyDeal } from './DailyDeal';
 import { IntroReveal, IntroSplash, useIntroDone } from './IntroSplash';
 import { PainMarquee, RankStairs, useInViewOnce } from './LandingParts';
-import { CalibrationField } from './CalibrationField';
 import { Dial } from './Dial';
 import { ProductTour } from './ProductTour';
+import { QuestionFan } from './QuestionFan';
 import { CompanyWall, PlacementRounds } from './PlacementRounds';
 import { TierRace } from './TierRace';
 
@@ -28,7 +28,7 @@ function Section({ id, title, lead, children, className }) {
   return (
     <section id={id} aria-labelledby={id && `${id}-t`} className={cn(WRAP, '-scroll-mt-8 py-16 max-md:py-12', className)}>
       {title && (
-        <header data-quiet className="mb-8 w-fit max-w-[680px]">
+        <header className="mb-8 w-fit max-w-[680px]">
           <h2 id={id && `${id}-t`} className={H2}>{title}</h2>
           {lead && <p className="m-0 max-w-[600px] text-[16px] leading-relaxed text-muted">{lead}</p>}
         </header>
@@ -43,8 +43,8 @@ function Hero({ paused }) {
   return (
     <section aria-labelledby="hero-t" className={cn(WRAP, 'pt-12 pb-10 max-md:pt-8')}>
       <IntroReveal className="mb-8 grid items-center gap-x-14 gap-y-5 lg:grid-cols-[1.05fr_1fr] max-md:mb-7">
-        <h1 id="hero-t" data-quiet className="m-0 w-fit text-[clamp(31px,3.7vw,50px)] leading-[1.06] font-semibold tracking-[-0.042em] text-balance">Get better quietly, one question a day.</h1>
-        <div data-quiet>
+        <h1 id="hero-t" className="m-0 w-fit text-[clamp(31px,3.7vw,50px)] leading-[1.06] font-semibold tracking-[-0.042em] text-balance">Get better quietly, one question a day.</h1>
+        <div>
           <p className="mt-0 mb-4 max-w-[560px] text-[16px] leading-relaxed text-pretty text-muted">Calibr8 gets students ready for campus placements. It picks a question at your level each day, checks how fast your code really is, and prepares you for every other round too.</p>
           <div className="flex flex-wrap gap-2.5">
             <Button to="/auth?mode=signup" className="group active:scale-[0.97]">Start free <ArrowRight size={16} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" /></Button>
@@ -52,7 +52,12 @@ function Hero({ paused }) {
           </div>
         </div>
       </IntroReveal>
-      <IntroReveal delay={420}><ProductTour play={ready && !paused} /></IntroReveal>
+      <IntroReveal delay={420}>
+        <div className="relative isolate pt-[62px]">
+          <QuestionFan play={ready} />
+          <ProductTour play={ready && !paused} />
+        </div>
+      </IntroReveal>
     </section>
   );
 }
@@ -63,7 +68,7 @@ function Closing() {
   const on = useInViewOnce(ref, '0px 0px -20% 0px');
   return (
     <section ref={ref} aria-labelledby="start-t" className={cn(WRAP, 'pt-8 text-center')}>
-      <div data-quiet className="mx-auto w-fit">
+      <div className="mx-auto w-fit">
         <Dial on={on} className="mx-auto mb-6 block w-[200px]" />
         <h2 id="start-t" className="m-0 text-[clamp(28px,3.4vw,44px)] leading-[1.1] font-semibold tracking-[-0.04em] text-balance">Your first question is ready.</h2>
         <p className="mx-auto mt-3 mb-6 max-w-[440px] text-[16px] leading-relaxed text-balance text-muted">Pick a topic and a level. We find the question that is just hard enough.</p>
@@ -84,11 +89,10 @@ export function LandingPage() {
   return (
     <div data-paused={paused || undefined} className="no-glass landing relative isolate overflow-x-clip">
       <IntroSplash />
-      <CalibrationField paused={paused} />
       <Hero paused={paused} />
 
       <div id="how">
-        <div data-quiet className="flex items-center border-y border-line bg-bg/70 pr-6 max-md:pr-3">
+        <div className="flex items-center border-y border-line bg-bg/70 pr-6 max-md:pr-3">
         <div aria-hidden="true" className="ticker-wrap min-w-0 flex-1 overflow-hidden py-3 text-[14px] [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]">
           <div className="flex w-max animate-ticker font-semibold text-muted">
             {[...TICKER, ...TICKER].map(([i, t], k) => <span key={k} className="inline-flex items-center gap-2.5 pr-11 whitespace-nowrap"><Icon name={i} size={16} />{t}</span>)}
@@ -191,19 +195,19 @@ export function LandingPage() {
             </tbody>
           </table>
         </div>
-        <p data-quiet className="mt-5 w-fit text-[13px] text-subtle">Honest note: a browser cannot physically stop tab switching. Calibr8 detects it and reacts, and signals are combined into a fair, reversible risk score.</p>
+        <p className="mt-5 w-fit text-[13px] text-subtle">Honest note: a browser cannot physically stop tab switching. Calibr8 detects it and reacts, and signals are combined into a fair, reversible risk score.</p>
       </Section>
 
       <Section id="inside" title="Coding is one round. Get ready for all of them." lead="Most campus drives run in this order. Calibr8 has practice for each step.">
         <PlacementRounds />
-        <p data-quiet className="mt-8 mb-0 border-t border-line pt-6 text-[17px] font-medium tracking-[-0.01em]">Not sure where to start? <Link to="/prep" className="underline decoration-line-strong decoration-2 underline-offset-[6px] transition-colors hover:decoration-fg">Follow a study plan</Link>, <span className="text-muted">from a 14-day sprint to a full 8 weeks.</span></p>
+        <p className="mt-8 mb-0 border-t border-line pt-6 text-[17px] font-medium tracking-[-0.01em]">Not sure where to start? <Link to="/prep" className="underline decoration-line-strong decoration-2 underline-offset-[6px] transition-colors hover:decoration-fg">Follow a study plan</Link>, <span className="text-muted">from a 14-day sprint to a full 8 weeks.</span></p>
       </Section>
       <CompanyWall />
 
       <Section id="concepts">
         <div className="grid items-center gap-10 lg:grid-cols-[1.2fr_1fr]">
           <div><ConceptVideo paused={paused} /></div>
-          <div data-quiet>
+          <div>
             <h2 id="concepts-t" className={H2}>We teach how to think, not just what to type.</h2>
             <p className="text-[16px] text-muted">Anyone can show you the code. Our concept videos walk through the thinking that leads to it, so the next problem you have never seen still feels familiar.</p>
             <ol className="mt-5 mb-0 list-none border-t border-line p-0">

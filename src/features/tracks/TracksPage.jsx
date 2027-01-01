@@ -45,8 +45,6 @@ function Directory() {
   const close = useCallback(() => setParams(kind ? { kind } : {}, { replace: true }), [kind, setParams]);
   return (
     <>
-      {/* title and filters keep the same side gaps as the other Learn pages; the bubbles below use the whole width */}
-      <div className="mx-auto max-w-[1172px]">
       <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
           <h1 className="m-0 text-[clamp(28px,3.4vw,38px)] tracking-[-0.035em]">Company tracks</h1>
@@ -64,7 +62,6 @@ function Directory() {
             {l}{k && <span className="ml-1.5 opacity-60 tabular-nums">{COMPANIES.filter((c) => c.kind === k).length}</span>}
           </button>
         ))}
-      </div>
       </div>
 
       {list.length === 0 ? (

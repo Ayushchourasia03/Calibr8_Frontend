@@ -146,8 +146,6 @@ export function AppShell() {
   // The solve workspace (problem + editor side by side) uses the full width.
   const { pathname } = useLocation();
   const wide = /^\/(problems|solve)\/[^/]+\/?$/.test(pathname);
-  // the problem list has a side column, so it gets a wider page
-  const listWide = pathname === '/problems';
   const { activeSkin, motion } = useTheme();
   // the workspaces stay plain: nothing should move next to code
   const scene = !wide && !/^\/sql\/|\/dry-run$/.test(pathname);
@@ -166,7 +164,7 @@ export function AppShell() {
       <LeftRail slim={wide} />
       <main id="main" tabIndex={-1} className="app-panel col-start-2 row-start-2 min-h-[calc(100vh-94px)] min-w-0 focus:outline-none max-md:col-start-1 max-md:pb-24">
         {scene && <ThemeScene skin={activeSkin} still={!motion} />}
-        <div ref={page} className={wide ? 'p-3 max-md:pb-6 short:p-2' : cn('mx-auto px-8.5 pt-7.5 pb-18 max-md:px-4 max-md:pt-5.5', pathname === '/tracks' ? 'max-w-none' : listWide ? 'max-w-[1560px]' : 'max-w-[1240px]')}>
+        <div ref={page} className={wide ? 'p-3 max-md:pb-6 short:p-2' : 'px-8.5 pt-7.5 pb-18 max-md:px-4 max-md:pt-5.5'}>
           <Outlet />
         </div>
         {scene && activeSkin === 'racer' && <RaceTrack />}

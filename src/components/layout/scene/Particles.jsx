@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 /*
- * The small moving things in a theme's scene: needles, snow, petals, bubbles, stars, pixels, motes.
+ * The small moving things in a theme's scene: snow, petals, bubbles, stars, pixels, motes.
  * One canvas, about 30 frames a second, asleep in hidden tabs. When `still`, it draws a single frame.
  */
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -65,27 +65,6 @@ const KINDS = {
   },
 };
 
-const REST = -Math.PI / 5; // the logo needle's angle
-const GAP = 46;
-
-/** The default look: the logo's needle, hundreds of times. They drift, and turn towards the pointer. */
-function needles(c, list, t, dt, ptr, ink, still) {
-  c.strokeStyle = ink.fg; c.lineWidth = 1.5; c.lineCap = 'round';
-  const near = [];
-  c.globalAlpha = ink.light ? 0.1 : 0.12;
-  c.beginPath();
-  const line = (s, len) => { const x = Math.cos(s.a) * len; const y = Math.sin(s.a) * len; c.moveTo(s.x - x * 0.4, s.y - y * 0.4); c.lineTo(s.x + x * 0.6, s.y + y * 0.6); };
-  for (const s of list) {
-    const d = Math.hypot(ptr.x - s.x, ptr.y - s.y);
-    const to = d < 170 ? Math.atan2(ptr.y - s.y, ptr.x - s.x) : REST + Math.sin(s.x * 0.004 + t * 0.00025) * 0.7 + Math.cos(s.y * 0.005 - t * 0.0002) * 0.7;
-    s.a = still ? to : s.a + Math.atan2(Math.sin(to - s.a), Math.cos(to - s.a)) * Math.min(1, dt / 180);
-    if (d < 170) near.push([s, 1 - d / 170]);
-    else line(s, 11);
-  }
-  c.stroke();
-  for (const [s, k] of near) { c.globalAlpha = 0.12 + k * 0.38; c.beginPath(); line(s, 11 + k * 6); c.stroke(); }
-}
-
 export function Particles({ kind, still, skin }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -94,7 +73,6 @@ export function Particles({ kind, still, skin }) {
     if (!c) return undefined;
     const K = KINDS[kind];
     let w = 0; let h = 0; let list = []; let raf = 0; let last = 0; let t = 2200; let ink = {};
-    const ptr = { x: -9999, y: -9999 };
     const colours = () => {
       const css = getComputedStyle(document.documentElement);
       const v = (n) => css.getPropertyValue(n).trim() || '#888';
@@ -102,8 +80,9 @@ export function Particles({ kind, still, skin }) {
     };
     const draw = (dt) => {
       c.clearRect(0, 0, w, h);
-      if (!K) needles(c, list, t, dt, ptr, ink, still);
-      else { c.fillStyle = ink.light ? ink.a : ink.fg; for (const s of list) { if (dt) K.step(s, dt, t, w, h); K.draw(c, s, t, ink); } if (!still) K.extra?.(c, t, w, h, ink); }
+      c.fillStyle = ink.light ? ink.a : ink.fg;
+      for (const s of list) { if (dt) K.step(s, dt, t, w, h); K.draw(c, s, t, ink); }
+      if (!still) K.extra?.(c, t, w, h, ink);
       c.globalAlpha = 1;
     };
     const size = () => {
@@ -114,8 +93,7 @@ export function Particles({ kind, still, skin }) {
       canvas.width = w * dpr; canvas.height = h * dpr;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       list = [];
-      if (K) for (let i = Math.min(150, Math.round((w * h) / K.every)); i > 0; i -= 1) list.push(K.make(w, h));
-      else for (let y = GAP / 2; y < h; y += GAP) for (let x = GAP / 2; x < w; x += GAP) list.push({ x, y, a: REST });
+      for (let i = Math.min(150, Math.round((w * h) / K.every)); i > 0; i -= 1) list.push(K.make(w, h));
       draw(0);
     };
     const frame = (now) => {
@@ -126,15 +104,13 @@ export function Particles({ kind, still, skin }) {
       draw(dt);
     };
     const play = () => { cancelAnimationFrame(raf); last = 0; if (!still && !document.hidden) raf = requestAnimationFrame(frame); };
-    const move = (e) => { if (e.pointerType === 'touch') return; const b = canvas.getBoundingClientRect(); ptr.x = e.clientX - b.left; ptr.y = e.clientY - b.top; };
     const theme = new MutationObserver(() => { colours(); if (still) draw(0); });
     colours(); size(); play();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(size);
     ro?.observe(canvas);
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-skin'] });
     document.addEventListener('visibilitychange', play);
-    if (!K && !still) window.addEventListener('pointermove', move, { passive: true });
-    return () => { cancelAnimationFrame(raf); ro?.disconnect(); theme.disconnect(); document.removeEventListener('visibilitychange', play); window.removeEventListener('pointermove', move); };
+    return () => { cancelAnimationFrame(raf); ro?.disconnect(); theme.disconnect(); document.removeEventListener('visibilitychange', play); };
   }, [kind, still, skin]);
   return <canvas ref={ref} className="absolute inset-0 size-full" />;
 }

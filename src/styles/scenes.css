@@ -54,11 +54,10 @@ html[data-motion='off'] body::after { animation: none !important; }
 /* ---------- Monochrome: the calibration dial ---------- */
 .sc-dial { top: -190px; right: -170px; width: 640px; opacity: 0.11; }
 [data-theme='light'] .sc-dial { opacity: 0.09; }
-.sc-spin { transform-origin: 300px 300px; animation: sc-spin 240s linear infinite; }
-.sc-needle { transform-origin: 300px 300px; animation: sc-hunt 14s cubic-bezier(0.45, 0, 0.3, 1) infinite; }
+/* settles once when a page opens, then rests */
+.sc-needle { transform-origin: 300px 300px; transform: rotate(54deg); animation: sc-settle 1.6s cubic-bezier(0.3, 1.2, 0.4, 1) both; }
 @keyframes sc-spin { to { transform: rotate(360deg); } }
-@keyframes sc-hunt { 0%, 100% { transform: rotate(54deg); } 22% { transform: rotate(20deg); } 30% { transform: rotate(61deg); } 36% { transform: rotate(54deg); } 70% { transform: rotate(84deg); } 78% { transform: rotate(50deg); } 84% { transform: rotate(54deg); } }
-.scene[data-scene='default'] canvas { -webkit-mask: linear-gradient(#000, rgb(0 0 0 / 0.35) 75%); mask: linear-gradient(#000, rgb(0 0 0 / 0.35) 75%); }
+@keyframes sc-settle { from { transform: rotate(-90deg); } }
 
 /* ---------- shared: something standing on the horizon ---------- */
 .sc-floor { left: 0; bottom: 0; width: 100%; height: 38%; }

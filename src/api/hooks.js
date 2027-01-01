@@ -46,6 +46,14 @@ export const useTopics = () => useQuery({ queryKey: qk.topics, queryFn: E.topics
 export const useDaily = () => useQuery({ queryKey: qk.daily, queryFn: E.daily });
 export const useRevision = (opts) => useQuery({ queryKey: qk.revision, queryFn: E.revision, ...opts });
 export const useProblems = (q, opts) => useQuery({ queryKey: qk.problems(q), queryFn: () => E.problems(q), placeholderData: (prev) => prev, ...opts });
+/** The whole problem list for these filters, fetched in batches as the reader scrolls. */
+export const useProblemList = (q) => useInfiniteQuery({
+  queryKey: [...qk.problems(q), 'list'],
+  queryFn: ({ pageParam }) => E.problems({ ...q, page: pageParam, limit: 100 }),
+  initialPageParam: 1,
+  getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
+  placeholderData: (prev) => prev,
+});
 const LEVELS = ['easy', 'medium', 'hard'];
 /** { easy: { total, solved }, … } from page totals, so the Problems page never downloads the whole list. */
 export function useProblemCounts() {

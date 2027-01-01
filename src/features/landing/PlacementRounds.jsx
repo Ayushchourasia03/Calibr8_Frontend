@@ -112,7 +112,7 @@ export function PlacementRounds() {
       <ol className="pr-list relative m-0 list-none p-0 pl-14 max-md:pl-10">
         <span aria-hidden="true" className="absolute top-2 bottom-0 left-[17px] w-0.5 bg-line-strong max-md:left-[13px]"><i className="pr-fill block size-full origin-top bg-fg" /></span>
         {ROUNDS.map(({ title, text, to, cta, Demo }, i) => (
-          <li key={title} data-quiet className="pr-round group/r relative pb-14 last:pb-2 max-md:pb-11">
+          <li key={title} className="pr-round group/r relative pb-14 last:pb-2 max-md:pb-11">
             <span aria-hidden="true" className="absolute top-0.5 -left-14 grid size-9 place-items-center rounded-full border-2 border-line-strong bg-bg text-[15px] font-bold text-muted transition-colors duration-200 group-data-on/r:border-fg group-data-on/r:bg-fg group-data-on/r:text-bg max-md:-left-10 max-md:size-7 max-md:text-[13px]">{i + 1}</span>
             <div className="grid gap-x-16 gap-y-5 lg:grid-cols-[0.8fr_1.2fr]">
               <div>

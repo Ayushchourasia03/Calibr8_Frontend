@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, Search, Shuffle, X } from 'lucide-react';
-import { useCategories, useProblemCounts, useProblems, useUpNext } from '@/api/hooks';
+import { ArrowUpDown, ChevronDown, ChevronRight, Search, Shuffle, X } from 'lucide-react';
+import { useCategories, useProblemCounts, useProblemList, useUpNext } from '@/api/hooks';
 import { cn } from '@/lib/utils';
 import { ErrorState, Skeleton } from '@/components/ui';
 import { DIFFS, DailyCard, ProblemRow, Ring, StatusIcon, TableHead, hasAcceptance, problemHref } from './parts';
@@ -10,9 +10,6 @@ import { COMPANIES, CompanyTile } from '@/features/tracks';
 
 const STATUS_OPTIONS = [['', 'Any status'], ['todo', 'Not solved'], ['solved', 'Solved']];
 const SORT_OPTIONS = [['', 'Default order'], ['acceptance', 'Acceptance'], ['points', 'Points']];
-
-/** Rows are rendered in batches as you scroll, so a long catalogue stays fast without pages. */
-const PAGE_SIZE = 30;
 
 /* ---------------- header progress ---------------- */
 
@@ -68,6 +65,27 @@ function FilterSelect({ label, value, onChange, options, icon: I }) {
 
 /* ---------------- list ---------------- */
 
+/** Sits under the last row and asks for the next batch well before the reader gets there. */
+function LoadMore({ q }) {
+  const ref = useRef(null);
+  const { hasNextPage, isFetching, isFetchNextPageError, fetchNextPage } = q;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || isFetching || isFetchNextPageError) return undefined;
+    const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) fetchNextPage(); }, { rootMargin: '0px 0px 1600px' });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [hasNextPage, isFetching, isFetchNextPageError, fetchNextPage]);
+  if (!hasNextPage) return null;
+  if (isFetchNextPageError) return (
+    <div role="alert" className="flex items-center justify-center gap-3 border-t border-line px-5 py-4 text-[13.5px] text-muted">
+      The next problems did not load.
+      <button type="button" onClick={() => fetchNextPage()} className="cursor-pointer font-semibold text-accent-text underline underline-offset-4">Try again</button>
+    </div>
+  );
+  return <div ref={ref} aria-hidden="true" className="space-y-px border-t border-line">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-[52px] rounded-none" />)}</div>;
+}
+
 /* ---------------- page ---------------- */
 
 export function ProblemsPage() {
@@ -76,7 +94,6 @@ export function ProblemsPage() {
   const [text, setText] = useState(params.get('q') ?? '');
   const set = (k, v) => {
     const n = new URLSearchParams(params);
-    if (k !== 'page') n.delete('page');
     if (v) n.set(k, v); else n.delete(k);
     setParams(n, { replace: true });
   };
@@ -86,25 +103,17 @@ export function ProblemsPage() {
     return () => clearTimeout(id);
   });
 
-  const query = Object.fromEntries(params);
-  const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
-  const q = useProblems({ ...query, page, limit: PAGE_SIZE });
+  const { page: _old, ...query } = Object.fromEntries(params); // links from when the list had pages
+  const q = useProblemList(query);
   const counts = useProblemCounts().data;
   const categories = useCategories();
-  const items = useMemo(() => q.data?.items ?? [], [q.data]);
+  const items = useMemo(() => q.data?.pages.flatMap((p) => p.items) ?? [], [q.data]);
   const hideAcc = items.length > 0 && !hasAcceptance(items); // no column of dashes
   const side = useFollowScroll();
   const topics = (categories.data ?? []).filter((c) => c.totalProblems > 0);
   const difficulty = params.get('difficulty') ?? '';
 
-  const total = q.data?.total ?? items.length;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const goPage = (next) => {
-    const n = new URLSearchParams(params);
-    if (next <= 1) n.delete('page'); else n.set('page', String(next));
-    setParams(n);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const total = q.data?.pages[0].total ?? items.length;
 
   const random = () => {
     const pool = items.filter((p) => p.status !== 'solved');
@@ -166,7 +175,7 @@ export function ProblemsPage() {
           <TableHead hideAcc={hideAcc} />
 
           <div aria-live="polite" aria-busy={q.isFetching}>
-            {q.isError ? (
+            {q.isError && !items.length ? (
               <div className="p-4"><ErrorState error={q.error} onRetry={q.refetch} /></div>
             ) : q.isPending ? (
               <div className="space-y-px">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-[52px] rounded-none" />)}</div>
@@ -177,23 +186,19 @@ export function ProblemsPage() {
               </div>
             ) : (
               <ol className="m-0 list-none divide-y divide-line p-0" aria-label="Problems">
-                {items.map((p, i) => <ProblemRow key={p.id} p={p} i={(page - 1) * PAGE_SIZE + i} hideAcc={hideAcc} />)}
+                {items.map((p, i) => <ProblemRow key={p.id} p={p} i={i} hideAcc={hideAcc} />)}
               </ol>
             )}
           </div>
+          <LoadMore q={q} />
           {items.length > 0 && (
             <p className="m-0 border-t border-line px-5 py-2.5 text-[12.5px] text-subtle">
-              Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total} problems{filtered ? ' · filtered' : ''}.
+              {total} problem{total === 1 ? '' : 's'}{filtered ? ' · filtered' : ''}.
               <span className="ml-3 inline-flex items-center gap-3 max-sm:hidden" aria-hidden="true">
                 {[['solved', 'Solved'], ...(items.some((p) => p.status === 'tried') ? [['tried', 'Attempted']] : []), ['todo', 'Not solved']].map(([s, l]) => <span key={s} className="inline-flex items-center gap-1.5"><StatusIcon status={s} />{l}</span>)}
               </span>
             </p>
           )}
-          {totalPages > 1 && <nav aria-label="Problem pages" className="flex items-center justify-between border-t border-line px-4 py-3">
-            <button type="button" onClick={() => goPage(page - 1)} disabled={page <= 1} className="inline-flex h-9 items-center gap-1 rounded-pill border border-line px-3 text-sm disabled:opacity-40"><ChevronLeft size={15} />Previous</button>
-            <span className="text-sm text-muted">Page {page} of {totalPages}</span>
-            <button type="button" onClick={() => goPage(page + 1)} disabled={page >= totalPages} className="inline-flex h-9 items-center gap-1 rounded-pill border border-line px-3 text-sm disabled:opacity-40">Next<ChevronRight size={15} /></button>
-          </nav>}
         </div>
       </div>
 

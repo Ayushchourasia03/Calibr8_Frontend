@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LevelPickerModal } from '@/components/modals/LevelPickerModal';
 import { useLocation, useParams } from 'react-router';
 import { ArrowLeft, Building2, Copy, Download, Lightbulb, Settings, Share2, ShieldCheck, Video } from 'lucide-react';
@@ -13,13 +13,22 @@ import { GithubProjectsPanel } from './GithubProjectsPanel';
 import { drawShareCard } from './shareCard';
 
 function RatingChart({ data }) {
-  const W = 640, H = 220, pad = 34;
+  // drawn at the card's own width, so a wide card gets a longer chart and not bigger text
+  const ref = useRef(null);
+  const [W, setW] = useState(640);
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const size = new ResizeObserver(([e]) => { if (e.contentRect.width > 0) setW(Math.round(e.contentRect.width)); });
+    size.observe(ref.current);
+    return () => size.disconnect();
+  }, []);
+  const H = 270, pad = 38;
   const X = (i) => pad + (i * (W - pad - 10)) / (data.length - 1);
   const Y = (v) => H - 24 - ((v - 1000) * (H - 50)) / 300;
   const line = data.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
   const area = `M${X(0)},${Y(data[0])} ${data.map((v, i) => `L${X(i)},${Y(v)}`).join(' ')} L${X(data.length - 1)},${H - 24} L${X(0)},${H - 24} Z`;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full overflow-visible" role="img" aria-label={`Overall rating over 30 days, from ${data[0]} to ${data[data.length - 1]}`}>
+    <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="block h-[270px] w-full overflow-visible" role="img" aria-label={`Overall rating over 30 days, from ${data[0]} to ${data[data.length - 1]}`}>
       <defs><linearGradient id="ratingArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--accent)" stopOpacity=".35" /><stop offset="1" stopColor="var(--accent)" stopOpacity="0" /></linearGradient></defs>
       <rect x={pad} y={Y(1300)} width={W - pad - 10} height={Y(1100) - Y(1300)} fill="var(--fill)" />
       <text x={W - 14} y={Y(1290)} textAnchor="end" fill="var(--subtle)" fontSize="10" fontWeight="600">SPARK</text>
@@ -30,7 +39,7 @@ function RatingChart({ data }) {
       <path d={area} fill="url(#ratingArea)" />
       <polyline points={line} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
       {data.map((v, i) => <circle key={i} cx={X(i)} cy={Y(v)} r={i === data.length - 1 ? 5 : 3} fill="var(--card-solid)" stroke="var(--accent)" strokeWidth="2"><title>{v}</title></circle>)}
-      {[[0, 'Nov 1'], [7, 'Nov 15'], [14, 'Nov 29']].map(([i, l]) => <text key={l} x={X(i)} y={H - 6} textAnchor="middle" fill="var(--muted)" fontSize="11">{l}</text>)}
+      {[[0, 'Nov 1'], [7, 'Nov 15'], [14, 'Nov 29']].map(([i, l]) => <text key={l} x={X(i)} y={H - 6} textAnchor={i === 14 ? 'end' : 'middle'} fill="var(--muted)" fontSize="11">{l}</text>)}
     </svg>
   );
 }
@@ -222,7 +231,7 @@ export function PublicProfilePage() {
   const viewerId = viewer.data?.id;
   const soon = useProfile(handle).error?.code === 'PROFILE_NOT_PUBLIC';
   return (
-    <div className="mx-auto max-w-[1240px] px-8 py-8 max-md:px-4">
+    <div className="px-8 py-8 max-md:px-4">
       {viewer.data && <Button size="sm" variant="ghost" className="mb-4" to="/today"><ArrowLeft size={15} aria-hidden="true" /> Back to the app</Button>}
       {soon ? (
         <EmptyState icon={Share2} title={`@${handle}’s public profile is opening soon`} action={viewer.data ? <Button size="sm" to="/profile">Your profile</Button> : <Button size="sm" to="/auth?mode=signup">Create your own</Button>}>

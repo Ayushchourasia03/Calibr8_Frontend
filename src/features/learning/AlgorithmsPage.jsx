@@ -40,7 +40,7 @@ function AlgoList({ data, text, setText, cat, setCat }) {
       {filtered.map(([c, items]) => (
         <section key={c} className="mt-6" aria-label={c}>
           <SectionHead title={c} />
-          <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(190px,1fr))]">
+          <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(250px,1fr))]">
             {items.map(([slug, name, cx, ready]) => (
               <Card key={slug} pad="sm" to={`/algorithms/${slug}`}>
                 <b>{name}</b>

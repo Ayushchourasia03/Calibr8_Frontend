@@ -93,7 +93,7 @@ function Paper({ trackId, a }) {
 
   return (
     <FocusLayout bar={<><Logo compact /><Tag tone="accent">Simulated assessment</Tag><span className="text-[13px] text-muted max-md:hidden">Service-company style</span><span className="grow" /><span className="text-[13px] text-muted max-md:hidden">Section {at + 1} of {sections.length} · {sections[at].name}</span><Clock endsAt={endsAt} stopped={locked} onEnd={end} /><ThemeToggle /><Button size="sm" disabled={locked} onClick={() => setConfirm(true)}>Finish</Button></>}>
-      <div className="mx-auto max-w-[1240px]">
+      <div>
         {!USE_MOCKS && <PreviewNote title="Practice run with sample questions">The timer and the format are real. Original questions and marking for each section are being written.</PreviewNote>}
         {submit.isError && (
           <Banner tone="danger" className="mb-4">

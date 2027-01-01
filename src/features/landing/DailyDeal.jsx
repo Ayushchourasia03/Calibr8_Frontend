@@ -38,7 +38,7 @@ export function DailyDeal({ paused = false }) {
           const [title, topic] = s.questions[day];
           return (
             <li key={s.who}>
-              <p data-quiet className="mb-3 w-fit text-[14px] font-medium text-muted">{s.who}</p>
+              <p className="mb-3 w-fit text-[14px] font-medium text-muted">{s.who}</p>
               <div key={day} className="deal-card relative flex min-h-[176px] flex-col overflow-hidden rounded-xl border border-line-strong bg-card-solid p-5 shadow-pop" style={{ '--i': i }}>
                 <div className="flex items-center justify-between"><Tag tone={s.level}>{LEVEL_LABEL[s.level]}</Tag><span className="text-[13px] text-muted">{topic}</span></div>
                 <b className="mt-auto text-[20px] leading-tight tracking-[-0.02em]">{title}</b>
