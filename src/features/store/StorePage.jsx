@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
-import { Check, Code2, Coins, Eye, History, Play, Shield, Sparkles, Star, User } from 'lucide-react';
+import { Check, Code2, Coins, Eye, History, MousePointerClick, Play, Shield, Sparkles, Star, User } from 'lucide-react';
 import { useApplyTheme, useMe, useOlderCoinHistory, usePurchase, useStore } from '@/api/hooks';
 import { USE_MOCKS } from '@/api/client';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -9,6 +9,9 @@ import { Avatar, Banner, Button, Card, Coin, IconBox, Modal, PageHeader, Query, 
 import { useSignInGate } from '@/hooks';
 import { signInPath } from '@/lib/auth';
 import { THEME_IDS, loadThemeFonts, themeById } from '@/theme/skins';
+
+/** Recorded from the real app with sample data: public/themes/<id>.webm, with a still of the same name. */
+const clip = (id, ext) => `/themes/${id}.${ext}`;
 
 const ORDER = Object.fromEntries(THEME_IDS.map((id, i) => [id, i]));
 
@@ -44,6 +47,19 @@ export function ThemePreview({ id, color, className }) {
   );
 }
 
+/** The still on a store card. Pointing at it plays the recording. */
+function ThemeCardPreview({ id, name, onOpen }) {
+  const { motion } = useTheme();
+  const [on, setOn] = useState(false);
+  return (
+    <button type="button" onClick={onOpen} onPointerEnter={(e) => e.pointerType === 'mouse' && motion && setOn(true)} onPointerLeave={() => setOn(false)} aria-label={`Watch the ${name} preview`} className="group relative block aspect-[8/5] w-full cursor-pointer overflow-hidden rounded-md border border-line">
+      <img src={clip(id, 'webp')} alt="" width="960" height="600" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
+      {on && <video src={clip(id, 'webm')} autoPlay muted loop playsInline aria-hidden="true" className="absolute inset-0 size-full object-cover" />}
+      {!on && <span aria-hidden="true" className="absolute right-2.5 bottom-2.5 grid size-9 place-items-center rounded-full bg-black/65 text-white transition-transform group-hover:scale-105"><Play size={15} fill="currentColor" /></span>}
+    </button>
+  );
+}
+
 function Price({ coins, inr }) {
   return <span className="inline-flex items-center gap-1.5 font-bold tabular-nums"><Coin />{fmt(coins)}{inr && <span className="text-[13px] font-medium text-muted">or ₹{inr}</span>}</span>;
 }
@@ -73,10 +89,13 @@ export function StorePage() {
   const purchase = usePurchase();
   const apply = useApplyTheme();
   const toast = useToast();
-  const { skin, setSkin, previewSkin, setPreviewSkin } = useTheme();
+  const { skin, setSkin, previewSkin, setPreviewSkin, motion } = useTheme();
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') ?? 'themes';
   const [buying, setBuying] = useState(null);
+  const [watching, setWatching] = useState(null);
+  // trying a theme on is for this page only: leaving the Store puts yours back
+  useEffect(() => () => setPreviewSkin(null), [setPreviewSkin]);
   const gate = useSignInGate();
   const { data: me } = useMe();
   const loc = useLocation();
@@ -125,8 +144,8 @@ export function StorePage() {
               <Banner tone="warn" className="mb-4">Could not load your coins and owned themes right now. You can still browse; try again in a moment.</Banner>
             )}
             {previewSkin && (
-              <Banner icon={Eye} className="mb-4">
-                Previewing <b>{themeById(previewSkin)?.name ?? previewSkin}</b> on this page. <button type="button" className="cursor-pointer font-semibold text-accent-text underline" onClick={() => setPreviewSkin(null)}>Stop preview</button>
+              <Banner icon={Eye} className="sticky top-[80px] z-10 mb-4 border-line-strong bg-card-solid shadow-pop">
+                Trying on <b>{themeById(previewSkin)?.name ?? previewSkin}</b>. Your own theme comes back when you leave the Store. <button type="button" className="cursor-pointer font-semibold text-accent-text underline" onClick={() => setPreviewSkin(null)}>Stop preview</button>
               </Banner>
             )}
             <Tabs
@@ -140,11 +159,11 @@ export function StorePage() {
                         const equipped = USE_MOCKS ? skin === t.id : t.applied;
                         return (
                           <Card key={t.id} pad="sm" className="flex flex-col">
-                            <ThemePreview id={t.id} color={t.previewColor} />
+                            <ThemeCardPreview id={t.id} name={t.name} onOpen={() => setWatching(t)} />
                             <div className="mt-3 flex items-start justify-between gap-2"><div><b>{t.name}</b><div className="text-[13px] text-muted">{t.note}</div></div>{t.owned && <Tag tone="ok"><Check size={12} aria-hidden="true" /> Owned</Tag>}</div>
                             <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
                               {!t.owned && <span className="mr-auto"><Price coins={t.coins} inr={t.inr} /></span>}
-                              {!equipped && <Button size="sm" variant="ghost" aria-pressed={previewSkin === t.id} onClick={() => setPreviewSkin(previewSkin === t.id ? null : t.id)}><Eye size={14} aria-hidden="true" /> {previewSkin === t.id ? 'Previewing' : 'Preview'}</Button>}
+                              {!equipped && <Button size="sm" variant="ghost" onClick={() => setWatching(t)}><Eye size={14} aria-hidden="true" /> Preview</Button>}
                               {equipped ? <Tag tone="accent">Equipped</Tag> : t.owned ? <Button size="sm" loading={apply.isPending && apply.variables === t.id} onClick={gate(() => equip(t))}>Equip</Button> : (
                                 <Button size="sm" onClick={gate(() => setBuying({ ...t, kind: 'theme' }))}>Buy</Button>
                               )}
@@ -220,6 +239,22 @@ export function StorePage() {
               ].filter((t) => ({ themes: 1, editor: s.editorLooks?.length, avatars: s.avatars?.length, dry: s.dryRuns?.length, coins: s.coinPacks?.length, history: me ? 1 : 0 })[t.id] > 0))}
               value={tabs.some((t) => t.id === tab) ? tab : 'themes'}
             />
+            <Modal open={!!watching} onClose={() => setWatching(null)} size="xl" title={watching && `${watching.name} theme`}
+              footer={watching && (
+                <>
+                  <Button variant="ghost" onClick={() => { setPreviewSkin(watching.id); setWatching(null); }}><MousePointerClick size={16} aria-hidden="true" /> Try it on this page</Button>
+                  {watching.owned
+                    ? <Button onClick={gate(() => { const t = watching; setWatching(null); equip(t); })}>Equip</Button>
+                    : <Button onClick={gate(() => { const t = watching; setWatching(null); setBuying({ ...t, kind: 'theme' }); })}>Buy for {fmt(watching.coins)} coins</Button>}
+                </>
+              )}>
+              {watching && (
+                <>
+                  <p className="mt-0 mb-4 pr-10 text-[14px] text-muted">{watching.note}</p>
+                  <video key={watching.id} src={clip(watching.id, 'webm')} poster={clip(watching.id, 'webp')} autoPlay={motion} controls={!motion} muted loop playsInline width="960" height="600" aria-label={`Recording of Calibr8 in the ${watching.name} theme: Today, Problems, Rankings and Profile`} className="block mx-auto h-auto w-full max-w-[calc(62vh*1.6)] rounded-md border border-line" />
+                </>
+              )}
+            </Modal>
             <Modal open={!!buying} onClose={() => setBuying(null)} title={buying && `Buy ${buying.name}?`}
               footer={buying && <><Button variant="ghost" onClick={() => setBuying(null)}>Cancel</Button>{buying.inr && <Button variant="ghost" to={`/store/checkout?item=${buying.id}`}>Pay ₹{buying.inr}</Button>}<Button disabled={s.coins < buying.coins} loading={purchase.isPending} onClick={confirmBuy}>Buy with coins</Button></>}>
               {buying && (

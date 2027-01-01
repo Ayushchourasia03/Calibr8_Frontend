@@ -41,6 +41,7 @@ const SERVER_MESSAGES = {
   GITHUB_PROFILE_NOT_CONFIGURED: 'GitHub profiles are not set up on Calibr8 yet.',
   GITHUB_UNAVAILABLE: 'GitHub is not answering right now. Please try again in a moment.',
   RATE_LIMITED: 'GitHub is limiting requests right now. Please try again later.',
+  FEATURE_UNAVAILABLE: 'This is not available yet.',
   NO_ELIGIBLE_PROBLEMS: 'There is no daily question right now. Please check back soon.',
 };
 

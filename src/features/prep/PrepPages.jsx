@@ -8,6 +8,7 @@ import { COMPANIES, CompanyTile } from '@/features/tracks';
 import { cn } from '@/lib/utils';
 import { FEATURED_TOPICS, GROUPS, PATHS, PLANS, planBySlug } from './catalog';
 import { usePrepProgress } from './progress';
+import { PlannerCard } from './PlannerPage';
 
 /** Problem bank by slug, so plan questions that exist open in the editor. */
 function useBank() {
@@ -77,6 +78,7 @@ export function PrepTopicsPage() {
 }
 
 const TOP_COMPANIES = [...COMPANIES].sort((a, b) => b.size - a.size || a.name.localeCompare(b.name)).slice(0, 8);
+const STARTERS = new Set(PATHS.map((p) => p.plan));
 
 export function PrepHubPage() {
   const { done } = usePrepProgress();
@@ -86,6 +88,8 @@ export function PrepHubPage() {
   return (
     <>
       <PageHeader title="Prepare" lead="Plans, question lists and companies: what to do, in what order, for a date or a target. To learn a topic from zero, use Learn." />
+
+      <PlannerCard />
 
       <section aria-labelledby="start-t">
         <SectionHead id="start-t" title="Where should I start?" />
@@ -137,7 +141,8 @@ export function PrepHubPage() {
       </section>
 
       {GROUPS.map((g) => {
-        const plans = PLANS.filter((p) => p.group === g.id && !PATHS.some((x) => x.plan === p.slug) && (g.id !== 'deep' || FEATURED_TOPICS.includes(p.slug)));
+        // plans already offered under "Where should I start?" aren't listed twice
+        const plans = PLANS.filter((p) => p.group === g.id && !STARTERS.has(p.slug) && (g.id !== 'deep' || FEATURED_TOPICS.includes(p.slug)));
         if (!plans.length) return null;
         return (
           <section key={g.id} aria-labelledby={`g-${g.id}`} className="mt-10">

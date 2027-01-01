@@ -10,6 +10,7 @@ import { loadThemeFonts, normaliseSkin } from './skins';
 const ThemeCtx = createContext(null);
 const KEY_THEME = 'calibr8.theme';
 const KEY_SKIN = 'calibr8.skin';
+const KEY_MOTION = 'calibr8.motion';
 
 function read(key) {
   try {
@@ -26,6 +27,7 @@ function write(key, value) {
     /* ignore */
   }
 }
+const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const systemTheme = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 
 export function ThemeProvider({ children, defaultTheme = 'light' }) {
@@ -33,6 +35,8 @@ export function ThemeProvider({ children, defaultTheme = 'light' }) {
   const [system, setSystem] = useState(systemTheme);
   const [skin, setSkinState] = useState(() => normaliseSkin(read(KEY_SKIN)));
   const [previewSkin, setPreviewSkin] = useState(null);
+  const [motionOn, setMotionOn] = useState(() => read(KEY_MOTION) !== 'off');
+  const [lessMotion, setLessMotion] = useState(reduced);
   const theme = saved === 'system' ? system : saved ?? defaultTheme;
 
   useEffect(() => {
@@ -40,6 +44,22 @@ export function ThemeProvider({ children, defaultTheme = 'light' }) {
     const on = () => setSystem(systemTheme());
     m.addEventListener('change', on);
     return () => m.removeEventListener('change', on);
+  }, []);
+
+  // Background motion: off when the learner says so here, or when the device asks for less
+  const motion = motionOn && !lessMotion;
+  useEffect(() => {
+    const m = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const on = () => setLessMotion(reduced());
+    m?.addEventListener?.('change', on);
+    return () => m?.removeEventListener?.('change', on);
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.motion = motion ? 'on' : 'off';
+  }, [motion]);
+  const setMotion = useCallback((on) => {
+    write(KEY_MOTION, on ? null : 'off');
+    setMotionOn(on);
   }, []);
 
   useEffect(() => {
@@ -74,8 +94,8 @@ export function ThemeProvider({ children, defaultTheme = 'light' }) {
   }, []);
 
   const value = useMemo(
-    () => ({ theme, setTheme, toggleTheme, followsSystem: saved === 'system', followSystem, skin, setSkin, previewSkin, setPreviewSkin, activeSkin }),
-    [theme, setTheme, toggleTheme, saved, followSystem, skin, setSkin, previewSkin, activeSkin],
+    () => ({ theme, setTheme, toggleTheme, followsSystem: saved === 'system', followSystem, skin, setSkin, previewSkin, setPreviewSkin, activeSkin, motion, motionOn, lessMotion, setMotion }),
+    [theme, setTheme, toggleTheme, saved, followSystem, skin, setSkin, previewSkin, activeSkin, motion, motionOn, lessMotion, setMotion],
   );
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
 }

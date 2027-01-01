@@ -284,6 +284,16 @@
   background-clip: text;
   color: transparent;
 }
+/* Page titles: solid in the default look; store themes keep their own gradient */
+@utility text-title {
+  color: var(--fg);
+  [data-skin] & {
+    background-image: var(--heading-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
 @utility glass {
   backdrop-filter: blur(var(--glass-blur, 18px)) saturate(1.3);
   -webkit-backdrop-filter: blur(var(--glass-blur, 18px)) saturate(1.3);
@@ -394,6 +404,11 @@
       var(--panel);
     border-top-left-radius: var(--r-xl);
     box-shadow: -30px -30px 80px -60px var(--accent);
+  }
+  /* Default look: a clean sheet. The coloured glow belongs to the store themes. */
+  html:not([data-skin]) .app-panel {
+    background: var(--panel);
+    box-shadow: none;
   }
   .app-panel::before {
     content: '';
@@ -901,7 +916,6 @@
 @media (prefers-reduced-motion: reduce) { .company-orb { animation: none; } }
 
 /* Daily practice cards (Today): staggered entry, answer sweep, wrong-answer shake, explanation reveal */
-.dp-card { animation: rise-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 90ms); }
 .dp-opt { position: relative; isolation: isolate; overflow: hidden; }
 .dp-opt::before {
   content: ''; position: absolute; inset: 0; z-index: -1; transform: scaleX(0); transform-origin: left;
@@ -913,9 +927,8 @@
 .dp-why { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.35s ease 0.1s; }
 .dp-why.is-open { grid-template-rows: 1fr; opacity: 1; }
 .dp-why > div { min-height: 0; overflow: hidden; }
-.dp-pulse { animation: heartbeat 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .dp-card, .dp-opt.is-wrong, .dp-pulse { animation: none; }
+  .dp-opt.is-wrong { animation: none; }
   .dp-opt::before, .dp-why { transition: none; }
 }
 
@@ -942,4 +955,55 @@
   .accept-panel, .accept-check { animation: none; }
   .judge-spin { animation-duration: 2.4s; }
   .judge-bar > span { animation: none; width: 100%; opacity: 0.5; }
+}
+
+/* Landing hero: test cells light up in judging order */
+.jd-cell { background: var(--fill-2); }
+.jd-cell.is-pass { background: var(--success); }
+.jd-cell.is-fail { background: var(--danger); }
+.jd-cell.is-pass, .jd-cell.is-fail { animation: jd-run 0.25s ease-out both; animation-delay: calc(var(--i) * 28ms); }
+.jd-timer { animation: jd-timer 4.2s linear both; }
+.jd-code .ln { animation: jd-line 0.32s ease-out both; }
+.jd-code .ln:nth-child(2) { animation-delay: 40ms; }
+.jd-code .ln:nth-child(3) { animation-delay: 80ms; }
+.jd-code .ln:nth-child(4) { animation-delay: 120ms; }
+.jd-code .ln:nth-child(5) { animation-delay: 160ms; }
+.jd-code .ln:nth-child(n + 6) { animation-delay: 200ms; }
+@keyframes jd-timer { from { transform: scaleX(0); } }
+@keyframes jd-line { from { opacity: 0; transform: translateX(-10px); } }
+/* Blurring what is behind a card is costly over a moving background, and these cards are solid anyway. */
+.no-glass .glass { backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* Landing: product tour. The timer's end advances the tour, so pausing it pauses everything. */
+.tour-timer { animation: jd-timer linear both; }
+@media (hover: hover) { .tour:hover .tour-timer { animation-play-state: paused; } }
+/* One entrance per pane: the pane only fades, its lines rise. Gaps shrink so a group lands as one wave. */
+.tour-pane { animation: tour-fade 0.25s ease-out both; }
+.pt-in { animation: tour-pane 0.4s cubic-bezier(0.23, 1, 0.32, 1) both; animation-delay: calc(sqrt(var(--i, 0)) * 70ms); }
+/* Once the visitor is choosing, panes answer at once */
+.tour[data-manual] .pt-in { animation-delay: 0ms; animation-duration: 0.2s; }
+.pt-pop { animation: pt-pop 0.35s cubic-bezier(0.23, 1, 0.32, 1) both; }
+.pt-arc { stroke-dasharray: 0.7 1; animation: pt-arc 1.5s cubic-bezier(0.77, 0, 0.175, 1) 0.15s both; }
+.pt-needle { transform-origin: 100px 108px; transform: rotate(126deg); animation: pt-needle 1.9s cubic-bezier(0.77, 0, 0.175, 1) 0.15s both; }
+@keyframes tour-fade { from { opacity: 0; } }
+.landing[data-paused] :is(.animate-ticker, .marquee__track, .strict-frame, .strict-sweep), .landing[data-paused] .strict-frame::before { animation-play-state: paused; }
+@keyframes tour-pane { from { opacity: 0; transform: translateY(12px); } }
+@keyframes pt-pop { from { opacity: 0; transform: scale(0.9); } }
+@keyframes pt-arc { from { stroke-dasharray: 0 1; } }
+@keyframes pt-needle { 0% { transform: rotate(0deg); } 72% { transform: rotate(140deg); } 88% { transform: rotate(121deg); } }
+/* Landing: the day's question is dealt to each student */
+.deal-card { animation: deal 0.6s cubic-bezier(0.2, 0.9, 0.2, 1) both; animation-delay: calc(sqrt(var(--i)) * 110ms); transform-origin: 50% 100%; }
+.deal-fill { animation: jd-timer 0.7s cubic-bezier(0.23, 1, 0.32, 1) 0.35s both; }
+@keyframes deal { from { opacity: 0; transform: rotateX(-38deg) translateY(36px); } }
+@keyframes jd-run { from { background: var(--fill-2); transform: scaleY(0.7); } }
+@media (prefers-reduced-motion: reduce) { .jd-cell, .jd-timer, .jd-code .ln, .deal-card, .deal-fill, .tour-timer, .tour-pane, .pt-in, .pt-pop, .pt-arc, .pt-needle { animation: none !important; } }
+
+/* Tables marked table-stack become one block per row on phones: title first, then its details */
+@media (max-width: 639px) {
+  .table-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table-stack table, .table-stack tbody { display: block; }
+  .table-stack tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .table-stack tr:last-child { border-bottom: 0; }
+  .table-stack td { padding: 0 !important; border: 0 !important; font-size: 13.5px; }
+  .table-stack td:first-child { flex: 1 0 100%; font-size: 15px; }
+  .table-stack td:last-child { margin-left: auto; }
 }

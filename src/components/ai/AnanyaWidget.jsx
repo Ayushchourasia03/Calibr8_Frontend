@@ -6,16 +6,16 @@ import { useMe } from '@/api/hooks';
 import { Button, Modal, Tag } from '@/components/ui';
 import { cn } from '@/lib/utils';
 
-const QUIET = /^\/(auth|onboarding|reveal|u\/|privacy|terms)|^\/$|\/strict\/?$|\/assessment\/?$/;
+const QUIET = /^\/(auth|onboarding|reveal|u\/|privacy|terms|store\/checkout)|^\/$|\/strict\/?$|\/assessment\/?$/;
 
 export function AnanyaWidget() {
+  const { pathname } = useLocation();
   const { data: me } = useMe();
   const [open, setOpen] = useState(false);
   const [state, setState] = useState('idle');
   const [result, setResult] = useState(null);
   const loading = state === 'loading';
 
-  const { pathname } = useLocation();
   // never during a strict attempt, an assessment or the first steps; beside the rail on the workspace, clear of Run and results
   if (!me || QUIET.test(pathname)) return null;
   const workspace = /^\/(problems|solve|sql)\/[^/]+\/?$/.test(pathname);
@@ -55,7 +55,7 @@ export function AnanyaWidget() {
           workspace ? 'bottom-4 left-6 size-11 max-md:hidden [@media(max-height:800px)]:hidden' : 'right-5 bottom-5 size-14 max-md:right-4 max-md:bottom-20',
         )}
       >
-        <Sparkles size={23} aria-hidden="true" />
+        <Sparkles size={20} aria-hidden="true" />
       </button>
 
       <Modal open={open} onClose={() => setOpen(false)} title="Ananya AI" size="sm">
@@ -69,7 +69,7 @@ export function AnanyaWidget() {
         )}
         {state === 'loading' && (
           <Button block loading disabled>
-            Finding your problem...
+            Finding your problem…
           </Button>
         )}
         {state === 'success' && result && (

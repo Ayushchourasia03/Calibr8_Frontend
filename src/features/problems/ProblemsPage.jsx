@@ -4,7 +4,8 @@ import { ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, Search, Shuffle, X
 import { useCategories, useProblemCounts, useProblems, useUpNext } from '@/api/hooks';
 import { cn } from '@/lib/utils';
 import { ErrorState, Skeleton } from '@/components/ui';
-import { DIFFS, DailyCard, ProblemRow, Ring, StatusIcon, TableHead, problemHref } from './parts';
+import { DIFFS, DailyCard, ProblemRow, Ring, StatusIcon, TableHead, hasAcceptance, problemHref } from './parts';
+import { useFollowScroll } from '@/hooks';
 import { COMPANIES, CompanyTile } from '@/features/tracks';
 
 const STATUS_OPTIONS = [['', 'Any status'], ['todo', 'Not solved'], ['solved', 'Solved']];
@@ -91,6 +92,8 @@ export function ProblemsPage() {
   const counts = useProblemCounts().data;
   const categories = useCategories();
   const items = useMemo(() => q.data?.items ?? [], [q.data]);
+  const hideAcc = items.length > 0 && !hasAcceptance(items); // no column of dashes
+  const side = useFollowScroll();
   const topics = (categories.data ?? []).filter((c) => c.totalProblems > 0);
   const difficulty = params.get('difficulty') ?? '';
 
@@ -114,7 +117,7 @@ export function ProblemsPage() {
   return (
     <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0">
-        <header className="mb-5 flex flex-wrap items-end justify-between gap-5">
+        <header className="page-head mb-5 flex flex-wrap items-end justify-between gap-5">
           <div className="min-w-0">
             <h1 className="m-0 text-[clamp(28px,3vw,38px)] tracking-[-0.035em]">Problems</h1>
             <p className="m-0 mt-1 max-w-[520px] text-[14.5px] text-muted">Every problem is judged on three tiers of tests: brute force, better and optimal. Points count on your first solve.</p>
@@ -160,7 +163,7 @@ export function ProblemsPage() {
             </div>
           </form>
 
-          <TableHead />
+          <TableHead hideAcc={hideAcc} />
 
           <div aria-live="polite" aria-busy={q.isFetching}>
             {q.isError ? (
@@ -174,7 +177,7 @@ export function ProblemsPage() {
               </div>
             ) : (
               <ol className="m-0 list-none divide-y divide-line p-0" aria-label="Problems">
-                {items.map((p, i) => <ProblemRow key={p.id} p={p} i={(page - 1) * PAGE_SIZE + i} />)}
+                {items.map((p, i) => <ProblemRow key={p.id} p={p} i={(page - 1) * PAGE_SIZE + i} hideAcc={hideAcc} />)}
               </ol>
             )}
           </div>
@@ -194,7 +197,7 @@ export function ProblemsPage() {
         </div>
       </div>
 
-      <aside className="flex flex-col gap-4 xl:sticky xl:top-[94px]">
+      <aside ref={side} className="flex flex-col gap-4 xl:sticky">
         <DailyCard />
         <UpNext />
         <CompanySidebar />

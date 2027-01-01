@@ -9,6 +9,8 @@
  * Steps link to the Calibr8 pages that prepare you for them.
  */
 
+import { MORE } from './moreCompanies';
+
 export const KINDS = {
   service: 'IT services',
   product: 'Product and big tech',
@@ -271,11 +273,11 @@ const LIST = [
   ['de-shaw', 'D. E. Shaw', 'finance', '#4b5563', [['Member of Technical Staff', 'sde'], ['Quality Assurance Engineer', 'qa'], ['Systems Engineer', 'cloud']]],
   ['paypal', 'PayPal', 'finance', '#003087', null],
   ['phonepe', 'PhonePe', 'finance', '#5f259f', null],
-  ['razorpay', 'Razorpay', 'startup', '#3395ff', null],
-  ['zomato', 'Zomato', 'startup', '#e23744', null],
-  ['swiggy', 'Swiggy', 'startup', '#fc8019', null],
-  ['cred', 'CRED', 'startup', '#2d2d2d', null],
-  ['meesho', 'Meesho', 'startup', '#9f2089', null],
+  ['razorpay', 'Razorpay', 'finance', '#3395ff', null],
+  ['zomato', 'Zomato', 'product', '#e23744', null],
+  ['swiggy', 'Swiggy', 'product', '#fc8019', null],
+  ['cred', 'CRED', 'finance', '#2d2d2d', null],
+  ['meesho', 'Meesho', 'product', '#9f2089', null],
   ['zoho', 'Zoho', 'startup', '#e42527', [['Member Technical Staff', 'sde'], ['Software Developer', 'sde'], ['Quality Assurance Engineer', 'qa'], ['Technical Support Engineer', 'support']], { oa: { sections: [['Aptitude and C output', 'Programme output and logic questions'], ['Basic programming', 'Several short coding problems'], ['Advanced programming', 'A larger application-style problem']] } }],
   ['freshworks', 'Freshworks', 'startup', '#25c16f', null],
   ['samsung-rnd', 'Samsung R&D', 'core', '#1428a0', [['Software Engineer', 'sde'], ['Embedded Software Engineer', 'embedded'], ['Test Engineer', 'qa']], { oa: { name: 'Samsung coding test', sections: [['Coding', 'One long problem in 3 hours, often graph or simulation based']] } }],
@@ -284,6 +286,8 @@ const LIST = [
   ['cisco', 'Cisco', 'core', '#049fd9', [['Software Engineer', 'sde'], ['Network Engineer', 'cloud'], ['Test Engineer', 'qa'], ['Technical Support Engineer', 'support']]],
   ['texas-instruments', 'Texas Instruments', 'core', '#c8102e', null],
 ];
+
+const MORE_SLUGS = new Set(MORE.map(([slug]) => slug));
 
 const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
@@ -302,7 +306,7 @@ const SIZE = {
   'de-shaw': 1, razorpay: 1, cred: 1, meesho: 1, freshworks: 1,
 };
 
-export const COMPANIES = LIST.map(build).map((c) => ({ ...c, size: SIZE[c.slug] ?? 2 })).sort((a, b) => a.name.localeCompare(b.name));
+export const COMPANIES = [...LIST, ...MORE.map(([slug, name, kind, color]) => [slug, name, kind, color, null])].map(build).map((c) => ({ ...c, size: SIZE[c.slug] ?? (MORE_SLUGS.has(c.slug) ? 1 : 2) })).sort((a, b) => a.name.localeCompare(b.name));
 
 /** The full process for one role at one company: the company's process, adjusted for the kind of role. */
 export function roleProcess(company, role) {

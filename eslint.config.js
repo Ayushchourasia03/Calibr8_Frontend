@@ -43,6 +43,7 @@ export default [
     files: ['src/**/*.jsx'],
     ignores: [
       'src/features/landing/**', // its own art direction
+      'src/components/layout/scene/**', // drawings: a red car is red in every theme
       'src/components/{ui/BrandIcons,ui/Badges,layout/Logo}.jsx', // brand marks, the gold coin
       'src/features/store/**', 'src/features/attempts/CodeEditor.jsx', // previews of other themes; Monaco needs hex fallbacks
       'src/features/tracks/**', // company brand colours

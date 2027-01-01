@@ -8,9 +8,9 @@ import { rankFor, tierProgress } from '@/lib/scoring';
 import { cn, fmt } from '@/lib/utils';
 import { Avatar, Button, Card, CardHead, EmptyState, ErrorState, Icon, IconBox, List, Modal, Segmented, Skeleton, Stat, Status, Table, Tag, TierBadge, TierTrack, Verified, useToast } from '@/components/ui';
 import { LogoMark } from '@/components/layout/Logo';
-import { drawShareCard } from './shareCard';
 import { GithubProfilePanel } from './GithubProfilePanel';
 import { GithubProjectsPanel } from './GithubProjectsPanel';
+import { drawShareCard } from './shareCard';
 
 function RatingChart({ data }) {
   const W = 640, H = 220, pad = 34;
@@ -69,7 +69,7 @@ function ShareCards({ p }) {
     <>
       <div className="grid items-start gap-6 sm:grid-cols-[minmax(0,1fr)_172px]">
         <div className="flex aspect-[1.91/1] w-full flex-col justify-between rounded-[18px] border border-white/15 bg-[#0a0a0a] p-7 text-[#fafafa] shadow-pop max-sm:aspect-auto max-sm:gap-5" role="img" aria-label="LinkedIn card preview">
-          <div className="flex items-center justify-between"><span className="inline-flex items-center gap-2 font-display text-xl font-bold"><LogoMark size={28} />Calibr8</span><span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-white/8 px-2.5 py-0.5 text-xs text-white/80"><ShieldCheck size={13} aria-hidden="true" /> Verified stats</span></div>
+          <div className="flex items-center justify-between"><span className="inline-flex items-center gap-2 brand-type text-xl font-bold"><LogoMark size={28} />Calibr8</span><span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-white/8 px-2.5 py-0.5 text-xs text-white/80"><ShieldCheck size={13} aria-hidden="true" /> Verified stats</span></div>
           <div><div className="font-display text-[26px] font-bold">{p.name}</div><div className="text-[13px] text-white/60">{detail}</div></div>
           <div className="grid grid-cols-4 gap-2.5 max-sm:grid-cols-2">
             {stats.map(([v, l]) => <div key={l}><b className="block font-display text-[22px]">{v}</b><span className="text-[11px] text-white/60">{l}</span></div>)}
@@ -77,7 +77,7 @@ function ShareCards({ p }) {
           <div className="text-[11px] text-white/60">calibr8.app/u/{p.handle}</div>
         </div>
         <div className="relative aspect-[9/16] w-full max-w-[200px] shrink-0 overflow-hidden max-sm:mx-auto rounded-[24px] border border-white/15 bg-[linear-gradient(165deg,#3a3a3a,#0a0a0a_60%)] text-white shadow-pop" role="img" aria-label="Instagram clip preview">
-          <div className="absolute inset-x-0 top-3.5 z-1 flex items-center justify-center gap-1.5 font-display text-[13px] font-extrabold opacity-95"><LogoMark size={18} />Calibr8</div>
+          <div className="absolute inset-x-0 top-3.5 z-1 flex items-center justify-center gap-1.5 brand-type text-[13px] font-extrabold opacity-95"><LogoMark size={18} />Calibr8</div>
           <div className="h-full animate-clip">
             {[['Rank up', rankFor(p.rating).name, 'after 14 days'], ['Streak', `${p.streak}`, 'days in a row'], ['Solved', p.solved ?? p.verifiedSolves ?? 0, 'problems']].map(([a, b, c]) => (
               <div key={a} className="flex h-full flex-col items-center justify-center gap-1.5 p-5 text-center">
@@ -130,7 +130,7 @@ export function ProfileView({ handle = 'me', own = true, viewerId = null }) {
         <div className="flex flex-wrap items-center gap-5">
           <Avatar initials={p.initials} size={84} />
           <div className="min-w-[240px] grow">
-            <h1 className="mb-1 text-[32px] text-grad">{p.name}</h1>
+            <h1 className="mb-1 text-[28px] text-title">{p.name}</h1>
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
               <span>@{p.handle}</span>
               {p.college?.name && <><span>·</span><span className="inline-flex items-center gap-1.5"><Building2 size={14} aria-hidden="true" />{p.college.name}{p.college.verified && <Verified label="College verified" />}</span></>}
@@ -151,8 +151,8 @@ export function ProfileView({ handle = 'me', own = true, viewerId = null }) {
         <Card pad="sm"><Stat label="Streak" value={`${p.streak} days`} note={`Longest ${p.longestStreak}`} /></Card>
         <Card pad="sm"><Stat label="Solved" value={p.solved} note={`${Math.round(p.strictShare * 100)}% in strict`} /></Card>
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="flex min-w-0 flex-col gap-4">
           {p.ratingHistory?.length > 1 ? (
             <Card><CardHead title="Rating"><Segmented label="Range" value={range} onChange={setRange} options={[{ value: '30', label: '30 days' }, { value: 'season', label: 'Season' }, { value: 'all', label: 'All' }]} /></CardHead><RatingChart data={p.ratingHistory} /></Card>
           ) : (

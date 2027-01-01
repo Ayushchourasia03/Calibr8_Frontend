@@ -8,7 +8,7 @@ import { hintCost } from '@/lib/scoring';
 import { signInPath } from '@/lib/auth';
 import { pickLanguage } from '@/lib/language';
 import { ALT_KEY, MOD_KEY, duration } from '@/lib/utils';
-import { useElapsed, useHotkey, useLocalDataChange, useMediaQuery, useSignInGate } from '@/hooks';
+import { useElapsed, useHotkey, useLocalDataChange, useMediaQuery, usePageTitle, useSignInGate } from '@/hooks';
 import { useSynced } from '@/api/sync';
 import { drafts, notes } from '@/lib/localData';
 import { AskedAt, Statement } from '@/features/problems';
@@ -142,6 +142,7 @@ function SolveWorkspace({ problemId }) {
   const loc = useLocation();
   const run = useRunSample();
   const submit = useSubmit();
+  usePageTitle(q.data?.title);
   const [lang, setLangState] = useState(null);
   const [code, setCode] = useState(null);
   const [leftTab, setLeftTab] = useState('statement');

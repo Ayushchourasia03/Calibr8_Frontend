@@ -10,7 +10,7 @@ import { LANGUAGES } from '@/config';
 import { saveFile } from '@/lib/utils';
 import { startGithubProfileLink } from '@/lib/oauth';
 import { useTheme } from '@/theme/ThemeProvider';
-import { Banner, Button, Card, CardHead, Field, GithubIcon, GoogleIcon, Input, LeaveGuard, List, Modal, PageHeader, PageSkeleton, Segmented, Select, Tag, useToast } from '@/components/ui';
+import { Banner, Button, Card, CardHead, Field, GithubIcon, GoogleIcon, Input, LeaveGuard, List, Modal, PageHeader, PageSkeleton, Segmented, Select, Toggle, Tag, useToast } from '@/components/ui';
 
 const accountSchema = z.object({
   name: z.string().trim().min(1, 'Enter your name').max(60, 'At most 60 characters'),
@@ -85,7 +85,7 @@ export function SettingsPage() {
   const unlinkGithubProfile = useUnlinkGithubProfile();
   const navigate = useNavigate();
   const toast = useToast();
-  const { theme, setTheme, followsSystem, followSystem } = useTheme();
+  const { theme, setTheme, followsSystem, followSystem, motionOn, lessMotion, setMotion } = useTheme();
   const [deleting, setDeleting] = useState(false);
   const [linking, setLinking] = useState(false);
   const account = useForm({ resolver: zodResolver(accountSchema), values: me && { name: me.name, preferredLanguage: me.preferredLanguage } });
@@ -116,7 +116,7 @@ export function SettingsPage() {
       <PageHeader crumbs={[['Profile', '/profile'], ['Settings']]} title="Settings" />
       <div className="grid items-start gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
         <Card as="nav" pad="sm" aria-label="Settings sections" className="lg:sticky lg:top-[94px]">
-          <ul className="m-0 list-none p-0">{nav.map(([id, I, l]) => <li key={id} className="m-0"><a href={`#${id}`} className="flex items-center gap-2.5 rounded-sm px-3 py-2.5 text-sm font-medium text-fg no-underline hover:bg-fill"><I size={16} aria-hidden="true" />{l}</a></li>)}</ul>
+          <ul className="m-0 list-none p-0 max-lg:flex max-lg:overflow-x-auto max-lg:[scrollbar-width:none]">{nav.map(([id, I, l]) => <li key={id} className="m-0"><a href={`#${id}`} className="flex items-center gap-2.5 rounded-sm px-3 py-2.5 text-sm font-medium whitespace-nowrap text-fg no-underline transition-colors hover:bg-fill"><I size={16} aria-hidden="true" />{l}</a></li>)}</ul>
         </Card>
         <div className="flex flex-col gap-4">
           <Card id="account">
@@ -190,7 +190,10 @@ export function SettingsPage() {
                 options={[{ value: 'dark', label: <><Moon size={14} aria-hidden="true" /> Dark</> }, { value: 'light', label: <><Sun size={14} aria-hidden="true" /> Light</> }, { value: 'system', label: 'System' }]} />
               <Button variant="ghost" to="/store"><Sparkles size={16} aria-hidden="true" /> Themes in the Store</Button>
             </div>
-            <p className="mt-3 mb-0 text-[13px] text-muted">Motion follows your system's reduce-motion setting.</p>
+            <div className="mt-5 border-t border-line pt-4">
+              <Toggle label="Background motion" checked={motionOn && !lessMotion} disabled={lessMotion} onChange={setMotion} />
+              <p className="mt-1.5 mb-0 text-[13px] text-muted">{lessMotion ? 'Your device asks for reduced motion, so the background keeps still.' : 'Turn this off to keep the background still.'}</p>
+            </div>
           </Card>
 
           <Card id="data">

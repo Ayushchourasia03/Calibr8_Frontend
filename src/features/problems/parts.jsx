@@ -35,7 +35,7 @@ export function Ring({ value, size = 56 }) {
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className="shrink-0">
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--fill-2)" strokeWidth="6" />
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--accent)" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${value * len} ${len}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--accent)" strokeWidth="6" strokeLinecap={value > 0 ? 'round' : 'butt'} strokeDasharray={`${value * len} ${len}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
     </svg>
   );
 }
@@ -44,11 +44,16 @@ export function Ring({ value, size = 56 }) {
 export const COLS = 'grid-cols-[22px_minmax(0,1fr)_auto] sm:grid-cols-[22px_minmax(0,1fr)_150px_120px_84px_56px]';
 /** Same table without the topic column, for pages that are already about one topic. */
 export const COLS_NO_TOPIC = 'grid-cols-[22px_minmax(0,1fr)_auto] sm:grid-cols-[22px_minmax(0,1fr)_140px_84px_56px]';
+/** Used until at least one problem has submissions, so there is no column of dashes. */
+const COLS_NO_ACC = 'grid-cols-[22px_minmax(0,1fr)_auto] sm:grid-cols-[22px_minmax(0,1fr)_150px_84px_56px]';
+const COLS_BARE = 'grid-cols-[22px_minmax(0,1fr)_auto] sm:grid-cols-[22px_minmax(0,1fr)_84px_56px]';
+const columns = (hideTopic, hideAcc) => (hideAcc ? (hideTopic ? COLS_BARE : COLS_NO_ACC) : hideTopic ? COLS_NO_TOPIC : COLS);
+export const hasAcceptance = (rows) => rows.some((p) => p.acceptance != null);
 
-export function ProblemRow({ p, i, hideTopic }) {
+export function ProblemRow({ p, i, hideTopic, hideAcc }) {
   const acc = p.acceptance == null ? null : Math.round(p.acceptance * 100);
   return (
-    <li onPointerEnter={preloadEditor} onFocus={preloadEditor} className={cn('group relative grid items-center gap-x-4 px-4 py-3 text-fg transition-colors hover:bg-fill sm:px-5', hideTopic ? COLS_NO_TOPIC : COLS)}>
+    <li onPointerEnter={preloadEditor} onFocus={preloadEditor} className={cn('group relative grid items-center gap-x-4 px-4 py-3 text-fg transition-colors hover:bg-fill sm:px-5', columns(hideTopic, hideAcc))}>
         <StatusIcon status={p.status} />
         <span className="min-w-0">
           <span className="flex items-center gap-1.5">
@@ -60,10 +65,12 @@ export function ProblemRow({ p, i, hideTopic }) {
           <span className="mt-0.5 flex items-center gap-2 text-[12px] text-muted sm:hidden">{p.topic}<span aria-hidden="true">·</span><span style={{ color: `var(--${p.difficulty})` }}>{DIFF_LABEL[p.difficulty]}</span></span>
         </span>
         {!hideTopic && <span className="hidden min-w-0 sm:block"><Link to={`/problems?topic=${encodeURIComponent(p.topic)}`} title={`Show only ${p.topic} problems`} className="relative z-1 block w-fit max-w-full truncate text-[13px] text-muted hover:text-fg hover:underline">{p.topic}</Link></span>}
-        <span className="hidden items-center gap-2 sm:flex" title={acc == null ? 'No submissions yet' : `${acc}% of submissions accepted`}>
-          <span className="h-1.5 grow overflow-hidden rounded-pill bg-fill-2"><span className="block h-full rounded-pill bg-fg/50" style={{ width: `${acc ?? 0}%` }} /></span>
-          <span className="w-9 text-right text-[12.5px] text-muted tabular-nums">{acc == null ? '—' : `${acc}%`}</span>
-        </span>
+        {!hideAcc && (
+          <span className="hidden items-center gap-2 sm:flex" title={acc == null ? 'No submissions yet' : `${acc}% of submissions accepted`}>
+            <span className="h-1.5 grow overflow-hidden rounded-pill bg-fill-2"><span className="block h-full rounded-pill bg-fg/50" style={{ width: `${acc ?? 0}%` }} /></span>
+            <span className="w-9 text-right text-[12.5px] text-muted tabular-nums">{acc == null ? '—' : `${acc}%`}</span>
+          </span>
+        )}
         <span className="hidden sm:block"><DiffPill d={p.difficulty} /></span>
         <span className="text-right text-[13px] font-semibold tabular-nums">
           <span className="text-muted">+{p.points}</span>
@@ -74,10 +81,10 @@ export function ProblemRow({ p, i, hideTopic }) {
 }
 
 /** Column labels for the problem table. */
-export function TableHead({ hideTopic }) {
+export function TableHead({ hideTopic, hideAcc }) {
   return (
-    <div className={cn('hidden items-center gap-x-4 border-b border-line bg-fill px-5 py-2 text-[11px] font-bold tracking-[0.08em] text-subtle uppercase sm:grid', hideTopic ? COLS_NO_TOPIC : COLS)} aria-hidden="true">
-      <span /><span>Title</span>{!hideTopic && <span>Topic</span>}<span>Acceptance</span><span>Difficulty</span><span className="text-right">Points</span>
+    <div className={cn('hidden items-center gap-x-4 border-b border-line bg-fill px-5 py-2 text-[11px] font-bold tracking-[0.08em] text-subtle uppercase sm:grid', columns(hideTopic, hideAcc))} aria-hidden="true">
+      <span /><span>Title</span>{!hideTopic && <span>Topic</span>}{!hideAcc && <span>Acceptance</span>}<span>Difficulty</span><span className="text-right">Points</span>
     </div>
   );
 }
@@ -111,10 +118,9 @@ export function DailyCard() {
           ))}
         </ol>
       )}
-      <Link to={`/problems/${d.problemId}`} className="flex h-10 items-center justify-center gap-1.5 rounded-pill bg-grad text-[13.5px] font-semibold text-on-accent no-underline shadow-btn">
-        {d.done ? 'Solved · open again' : 'Solve now'} <ArrowRight size={15} aria-hidden="true" />
+      <Link to={`/problems/${d.problemId}`} className="relative flex h-11 items-center justify-center gap-2 rounded-pill bg-grad px-6 text-[14px] font-semibold text-on-accent no-underline shadow-btn transition hover:-translate-y-px max-sm:w-full">
+        {d.done ? 'Solved · open again' : 'Solve now'} <ArrowRight size={16} aria-hidden="true" />
       </Link>
     </section>
   );
 }
-

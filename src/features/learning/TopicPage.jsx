@@ -6,8 +6,9 @@ import { CODING_TOPICS, TOPIC_STAGES } from '@/config';
 import { problemsInTopic } from '@/lib/topics';
 import { cn } from '@/lib/utils';
 import { NotFoundPage } from '@/features/legal';
-import { DIFFS, DailyCard, ProblemRow, Ring, TableHead, problemHref } from '@/features/problems';
+import { DIFFS, DailyCard, ProblemRow, Ring, TableHead, hasAcceptance, problemHref } from '@/features/problems';
 import { Button, ErrorState, Icon, PageSkeleton } from '@/components/ui';
+import { usePageTitle } from '@/hooks';
 
 /** One coding topic from the Library roadmap: where it sits, your progress, and its problems. */
 export function TopicPage() {
@@ -20,6 +21,7 @@ export function TopicPage() {
   const list = useMemo(() => problemsInTopic(slug, all), [slug, all]);
   const name = known?.name ?? cat?.name ?? list[0]?.topic ?? slug.replace(/-/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
   const [diff, setDiff] = useState('');
+  usePageTitle(name);
   if (problems.isError) return <ErrorState error={problems.error} onRetry={problems.refetch} />;
   if (categories.isPending || problems.isPending) return <PageSkeleton />;
   if (!known && !cat && !list.length) return <NotFoundPage />;
@@ -53,7 +55,7 @@ export function TopicPage() {
           <div className="min-w-0 grow basis-[320px]">
             {stage && <p className="m-0 text-[12px] font-bold tracking-[0.08em] text-[color-mix(in_srgb,var(--stage)_72%,var(--fg))] uppercase">Stage {TOPIC_STAGES.indexOf(stage) + 1} · {stage.name}{at >= 0 ? ` · topic ${at + 1} of ${order.length}` : ''}</p>}
             <h1 className="m-0 mt-0.5 text-[clamp(28px,3.4vw,40px)] tracking-[-0.035em]">{name}</h1>
-            <p className="m-0 mt-1 max-w-[560px] text-[14.5px] text-muted">{known?.blurb ? `${known.blurb}. ` : ''}Every problem is judged on three tiers of tests, from brute force to optimal.</p>
+            <p className="m-0 mt-1 max-w-[560px] text-[14.5px] text-muted">{known?.blurb ? `${known.blurb}.` : `Practice problems on ${name.toLowerCase()}.`}</p>
           </div>
           {list.length > 0 && (
             <div className="flex items-center gap-5">
@@ -90,17 +92,17 @@ export function TopicPage() {
                   })}
                 </div>
               </div>
-              <TableHead hideTopic />
+              <TableHead hideTopic hideAcc={!hasAcceptance(shown)} />
               <ol className="m-0 list-none divide-y divide-line p-0" aria-label={`${name} problems`}>
-                {shown.map((p, i) => <ProblemRow key={p.id} p={p} i={i} hideTopic />)}
+                {shown.map((p, i) => <ProblemRow key={p.id} p={p} i={i} hideTopic hideAcc={!hasAcceptance(shown)} />)}
               </ol>
             </div>
           ) : (
             <div className="rounded-xl border border-dashed border-line-strong px-6 py-14 text-center">
               <span className="mx-auto mb-3 grid size-12 place-items-center rounded-[14px] bg-fill-2 text-accent-text"><Puzzle size={22} aria-hidden="true" /></span>
-              <p className="m-0 font-semibold">Problems for {name.toLowerCase()} are being written</p>
-              <p className="m-0 mx-auto mt-1 max-w-[420px] text-[13.5px] text-muted">This set is in review. Meanwhile, the full problem list has plenty to solve.</p>
-              <Button className="mt-4" size="sm" to="/problems">Browse all problems</Button>
+              <p className="m-0 font-semibold">No {name.toLowerCase()} problems yet</p>
+              <p className="m-0 mx-auto mt-1 max-w-[420px] text-[13.5px] text-muted">Some problems filed under other topics may still use it.</p>
+              <Button className="mt-4" size="sm" to={`/problems?q=${encodeURIComponent(name)}`}>Search all problems</Button>
             </div>
           )}
 

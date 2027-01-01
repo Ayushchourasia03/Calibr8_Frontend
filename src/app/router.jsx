@@ -33,7 +33,7 @@ function RouteError() {
       <div>
         <LogoMark size={64} animate className="mx-auto mb-4" />
         <h1 className="text-grad text-5xl font-light">{notFound ? '404' : 'Something went wrong'}</h1>
-        <p className="mt-2 text-muted">{notFound ? 'This page wandered off. Your streak is safe.' : 'Please try again. If it keeps happening, report it from the problem page.'}</p>
+        <p className="mt-2 text-muted">{notFound ? 'This page wandered off. Your streak is safe.' : 'Please try again. If it keeps happening, reload the page.'}</p>
         {detail && <pre className="mx-auto mt-3 max-w-2xl overflow-auto rounded-md border border-line bg-card-2 p-3 text-left text-xs text-muted">{detail}</pre>}
         <div className="mt-5 flex justify-center gap-2"><Button href="/">Go home</Button><Button variant="ghost" href="/problems">Browse problems</Button></div>
       </div>
@@ -88,6 +88,7 @@ export const routes = [
           { path: '/algorithms/:slug', lazy: page(learning, 'AlgorithmPage') },
           { path: '/videos/:topic', lazy: page(learning, 'VideoPage') },
           { path: '/prep', lazy: page(prep, 'PrepHubPage') },
+          { path: '/prep/planner', lazy: page(prep, 'PlannerPage') },
           { path: '/prep/topics', lazy: page(prep, 'PrepTopicsPage') },
           { path: '/prep/:slug', lazy: page(prep, 'PrepPlanPage') },
           { path: '/tracks', lazy: page(tracks, 'TracksPage') },

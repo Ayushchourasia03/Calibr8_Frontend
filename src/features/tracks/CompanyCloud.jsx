@@ -1,11 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { bubbleDiameter } from './bubbleSize';
 import { COLOR_ICONS } from './colorIcons';
-import { fillDots, pack } from './pack';
-
-/** Diameter per size tier at full width; scaled down on narrow screens. */
-const DIAMETER = { 4: 148, 3: 112, 2: 86, 1: 68 };
-const DOT_TONES = ['var(--accent)', 'var(--accent-3)', 'var(--warn)', 'var(--fg)'];
+import { pack } from './pack';
 
 /**
  * The company's own logo in its own colours, fitted inside width × height. `small` uses the brand's
@@ -53,7 +50,18 @@ export function Bubble({ c, d }) {
   );
 }
 
-/** Packed field of company circles. Big employers get big circles; tiny dots fill the gaps. */
+/** How much of its box the packing fills, and the smallest bubbles may shrink to. */
+const PACK_FILL = 0.7;
+const MIN_SCALE = 0.62;
+
+/** Shrink a crowded cluster so the whole of it fits in about one screen; a small one stays full size. */
+function fitScale(companies, width) {
+  const area = companies.reduce((sum, c) => sum + Math.PI * (bubbleDiameter(c.slug) / 2) ** 2, 0);
+  const room = width * Math.max(640, window.innerHeight - 80) * PACK_FILL;
+  return Math.min(1, Math.max(MIN_SCALE, Math.sqrt(room / area)));
+}
+
+/** Packed field of company circles: the better it pays and the bigger it is, the bigger the circle. */
 export function CompanyCloud({ companies }) {
   const box = useRef(null);
   const [width, setWidth] = useState(0);
@@ -65,18 +73,15 @@ export function CompanyCloud({ companies }) {
     return () => ro.disconnect();
   }, []);
 
-  const scale = width ? Math.min(1, Math.max(0.55, width / 1100)) : 1;
+  const scale = width ? fitScale(companies, width) : 1;
   const layout = useMemo(() => {
     if (!width) return null;
-    const { circles, height } = pack(companies.map((c) => ({ id: c.slug, r: (DIAMETER[c.size] * scale) / 2 })), width);
-    return { circles: new Map(circles.map((p) => [p.id, p])), height, dots: fillDots(circles, width, height, Math.round(width / 12)) };
+    const { circles, height } = pack(companies.map((c) => ({ id: c.slug, r: (bubbleDiameter(c.slug) * scale) / 2 })), width);
+    return { circles: new Map(circles.map((p) => [p.id, p])), height };
   }, [companies, width, scale]);
 
   return (
     <div ref={box} className="relative w-full transition-[height] duration-500" style={{ height: layout?.height ?? 400 }}>
-      {layout?.dots.map((d, i) => (
-        <span key={`dot-${i}`} aria-hidden="true" className="absolute rounded-full opacity-25" style={{ left: d.x - d.r, top: d.y - d.r, width: d.r * 2, height: d.r * 2, background: DOT_TONES[d.tone] }} />
-      ))}
       <ul className="m-0 list-none p-0" aria-label="Companies">
         {companies.map((c, i) => {
           const p = layout?.circles.get(c.slug);

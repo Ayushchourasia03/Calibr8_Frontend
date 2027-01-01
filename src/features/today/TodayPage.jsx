@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { CalendarCheck, Check, ChevronRight, Coins, Info, Layers, List as ListIcon, Lock, Play, RefreshCw, Settings, ShieldCheck, Snowflake, Star, Video, Zap } from 'lucide-react';
 import { useDaily, useMe, useRevision, useTopics } from '@/api/hooks';
@@ -6,7 +6,7 @@ import { LEVEL_LABEL } from '@/config';
 import { tierProgress } from '@/lib/scoring';
 import { USE_MOCKS } from '@/api/client';
 import { cn, fmt } from '@/lib/utils';
-import { Banner, Button, Card, CardHead, DiffTag, ErrorState, Eyebrow, HealthLegend, Icon, IconBox, List, PageHeader, PageSkeleton, SectionHead, Stat, Status, Tag, TierBadge, TierTrack } from '@/components/ui';
+import { Banner, Button, Card, CardHead, DiffTag, ErrorState, Eyebrow, Icon, IconBox, PageHeader, PageSkeleton, SectionHead, Stat, Status, Tag, TierBadge, TierTrack } from '@/components/ui';
 import { WeekStrip } from '@/components/layout/WeekStrip';
 import { LevelPickerModal } from '@/components/modals/LevelPickerModal';
 import { DailyPractice, useDailyCs } from './DailyPractice';
@@ -21,7 +21,6 @@ function ConceptChain({ chain }) {
     <ol className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0" aria-label="Concept chain">
       {chain.map((c, i) => (
         <li key={c.name} className="flex items-center gap-1.5">
-          {i > 0 && <span className="h-px w-4 bg-line-strong" aria-hidden="true" />}
           <span
             className={cn(
               'inline-flex items-center gap-1.5 rounded-pill border px-3 py-1 text-[12.5px] font-semibold',
@@ -34,21 +33,34 @@ function ConceptChain({ chain }) {
             {c.state === 'done' && <Check size={13} aria-hidden="true" />}
             {c.name}
           </span>
+          {i < chain.length - 1 && <span className="h-px w-4 bg-line-strong" aria-hidden="true" />}
         </li>
       ))}
     </ol>
   );
 }
 
+/** Every daily question is calibrated to a 70% chance of success, which is where the needle rests. */
+function DialArt() {
+  return (
+    <svg className="card-dial" viewBox="0 0 200 200" fill="none" stroke="currentColor" aria-hidden="true">
+      {Array.from({ length: 28 }, (_, i) => <line key={i} x1="100" y1="10" x2="100" y2={i % 9 ? 17 : 24} strokeWidth={i % 9 ? 1.2 : 2.4} transform={`rotate(${-135 + i * 10} 100 100)`} />)}
+      <path d="M50.5 149.5 A70 70 0 1 1 156.6 58.9" strokeWidth="7" strokeLinecap="round" />
+      <g className="cd-needle"><line x1="100" y1="108" x2="100" y2="42" strokeWidth="5" strokeLinecap="round" /><circle cx="100" cy="100" r="8" fill="currentColor" stroke="none" /></g>
+    </svg>
+  );
+}
+
 function DailyCard({ daily }) {
   const r = daily.result;
   return (
-    <Card variant="feature" className="animate-rise p-8 max-sm:p-6" aria-labelledby="dq-t">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <Card variant="feature" className="overflow-hidden p-7 max-sm:p-5" aria-labelledby="dq-t">
+      <DialArt />
+      <div className="relative flex flex-wrap items-center justify-between gap-2">
         <Eyebrow icon={CalendarCheck} className="mb-0">Daily question</Eyebrow>
         {daily.done ? <Tag tone="ok"><Check size={13} aria-hidden="true" /> Done today</Tag> : <Tag tone="accent">+{daily.reward?.coins ?? 2} coins · keeps your streak</Tag>}
       </div>
-      <h2 id="dq-t" className="mt-2 text-[28px] tracking-[-0.03em]">{daily.title}</h2>
+      <h2 id="dq-t" className="mt-2 text-[26px] tracking-[-0.03em]">{daily.title}</h2>
       <div className="mt-3 mb-5.5 flex flex-wrap items-center gap-4.5 text-sm text-muted">
         <span className="inline-flex items-center gap-1.5"><Layers size={15} aria-hidden="true" />{daily.topic}</span>
         <DiffTag difficulty={daily.difficulty} />
@@ -57,7 +69,7 @@ function DailyCard({ daily }) {
         {r?.verified && <span className="inline-flex items-center gap-1.5"><ShieldCheck size={15} aria-hidden="true" />Verified</span>}
       </div>
       {daily.chain?.length > 0 && <ConceptChain chain={daily.chain} />}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-card-2 p-4">
+      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-5">
         {daily.done ? (
           <>
             <div className="min-w-[240px] flex-1"><b>Ready for more?</b><p className="m-0 text-[13px] text-muted">Keep the momentum with another problem. Every first solve adds points and rating.</p></div>
@@ -83,8 +95,8 @@ const TIERS_INFO = [
 /** How every submission is judged, explained once here instead of on every problem. */
 function JudgingCard() {
   return (
-    <Card pad="sm">
-      <h3 className="m-0 text-[16px]">How solutions are judged</h3>
+    <Card>
+      <h3 className="m-0 text-[17px]">How solutions are judged</h3>
       <ol className="mt-3 mb-0 flex list-none flex-col gap-1.5 p-0">
         {TIERS_INFO.map(([tier, name, note], i) => (
           <li key={tier} className="flex items-center gap-2.5 rounded-md bg-fill px-2.5 py-1.5">
@@ -181,6 +193,19 @@ export function TodayPage() {
               ))}
             </div>
           </section>}
+
+          {weak.length > 0 && <section aria-labelledby="ws-t">
+            <SectionHead id="ws-t" title="Weak spots"><Link to="/revise?tab=weak" className="inline-flex items-center gap-1">Dashboard <ChevronRight size={14} aria-hidden="true" /></Link></SectionHead>
+            <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2">
+              {weak.map((t) => (
+                <li key={t.slug} className="flex items-center gap-3 rounded-lg border border-line bg-card p-3.5">
+                  <IconBox size="sm"><Icon name={t.icon} size={15} /></IconBox>
+                  <div className="min-w-0 grow"><b className="block truncate">{t.name}</b><div className="flex items-center gap-1.5 text-[13px] whitespace-nowrap text-muted"><Status health={t.health} /><span className="tabular-nums" title="Topic rating">· {fmt(t.rating)}</span></div></div>
+                  <Button size="sm" variant="soft" to={`/library/${t.slug}`}>Practise</Button>
+                </li>
+              ))}
+            </ul>
+          </section>}
         </div>
 
         <aside className="flex flex-col gap-4" aria-label="Your progress">
@@ -211,21 +236,8 @@ export function TodayPage() {
                 </li>
               ))}
             </ul>
-            <HealthLegend className="mt-3" />
           </Card>
           <JudgingCard />
-          {weak.length > 0 && <Card>
-            <CardHead as="h3" title="Weak spots"><Link to="/revise?tab=weak" className="text-[13px]">See all</Link></CardHead>
-            <List>
-              {weak.map((t) => (
-                <Fragment key={t.slug}>
-                  <IconBox><Icon name={t.icon} size={15} /></IconBox>
-                  <div className="min-w-0 grow"><b>{t.name}</b><div className="flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted"><Status health={t.health} /><span className="tabular-nums" title="Topic rating">· {t.rating}</span></div></div>
-                  <Button size="sm" variant="soft" to={`/library/${t.slug}`}>Practise</Button>
-                </Fragment>
-              ))}
-            </List>
-          </Card>}
           {d.nextVideo && <Card variant="feature">
             <div className="flex items-center gap-3"><IconBox grad><Video size={18} aria-hidden="true" /></IconBox><div><b>Up next: {d.nextVideo.title}</b><p className="m-0 text-[13px] text-muted">{d.nextVideo.minutes}-minute concept video before your next idea.</p></div></div>
             <Button variant="soft" block className="mt-3" to={`/videos/${d.nextVideo.topic}`}><Play size={15} aria-hidden="true" /> Watch</Button>

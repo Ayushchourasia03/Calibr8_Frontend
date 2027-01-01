@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { ArrowDown, Check, X } from 'lucide-react';
 import { TIERS } from '@/config';
 import { rankFor } from '@/lib/scoring';
 import { cn } from '@/lib/utils';
@@ -90,10 +90,10 @@ export function PainMarquee() {
     <li key={k} aria-hidden={hidden || undefined} className="w-[340px] shrink-0 overflow-hidden rounded-lg border border-line-strong bg-card shadow-card glass max-sm:w-[280px]">
       <div className="border-b border-line bg-danger-bg/70 px-5 py-4">
         <span className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.1em] text-danger uppercase"><X size={13} aria-hidden="true" />Elsewhere</span>
-        <p className="m-0 text-[15px] leading-snug">“{pain}”</p>
+        <p className="m-0 text-[15px] leading-snug">{pain}</p>
       </div>
       <div className="relative px-5 py-4">
-        <span aria-hidden="true" className="absolute -top-3 left-5 grid size-6 place-items-center rounded-full bg-grad text-[11px] text-on-accent shadow-btn">↓</span>
+        <span aria-hidden="true" className="absolute -top-3 left-5 grid size-6 place-items-center rounded-full bg-grad text-on-accent shadow-btn"><ArrowDown size={13} strokeWidth={2.5} /></span>
         <span className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.1em] text-success uppercase"><Check size={13} aria-hidden="true" />On Calibr8</span>
         <p className="m-0 text-[14px] leading-relaxed text-muted">{fix}</p>
       </div>
@@ -268,7 +268,7 @@ export function RankStairs() {
           <span className="mb-3 grid size-11 place-items-center rounded-full border border-dashed border-line-strong text-[11px] font-bold text-muted max-lg:mb-0">you</span>
           <span>
             <b className="block text-[15px]">Beginner</b>
-            <span className="block text-[12px] text-subtle">Day 1 · unranked while we learn your level</span>
+            <span className="block text-[12.5px] text-muted">Day 1 · unranked while we learn your level</span>
           </span>
         </li>
         {RANKS.map((r, i) => {
@@ -278,7 +278,7 @@ export function RankStairs() {
               <div className="mb-3 flex flex-col items-center text-center max-lg:hidden">
                 <Gem name={r.name} className={cn('mb-3 transition-transform duration-300 group-hover:-translate-y-1 group-hover:rotate-[60deg]', top ? 'size-9' : 'size-7')} />
                 <b className={cn('text-[15px]', top && 'text-grad-flow text-[17px]')}>{r.name}</b>
-                <span className="text-[11.5px] text-subtle">{r.time}</span>
+                <span className="text-[12.5px] text-muted">{r.time}</span>
               </div>
               <div
                 className={cn(
@@ -291,16 +291,15 @@ export function RankStairs() {
                 <div className="flex items-center gap-3 lg:hidden">
                   <Gem name={r.name} className="size-6 shrink-0" />
                   <b className="text-[15px]">{r.name}</b>
-                  <span className="ml-auto text-[12px] text-subtle">{r.time}</span>
+                  <span className="ml-auto text-[12.5px] text-muted">{r.time}</span>
                 </div>
-                <span className="font-mono text-[11px] font-bold text-subtle max-lg:hidden">#{i + 1}</span>
-                <p className="m-0 mt-1 text-[12.5px] leading-snug text-muted max-lg:mt-2">{r.can}</p>
+                <p className="m-0 mt-1 text-[13px] leading-snug text-muted max-lg:mt-2">{r.can}</p>
               </div>
             </li>
           );
         })}
       </ol>
-      <p className="mt-5 text-center text-[13px] text-subtle">Each rank has three steps, from Seed 1 to Zenith 3. Rank comes only from solving. Coins, themes and money never move it.</p>
+      <p className="mt-5 text-center text-[13.5px] text-muted">Each rank has three steps, from Seed 1 to Zenith 3. Rank comes only from solving. Coins, themes and money never move it.</p>
     </div>
   );
 }

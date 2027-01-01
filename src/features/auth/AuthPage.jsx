@@ -11,7 +11,6 @@ import { startOAuth } from '@/lib/oauth';
 import { ForgotPassword } from './ForgotPassword';
 import { PasswordInput } from './PasswordInput';
 import { loginSchema, signupSchema } from './schemas';
-import { LogoMark } from '@/components/layout/Logo';
 
 function SocialButtons({ next }) {
   const [busy, setBusy] = useState(null);
@@ -102,7 +101,6 @@ export function AuthPage() {
   };
   return (
     <div className="flex min-h-[calc(100vh-90px)] flex-col items-center justify-center px-4 py-8">
-      <LogoMark size={52} animate className="mb-5 drop-shadow-[0_14px_36px_color-mix(in_srgb,var(--accent)_30%,transparent)]" title="Calibr8" />
       <Card className="w-[min(460px,100%)] animate-rise">
         <Tabs
           label="Sign up or log in"

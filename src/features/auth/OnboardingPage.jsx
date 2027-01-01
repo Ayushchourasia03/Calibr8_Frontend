@@ -113,7 +113,7 @@ export function OnboardingPage() {
       {onboarding.isError && <Banner tone="danger" className="mt-4">{onboarding.error.message}</Banner>}
       {topics.isError && <Banner tone="danger" className="mt-4">{topics.error.message}</Banner>}
       <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
-        {step === 1 ? <span className="flex items-center gap-2 text-[13px] text-muted"><Info size={15} aria-hidden="true" /> Your first question aims at about a 60% chance of success: real thinking, no wall.</span> : <Button variant="ghost" onClick={() => go(1)}><ArrowLeft size={16} aria-hidden="true" /> Back</Button>}
+        {step === 1 ? <span className="flex items-center gap-2 text-[13px] text-muted"><Info size={15} aria-hidden="true" /> Your first question aims at about a 70% chance of success: real thinking, no wall.</span> : <Button variant="ghost" onClick={() => go(1)}><ArrowLeft size={16} aria-hidden="true" /> Back</Button>}
         {step === 1
           ? <Button size="lg" onClick={() => go(2)}>Next: topics <ArrowRight size={18} aria-hidden="true" /></Button>
           : <Button size="lg" disabled={picked.size === 0} loading={onboarding.isPending} onClick={() => finish(levelsFor())}>Get my first question <ArrowRight size={18} aria-hidden="true" /></Button>}

@@ -8,7 +8,7 @@ import { endpoints } from '@/api/endpoints';
 import { ToastProvider } from '@/components/ui';
 import { ResultPage } from '@/features/attempts/ResultPage';
 import { drafts, setLocalUser } from '@/lib/localData';
-import { setToken } from '@/lib/session';
+import { startSession } from '@/lib/session';
 import { contentSecurityPolicy } from '../../build/csp';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -55,7 +55,7 @@ describe('leaving an account', () => {
   it.each([['sign out everywhere', () => endpoints.logoutAll()], ['delete account', () => endpoints.deleteAccount('pw')]])('%s ends the draft scope too', async (_, leave) => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ success: true })));
     setLocalUser('u1');
-    setToken('t');
+    startSession({ token: 't' });
     drafts.set('two-sum', 'Java', 'private code');
     await leave();
     expect(drafts.get('two-sum', 'Java')).toBeNull();

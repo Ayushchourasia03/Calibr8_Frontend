@@ -50,11 +50,11 @@ export function LogoMark({ size = 32, animate = false, className, title }) {
   );
 }
 
-/** Wordmark: the dial plus "Calibr8" with an accented 8. */
+/** Wordmark: "Calibr8" with an accented 8. Its type and colours never follow the store theme. */
 export function Wordmark({ className, size = 'md' }) {
   return (
-    <span className={cn('font-display font-bold tracking-[-0.03em] whitespace-nowrap', size === 'lg' ? 'text-[28px]' : 'text-xl', className)}>
-      Calibr<span className="text-grad">8</span>
+    <span className={cn('brand-type font-bold tracking-[-0.03em] whitespace-nowrap', size === 'lg' ? 'text-[28px]' : 'text-xl', className)}>
+      Calibr<span className="brand-8">8</span>
     </span>
   );
 }

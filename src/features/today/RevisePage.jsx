@@ -45,13 +45,13 @@ export function RevisePage() {
                     id: 'queue', label: 'Queue', icon: History, content: r.queue.length === 0 ? (
                       <EmptyState icon={History} title="Nothing to revise" action={<Button size="sm" to="/problems">Solve a problem</Button>}><p className="m-0 mt-1 text-[13px]">A problem lands here when you submit it without clearing all three tiers.</p></EmptyState>
                     ) : (
-                      <Table head={['Problem', 'Topic', 'Last result', 'Due', 'Interval', ['', 'right']]} caption="Revision queue">
+                      <Table head={['Problem', 'Topic', 'Last result', 'Due', 'Interval', ['', 'right']]} caption="Revision queue" className="table-stack">
                         {r.queue.map((x) => (
                           <tr key={x.problemId}>
                             <td><Link className="font-semibold text-fg no-underline hover:underline" to={`/problems/${x.problemId}`}>{x.title}</Link></td>
                             <td>{x.topic || '—'}</td><td>{x.last}</td>
                             <td><Tag tone={x.due === 'today' ? 'warn' : 'default'}>{x.due === 'today' ? 'Due today' : x.due}</Tag></td>
-                            <td className="text-muted">{x.interval} days</td>
+                            <td className="text-muted max-sm:hidden">{x.interval} days</td>
                             <td className="text-right"><Button size="sm" variant="soft" to={`/problems/${x.problemId}`}>Revise</Button></td>
                           </tr>
                         ))}

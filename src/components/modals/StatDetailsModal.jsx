@@ -37,7 +37,7 @@ export function StatDetailsModal({ kind, me, onClose }) {
           ) : (
             <>
               <div className="rounded-md border border-line bg-code px-4 py-3 font-mono text-[13px] leading-loose text-code-fg">
-                Easy 10 · Medium 25 · Hard 50 points
+                Easy 10 · Medium 15 · Hard 25 points
                 <br />
                 <span className="text-muted">when all three tiers pass, on your first solve of a problem</span>
               </div>

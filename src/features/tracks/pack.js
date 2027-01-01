@@ -82,28 +82,3 @@ export function pack(items, width) {
   const bottom = Math.max(...placed.map((p) => p.y + p.r));
   return { circles: placed.map((p) => ({ ...p, y: p.y - top })), height: bottom - top };
 }
-
-/** Small deterministic random numbers (same dots on every visit). */
-export function seeded(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
-
-/** Tiny decorative dots dropped into the gaps between company circles. */
-export function fillDots(circles, width, height, count = 90, seed = 7) {
-  const rnd = seeded(seed);
-  const dots = [];
-  const all = [...circles];
-  for (let tries = 0; tries < count * 40 && dots.length < count; tries++) {
-    const r = 3 + rnd() * 11;
-    const c = { x: r + rnd() * (width - 2 * r), y: r + rnd() * (height - 2 * r), r };
-    if (fits(c, all, width)) {
-      dots.push({ ...c, tone: Math.floor(rnd() * 4) });
-      all.push(c);
-    }
-  }
-  return dots;
-}

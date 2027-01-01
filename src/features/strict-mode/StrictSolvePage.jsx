@@ -7,7 +7,7 @@ import { LANGUAGES, LEVEL_LABEL, STRICT } from '@/config';
 import { pickLanguage } from '@/lib/language';
 import { drafts } from '@/lib/localData';
 import { cn, duration, fmt } from '@/lib/utils';
-import { useElapsed, useInterval, useLocalDataChange } from '@/hooks';
+import { useElapsed, useInterval, useLocalDataChange, usePageTitle } from '@/hooks';
 import { Statement } from '@/features/problems';
 import { CodeEditor, QuickCheck, useAttempt } from '@/features/attempts';
 import { Accordion, Banner, Button, Card, Coin, ErrorState, LeaveGuard, Modal, PageSkeleton, Select, StateIcon, Tag } from '@/components/ui';
@@ -86,6 +86,7 @@ function StrictWorkspace({ problemId }) {
   const [checkOpen, setCheckOpen] = useState(false);
 
   const p = q.data;
+  usePageTitle(p?.title);
   // strict keeps its own drafts: code written in relaxed mode never leaks in
   const draftId = `strict.${problemId}`;
   const ready = !!p && !!me;
@@ -136,7 +137,7 @@ function StrictWorkspace({ problemId }) {
     <>
       <Logo compact />
       <Tag tone="strict"><Shield size={13} aria-hidden="true" /> Strict · 1.5×</Tag>
-      <span className="text-[13px] text-muted max-md:hidden">{p.title}</span>
+      <h1 className="m-0 text-[15px] max-md:sr-only">{p.title}</h1>
       <Tag tone={p.difficulty}>{LEVEL_LABEL[p.difficulty]}</Tag>
       <span className="grow" />
       <span className="flex items-center gap-2 text-[13px]" title="Focus, fullscreen and paste rules are being checked in this browser"><span className="size-2.5 animate-heartbeat rounded-full bg-success" />Rules on</span>

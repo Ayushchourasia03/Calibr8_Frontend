@@ -81,7 +81,7 @@ export function AlgorithmPage() {
         <>
           <PageHeader crumbs={[['Library', '/library'], ['Algorithms', '/algorithms'], [a.name]]} title={a.name} lead={a.summary} actions={practice.total > 0 && <Button to={`/library/${a.topic}`}><Code2 size={16} aria-hidden="true" /> Practise ({practice.total})</Button>} />
           <div className="mb-6 flex flex-wrap gap-1.5"><Tag tone="accent">{a.category}</Tag><Tag className="font-mono">{a.time} time</Tag>{a.space && <Tag className="font-mono">{a.space} space</Tag>}</div>
-          {a.soon ? <LessonSoon a={a} practice={practice} /> : <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+          {a.soon ? <LessonSoon a={a} practice={practice} /> : <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
             <div className="flex flex-col gap-4">
               <Card><CardHead title="Plain explanation" /><p className="m-0 text-muted">{a.explanation}</p></Card>
               <Card><CardHead title="Visual walk-through"><span className="text-[13px] text-muted">Find {a.walk.target}</span></CardHead><Walkthrough walk={a.walk} /></Card>

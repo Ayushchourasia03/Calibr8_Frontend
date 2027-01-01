@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { qk, useActiveTheme, useCompleteGithubLink, useMe, useOAuthComplete } from '@/api/hooks';
@@ -7,6 +7,7 @@ import { safeNext } from '@/lib/auth';
 import { OAUTH_ERRORS, startGithubProfileLink, takeOAuthState } from '@/lib/oauth';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { AnanyaWidget } from '@/components/ai/AnanyaWidget';
+import { SITE_TITLE } from '@/hooks';
 
 /** A theme equipped on one device shows on every device: the account's choice wins over this browser's. */
 function SkinSync() {
@@ -19,6 +20,9 @@ function SkinSync() {
   }, [active, setSkin]);
   return null;
 }
+
+/** Tab titles for pages with a fixed name and no PageHeader. Everything else sets its own. */
+const TITLES = { '/problems': 'Problems', '/library': 'Library', '/tracks': 'Companies', '/rankings': 'Rankings', '/auth': 'Sign up or log in', '/onboarding': 'Choose your topics', '/profile': 'Your profile' };
 
 /**
  * Root of every route.
@@ -34,6 +38,10 @@ export function RootLayout() {
   const complete = useOAuthComplete();
   const link = useCompleteGithubLink();
   const handled = useRef('');
+
+  useLayoutEffect(() => {
+    document.title = TITLES[loc.pathname] ? `${TITLES[loc.pathname]} · Calibr8` : SITE_TITLE;
+  }, [loc.pathname]);
 
   useEffect(() => {
     const onSession = (e) => { if (!e.detail?.signedIn) qc.resetQueries(); };

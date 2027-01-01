@@ -11,7 +11,8 @@ export const LANG_LABEL = Object.fromEntries(Object.entries(LANG_KEY).map(([l, k
 export const langKey = (label) => LANG_KEY[label] ?? String(label ?? 'cpp').toLowerCase();
 
 // ---------- small helpers ----------
-export const POINTS = { easy: 10, medium: 25, hard: 50 };
+// Fallback only: the database value (`points`) is what gets awarded. Mirrors backend/src/utils/problemPoints.js.
+export const POINTS = { easy: 10, medium: 15, hard: 25 };
 export const lower = (s) => String(s ?? '').toLowerCase();
 export const slugify = (s) => lower(s).trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : s);

@@ -6,6 +6,7 @@ import { renewSessionIfStale } from '@/api/client';
 import '@/styles/fonts.css';
 import '@/styles/index.css';
 import '@/styles/skins.css';
+import '@/styles/scenes.css';
 
 config({ jitless: true }); // zod would otherwise try eval, which the content security policy blocks
 

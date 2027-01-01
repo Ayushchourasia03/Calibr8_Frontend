@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Brain, Check, Clock, Cpu, MessageSquareText, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Brain, Check, Clock, Cpu, MessageSquareText, Sparkles, X } from 'lucide-react';
 import { endpoints } from '@/api/endpoints';
+import { Button, Card } from '@/components/ui';
 import { cn, storage } from '@/lib/utils';
 import { useToast } from '@/components/ui';
 import { APTITUDE, CS_FALLBACK, VERBAL, istDay, pick } from './dailyBank';
@@ -72,11 +73,9 @@ const KINDS = [
   { kind: 'cs', title: 'CS core', caption: 'Fundamentals', icon: Cpu, color: 'var(--kind-cs)' },
 ];
 
-function McqCard({ meta, q, saved, onAnswer, index }) {
-  const { title, icon: I, color } = meta;
+function McqCard({ meta, q, saved, onAnswer, next }) {
+  const { title, color } = meta;
   const [busy, setBusy] = useState(false);
-  const caption = q?.label ?? meta.caption;
-  const correct = saved && saved.choice === saved.correct;
 
   const answer = async (i) => {
     if (saved || busy) return;
@@ -86,31 +85,7 @@ function McqCard({ meta, q, saved, onAnswer, index }) {
   };
 
   return (
-    <article
-      className="dp-card group/card relative flex flex-col overflow-hidden rounded-xl border border-line bg-card p-5 shadow-card card-glass transition-[border-color] duration-300 hover:border-[color-mix(in_srgb,var(--c)_45%,transparent)]"
-      style={{ '--c': color, '--i': index }}
-      aria-label={title}
-    >
-      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px]" style={{ background: color }} />
-
-      <header className="relative flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-[var(--c)] text-on-kind">
-          <I size={18} aria-hidden="true" />
-        </span>
-        <div className="min-w-0 grow">
-          <h3 className="m-0 text-[15px] leading-tight">{title}</h3>
-          <span className="block truncate text-[12px] text-muted">{caption}</span>
-        </div>
-        {!saved ? (
-          <span className="dp-pulse size-2 shrink-0 rounded-full" style={{ background: color, boxShadow: `0 0 0 4px color-mix(in srgb, ${color} 18%, transparent)` }} title="Not answered yet" />
-        ) : (
-          <span className={cn('inline-flex animate-pop items-center gap-1 rounded-pill px-2.5 py-1 text-[11.5px] font-bold', correct ? 'bg-success-bg text-success' : 'bg-danger-bg text-danger')}>
-            {correct ? <Check size={12} strokeWidth={3} aria-hidden="true" /> : <X size={12} strokeWidth={3} aria-hidden="true" />}
-            {correct ? 'Correct' : 'Missed'}
-          </span>
-        )}
-      </header>
-
+    <article className="animate-fade p-5 pt-1" style={{ '--c': color }} aria-label={title}>
       {!q ? (
         <div className="relative mt-5 flex flex-col gap-2">
           <span className="h-4 w-11/12 animate-pulse rounded bg-fill" />
@@ -133,8 +108,8 @@ function McqCard({ meta, q, saved, onAnswer, index }) {
                     onClick={() => answer(i)}
                     aria-label={`Option ${'ABCD'[i]}: ${o}`}
                     className={cn(
-                      'dp-opt group/opt flex w-full items-center gap-3 rounded-[10px] border px-3 py-2.5 text-left text-[13.5px] transition-[transform,border-color,background-color,opacity] duration-200',
-                      !saved && 'border-line bg-card-2 hover:translate-x-0.5 hover:border-[var(--c)] active:scale-[0.99]',
+                      'dp-opt group/opt flex min-h-11 w-full cursor-pointer items-center disabled:cursor-default gap-3 rounded-[10px] border px-3 py-2.5 text-left text-[13.5px] transition-[transform,border-color,background-color,opacity] duration-200',
+                      !saved && 'border-line bg-card-2 hover:border-[var(--c)] active:scale-[0.99]',
                       !saved && busy && 'opacity-60',
                       isRight && 'is-right border-success/60 text-fg',
                       isWrong && 'is-wrong border-danger/60 bg-danger-bg',
@@ -168,6 +143,7 @@ function McqCard({ meta, q, saved, onAnswer, index }) {
               )}
             </div>
           </div>
+          {saved && next && <div className="mt-4 flex justify-end"><Button size="sm" variant="soft" onClick={next.go}>Next: {next.title} <ArrowRight size={14} aria-hidden="true" /></Button></div>}
         </>
       )}
     </article>
@@ -187,6 +163,10 @@ export function DailyPractice() {
   const [saved, setSaved] = useState(() => Object.fromEntries(KINDS.map(({ kind }) => [kind, storage.get(keyOf(kind), null)])));
   const done = KINDS.filter(({ kind }) => saved[kind]).length;
   const right = KINDS.filter(({ kind }) => saved[kind] && saved[kind].choice === saved[kind].correct).length;
+
+  const [open, setOpen] = useState(() => KINDS.find(({ kind }) => !saved[kind])?.kind ?? KINDS[0].kind);
+  const meta = KINDS.find((k) => k.kind === open);
+  const nextKind = KINDS.find(({ kind }) => kind !== open && !saved[kind]);
 
   const check = async (kind, i) => {
     const q = questions[kind];
@@ -217,26 +197,32 @@ export function DailyPractice() {
             <Clock size={13} aria-hidden="true" /> New set in <Countdown />
           </p>
         </div>
-        <div className="flex items-center gap-3" aria-label={`${done} of 3 answered`}>
+        <div>
           {done === 3 ? (
             <span className="inline-flex animate-pop items-center gap-1.5 text-[13px] font-semibold text-grad"><Sparkles size={14} className="text-accent-text" aria-hidden="true" /> {right}/3 correct today</span>
           ) : (
-            <span className="text-[13px] font-semibold text-muted tabular-nums">{done}/3</span>
+            <span className="text-[13px] font-semibold text-muted tabular-nums">{done} of 3 answered</span>
           )}
-          <span className="flex gap-1.5" aria-hidden="true">
-            {KINDS.map(({ kind, color }) => (
-              <span key={kind} className="h-1.5 w-7 overflow-hidden rounded-full bg-fill-2">
-                <span className="block h-full origin-left rounded-full transition-transform duration-500" style={{ background: color, transform: `scaleX(${saved[kind] ? 1 : 0})` }} />
-              </span>
-            ))}
-          </span>
         </div>
       </div>
-      <div className="flex flex-col gap-4">
-        {KINDS.map((meta, i) => (
-          <McqCard key={meta.kind} meta={meta} index={i} q={questions[meta.kind]} saved={saved[meta.kind]} onAnswer={onAnswer(meta.kind)} />
-        ))}
-      </div>
+      <Card pad="none">
+        <div role="group" aria-label="Choose a question" className="grid grid-cols-3 gap-1.5 p-2.5">
+          {KINDS.map(({ kind, title, caption, icon: I, color }) => {
+            const on = kind === open;
+            const a = saved[kind];
+            return (
+              <button key={kind} type="button" aria-pressed={on} onClick={() => setOpen(kind)} className={cn('flex min-w-0 cursor-pointer items-center gap-2.5 rounded-md px-3 py-2.5 text-left transition-colors max-sm:flex-col max-sm:gap-1.5 max-sm:px-1 max-sm:text-center', on ? 'bg-fill-2' : 'hover:bg-fill')}>
+                <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-[10px]" style={{ color, background: `color-mix(in srgb, ${color} 16%, transparent)` }}><I size={16} /></span>
+                <span className="min-w-0 grow">
+                  <b className="block truncate text-[14px] leading-tight">{title}</b>
+                  <span className={cn('block truncate text-[12px]', !a ? 'text-muted' : a.choice === a.correct ? 'font-semibold text-success' : 'font-semibold text-danger')}>{!a ? (questions[kind]?.label ?? caption) : a.choice === a.correct ? 'Correct' : 'Missed'}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <McqCard key={open} meta={meta} q={questions[open]} saved={saved[open]} onAnswer={onAnswer(open)} next={nextKind && { title: nextKind.title, go: () => setOpen(nextKind.kind) }} />
+      </Card>
     </section>
   );
 }
