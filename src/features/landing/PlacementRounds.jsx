@@ -160,7 +160,7 @@ export function CompanyWall() {
       <div aria-hidden="true" className="grid gap-4">
         {ROWS.map((row, r) => (
           <div key={r} className={cn('flex w-max items-center gap-10 pl-6 will-change-transform max-md:gap-7', `cw-${r}`)}>
-            {row.map((c) => <span key={c.slug} className="inline-flex items-center gap-2.5 text-[20px] font-semibold tracking-[-0.02em] whitespace-nowrap"><CompanyTile c={c} size={32} />{c.name}</span>)}
+            {row.map((c) => <span key={c.slug} className="inline-flex items-center gap-2.5 text-[20px] font-semibold tracking-[-0.02em] whitespace-nowrap"><CompanyTile c={c} size={36} wide />{c.name}</span>)}
           </div>
         ))}
       </div>

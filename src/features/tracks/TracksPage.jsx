@@ -6,7 +6,7 @@ import { useSignInGate } from '@/hooks';
 import { Banner, Button, Card, Field, Icon, Modal, Tag, TextArea } from '@/components/ui';
 import { COMPANIES, DEFAULT_JD, KINDS, ROLE_TYPES, roleProcess } from './companies';
 import { atsCheck } from './ats';
-import { CompanyCloud, Logo } from './CompanyCloud';
+import { CompanyCloud, CompanyTile } from './CompanyCloud';
 import { factsFor } from './companyFacts';
 import { featured } from './featured';
 
@@ -22,27 +22,6 @@ export function TracksPage() {
   const role = company?.roles.find((r) => r.slug === params.get('role'));
   if (company && role) return <RolePage company={company} role={role} />;
   return <Directory />;
-}
-
-const initials = (name) => name.replace(/[^A-Za-z ]/g, ' ').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-
-/** Circular company mark: initials on the company colour. Real logos can replace this once licensed. */
-function CompanyLogo({ c, size = 84, className }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn('relative grid shrink-0 place-items-center rounded-full font-display font-extrabold text-white', className)}
-      style={{
-        width: size,
-        height: size,
-        fontSize: size * 0.3,
-        background: `radial-gradient(circle at 30% 25%, color-mix(in srgb, ${c.color} 55%, #fff), ${c.color} 55%, color-mix(in srgb, ${c.color} 70%, #000))`,
-        boxShadow: `0 14px 34px -14px ${c.color}, inset 0 1px 0 rgba(255,255,255,.35)`,
-      }}
-    >
-      {initials(c.name)}
-    </span>
-  );
 }
 
 function Directory() {
@@ -115,9 +94,7 @@ function CompanyModal({ company: c, onClose }) {
     <Modal open onClose={onClose} size="xl" className="p-0 sm:p-0">
       <div className="relative overflow-hidden border-b border-line px-6 pt-7 pb-6 sm:px-8" style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${c.color} 26%, transparent), transparent 70%)` }}>
         <div className="flex flex-wrap items-center gap-5 pr-12">
-          <span aria-hidden="true" className="grid size-[72px] shrink-0 place-items-center rounded-[20px] text-white" style={{ background: `radial-gradient(circle at 30% 25%, color-mix(in srgb, ${c.color} 60%, #fff), ${c.color} 58%, color-mix(in srgb, ${c.color} 72%, #000))`, boxShadow: `0 14px 30px -14px ${c.color}` }}>
-            <Logo c={c} d={84} />
-          </span>
+          <CompanyTile c={c} size={72} wide />
           <div className="min-w-0">
             <h2 className="m-0 text-[clamp(24px,3vw,32px)] leading-tight">{c.name}</h2>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
@@ -224,7 +201,7 @@ function RolePage({ company: c, role }) {
 
       <Card className="mb-6">
         <div className="flex flex-wrap items-center gap-5">
-          <CompanyLogo c={c} size={72} />
+          <CompanyTile c={c} size={64} wide />
           <div className="min-w-0 grow">
             <p className="m-0 text-[13px] font-semibold text-muted">{c.name} · {role.typeLabel}</p>
             <h1 className="m-0 text-[clamp(26px,3vw,36px)]">{role.name}</h1>

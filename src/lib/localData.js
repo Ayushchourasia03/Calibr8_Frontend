@@ -33,3 +33,9 @@ export const attemptLog = {
     return list;
   },
 };
+
+/** The study planner's choices (subjects, hours per weekday, goal date). */
+export const studyPlan = {
+  get: () => storage.get(key('study-plan', 'current'), null),
+  set: (plan) => storage.set(key('study-plan', 'current'), plan),
+};

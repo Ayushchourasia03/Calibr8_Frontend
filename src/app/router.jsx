@@ -86,6 +86,7 @@ export const routes = [
           { path: '/algorithms/:slug', lazy: page(learning, 'AlgorithmPage') },
           { path: '/videos/:topic', lazy: page(learning, 'VideoPage') },
           { path: '/prep', lazy: page(prep, 'PrepHubPage') },
+          { path: '/prep/planner', lazy: page(prep, 'PlannerPage') },
           { path: '/prep/topics', lazy: page(prep, 'PrepTopicsPage') },
           { path: '/prep/:slug', lazy: page(prep, 'PrepPlanPage') },
           { path: '/tracks', lazy: page(tracks, 'TracksPage') },

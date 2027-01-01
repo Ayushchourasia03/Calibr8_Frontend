@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { BarChart3, CalendarCheck, Check, Coins, Code2, Flame, Gem, GraduationCap, List as ListIcon, Search, ShoppingBag, Star, User } from 'lucide-react';
 import { useDaily, useMe } from '@/api/hooks';
@@ -12,6 +12,9 @@ import { StatDetailsModal } from '@/components/modals/StatDetailsModal';
 import { LearnTabs, LEARN_TAB_PATHS } from './LearnTabs';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
+import { ThemeScene } from './scene/ThemeScene';
+import { RaceTrack } from './scene/RaceCar';
+import { useTheme } from '@/theme/ThemeProvider';
 
 /** `also` lists the other routes that belong to a section; `account` hides it from signed-out visitors;
  *  `wide` drops it on phones, where the avatar in the top bar already goes there. */
@@ -141,17 +144,28 @@ export function TopBar() {
 export function LeftRail() {
   const guest = useIsGuest();
   const { pathname } = useLocation();
+  // the marker on the rail's ruler slides to the current section
+  const nav = useRef(null);
+  const mark = useRef(null);
+  useLayoutEffect(() => {
+    const on = nav.current?.querySelector('[data-on]');
+    mark.current.style.opacity = on ? 1 : 0;
+    if (on) mark.current.style.transform = `translateY(${on.offsetTop + 26}px)`;
+  }, [pathname, guest]);
   return (
     <nav
+      ref={nav}
       aria-label="Sections"
-      className="sticky top-[94px] z-25 col-start-1 row-start-2 flex flex-col items-center gap-1.5 self-start px-2 pt-2 pb-6 max-md:fixed max-md:inset-x-2 max-md:top-auto max-md:bottom-2 max-md:flex-row max-md:justify-around max-md:rounded-[22px] max-md:border max-md:border-line max-md:bg-topbar max-md:p-1.5 max-md:shadow-glow max-md:glass"
+      className="app-rail sticky top-[94px] z-25 col-start-1 row-start-2 flex flex-col items-center gap-1.5 self-start px-2 pt-2 pb-6 max-md:fixed max-md:inset-x-2 max-md:top-auto max-md:bottom-2 max-md:flex-row max-md:justify-around max-md:rounded-[22px] max-md:border max-md:border-line max-md:bg-topbar max-md:p-1.5 max-md:shadow-glow max-md:glass"
     >
+      <span ref={mark} aria-hidden="true" className="rail-mark" />
       {RAIL.filter((r) => !(r.account && guest)).map(({ to, label, icon: I, also, wide }) => {
         const within = !!also?.some((p) => pathname === p || pathname.startsWith(`${p}/`));
         return (
           <NavLink
             key={to}
             to={to}
+            data-on={pathname === to || pathname.startsWith(`${to}/`) || within || undefined}
             className={({ isActive }) =>
               cn(
                 'group flex w-[72px] flex-col items-center gap-1.5 rounded-[18px] px-1 pt-2.5 pb-2 text-[11.5px] font-semibold whitespace-nowrap no-underline transition max-md:w-auto max-md:min-w-0 max-md:flex-1 max-md:px-0 max-md:py-1.5 max-md:text-[11px]',
@@ -182,18 +196,31 @@ export function AppShell() {
   const wide = /^\/(problems|solve)\/[^/]+\/?$/.test(pathname);
   // the problem list has a side column, so it gets a wider page
   const listWide = pathname === '/problems';
+  const { activeSkin, motion } = useTheme();
+  // the workspaces stay plain: nothing should move next to code
+  const scene = !wide && !/^\/sql\/|\/dry-run$/.test(pathname);
+  // a new page fades in quickly; opacity only, so nothing shifts under the pointer
+  const page = useRef(null);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (motion) page.current?.animate?.([{ opacity: 0.25 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
   return (
     <div className="grid min-h-screen grid-cols-[92px_minmax(0,1fr)] grid-rows-[auto_1fr] max-md:grid-cols-[minmax(0,1fr)]">
       <a href="#main" className="fixed -top-16 left-4 z-100 rounded-pill bg-accent px-4 py-2.5 font-semibold text-on-accent no-underline focus:top-3">Skip to content</a>
       <TopBar />
       <LeftRail />
       <main id="main" tabIndex={-1} className="app-panel col-start-2 row-start-2 min-h-[calc(100vh-94px)] min-w-0 focus:outline-none max-md:col-start-1 max-md:pb-24">
-        <div className={wide ? 'px-3 pt-3 pb-3 max-md:pb-6' : cn('mx-auto px-8.5 pt-7.5 pb-18 max-md:px-4 max-md:pt-5.5', pathname === '/tracks' ? 'max-w-none' : listWide ? 'max-w-[1560px]' : 'max-w-[1240px]')}>
+        {scene && <ThemeScene skin={activeSkin} still={!motion} />}
+        <div ref={page} className={wide ? 'px-3 pt-3 pb-3 max-md:pb-6' : cn('mx-auto px-8.5 pt-7.5 pb-18 max-md:px-4 max-md:pt-5.5', pathname === '/tracks' ? 'max-w-none' : listWide ? 'max-w-[1560px]' : 'max-w-[1240px]')}>
           {LEARN_TAB_PATHS.includes(pathname) && (
             <div className={pathname === '/tracks' ? 'mx-auto max-w-[1172px]' : undefined}><LearnTabs /></div>
           )}
           <Outlet />
         </div>
+        {scene && activeSkin === 'racer' && <RaceTrack />}
       </main>
       <ScrollRestoration />
     </div>

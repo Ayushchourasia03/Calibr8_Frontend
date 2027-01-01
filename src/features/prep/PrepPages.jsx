@@ -7,6 +7,7 @@ import { CompanyTile } from '@/features/tracks';
 import { cn } from '@/lib/utils';
 import { FEATURED_TOPICS, GROUPS, PATHS, PLANS, planBySlug } from './catalog';
 import { usePrepProgress } from './progress';
+import { PlannerCard } from './PlannerPage';
 
 /** Problem bank by slug, so plan questions that exist open in the editor. */
 function useBank() {
@@ -80,7 +81,9 @@ export function PrepHubPage() {
 
   return (
     <>
-      <PageHeader title="Study plans" lead="Start with one of the three below, or pick a list or topic further down." />
+      <PageHeader title="Study plans" lead="Plan your days, or start with a ready-made list." />
+
+      <PlannerCard />
 
       <section aria-labelledby="start-t">
         <SectionHead id="start-t" title="Where should I start?" />

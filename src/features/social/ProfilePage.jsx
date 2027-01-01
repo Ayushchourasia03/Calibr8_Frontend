@@ -69,7 +69,7 @@ function ShareCards({ p }) {
       <div className="grid items-start gap-6 sm:grid-cols-[minmax(0,1fr)_172px]">
         <div className="flex aspect-[1.91/1] w-full flex-col justify-between rounded-[18px] border border-[rgba(124,192,255,.4)] bg-[#050a18] p-7 text-[#eaf2ff] shadow-[0_30px_70px_-30px_rgba(47,139,255,.7)] max-sm:aspect-auto max-sm:gap-5"
           style={{ backgroundImage: 'radial-gradient(400px 220px at 0% 0%, rgba(47,139,255,.55), transparent 70%), radial-gradient(300px 200px at 100% 100%, rgba(139,123,255,.4), transparent 70%)' }} role="img" aria-label="LinkedIn card preview">
-          <div className="flex items-center justify-between"><span className="inline-flex items-center gap-2 font-display text-xl font-bold"><LogoMark size={28} /><span>Calibr<b className="text-[#7cc0ff]">8</b></span></span><span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-white/8 px-2.5 py-0.5 text-xs text-[#cfe3ff]"><ShieldCheck size={13} aria-hidden="true" /> Verified stats</span></div>
+          <div className="flex items-center justify-between"><span className="inline-flex items-center gap-2 brand-type text-xl font-bold"><LogoMark size={28} /><span>Calibr<b className="text-[#7cc0ff]">8</b></span></span><span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-white/8 px-2.5 py-0.5 text-xs text-[#cfe3ff]"><ShieldCheck size={13} aria-hidden="true" /> Verified stats</span></div>
           <div><div className="font-display text-[26px] font-bold">{p.name}</div><div className="text-[13px] text-[#9fb4d6]">{[p.college?.name, [p.branch, p.batch].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}</div></div>
           <div className="grid grid-cols-4 gap-2.5 max-sm:grid-cols-2">
             {[[rankFor(p.rating).name, 'Tier'], [fmt(p.rating), 'Rating'], [p.solved ?? p.verifiedSolves ?? 0, 'Solved'], [p.streak, 'Day streak']].map(([v, l]) => <div key={l}><b className="block font-display text-[22px]">{v}</b><span className="text-[11px] text-[#9fb4d6]">{l}</span></div>)}
@@ -77,7 +77,7 @@ function ShareCards({ p }) {
           <div className="text-[11px] text-[#9fb4d6]">calibr8.app/u/{p.handle}</div>
         </div>
         <div className="relative aspect-[9/16] w-full max-w-[200px] shrink-0 overflow-hidden max-sm:mx-auto rounded-[24px] text-white shadow-[0_30px_60px_-24px_rgba(139,123,255,.8)]" style={{ background: 'linear-gradient(165deg, #111111, #4b4b55 55%, #e0367f)' }} role="img" aria-label="Instagram clip preview">
-          <div className="absolute inset-x-0 top-3.5 z-1 flex items-center justify-center gap-1.5 font-display text-[13px] font-extrabold opacity-95"><LogoMark size={18} />Calibr8</div>
+          <div className="absolute inset-x-0 top-3.5 z-1 flex items-center justify-center gap-1.5 brand-type text-[13px] font-extrabold opacity-95"><LogoMark size={18} />Calibr8</div>
           <div className="h-full animate-clip">
             {[['Rank up', rankFor(p.rating).name, 'after 14 days'], ['Streak', `${p.streak}`, 'days in a row'], ['Solved', p.solved ?? p.verifiedSolves ?? 0, 'problems']].map(([a, b, c]) => (
               <div key={a} className="flex h-full flex-col items-center justify-center gap-1.5 p-5 text-center">

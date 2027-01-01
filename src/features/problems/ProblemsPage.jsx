@@ -5,6 +5,7 @@ import { useCategories, useProblems } from '@/api/hooks';
 import { cn } from '@/lib/utils';
 import { Button, ErrorState, Skeleton } from '@/components/ui';
 import { useIsGuest } from '@/components/layout/AppShell';
+import { useFollowScroll, useMediaQuery } from '@/hooks';
 import { signInPath } from '@/lib/auth';
 import { DIFFS, DailyCard, ProblemRow, Ring, TableHead, hasAcceptance, problemHref } from './parts';
 import { COMPANIES, CompanyTile } from '@/features/tracks';
@@ -75,6 +76,7 @@ export function ProblemsPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [text, setText] = useState(params.get('q') ?? '');
+  const side = useFollowScroll();
   const set = (k, v) => {
     const n = new URLSearchParams(params);
     if (v) n.set(k, v); else n.delete(k);
@@ -110,7 +112,7 @@ export function ProblemsPage() {
   return (
     <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0">
-        <header className="mb-5">
+        <header className="page-head mb-5">
           <h1 className="m-0 text-[clamp(28px,3vw,38px)] tracking-[-0.035em]">Problems</h1>
           <p className="m-0 mt-1 text-[14.5px] text-muted">Three tiers of tests on every problem: brute force, better and optimal. Points count on your first solve.</p>
         </header>
@@ -180,7 +182,7 @@ export function ProblemsPage() {
         </div>
       </div>
 
-      <aside className="flex flex-col gap-4 xl:sticky xl:top-[94px]">
+      <aside ref={side} className="flex flex-col gap-4 xl:sticky">
         <ProgressCard all={all} />
         <CompanySidebar />
       </aside>
@@ -192,17 +194,19 @@ export function ProblemsPage() {
 
 const COMPANY_PREVIEW = 8;
 
-/** Companies beside the list: the biggest recruiters show, the rest open on demand. */
+/** Every company, biggest recruiters first. Beside the list (wide screens) it scrolls along with the
+ *  questions; on smaller screens it sits below them, so it starts short and opens on demand. */
 function CompanySidebar() {
   const [q, setQ] = useState('');
   const [all, setAll] = useState(false);
+  const beside = useMediaQuery('(min-width: 80rem)');
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
     return [...COMPANIES]
       .filter((c) => !t || c.name.toLowerCase().includes(t))
       .sort((a, b) => b.size - a.size || a.name.localeCompare(b.name));
   }, [q]);
-  const visible = all || q.trim() ? list : list.slice(0, COMPANY_PREVIEW);
+  const visible = all || beside || q.trim() ? list : list.slice(0, COMPANY_PREVIEW);
   return (
     <section aria-labelledby="co-t" className="rounded-xl border border-line bg-card p-4 shadow-card glass">
       <div className="mb-3 flex items-center justify-between">
@@ -217,15 +221,15 @@ function CompanySidebar() {
       <ul className="m-0 grid list-none grid-cols-2 gap-1.5 p-0">
         {visible.map((c) => (
           <li key={c.slug}>
-            <Link to={`/tracks?company=${c.slug}`} title={`${c.name}: ${c.roles.length} roles`} className="flex items-center gap-2 rounded-md border border-line bg-card-2 px-2 py-1.5 text-fg no-underline transition-colors hover:border-accent">
-              <CompanyTile c={c} size={24} />
-              <span className="truncate text-[12.5px] font-semibold">{c.name}</span>
+            <Link to={`/tracks?company=${c.slug}`} title={`${c.name}: ${c.roles.length} roles`} className="flex h-full min-h-10 items-center gap-1.5 rounded-md border border-line bg-card-2 px-1.5 py-1 text-fg no-underline transition-colors hover:border-accent">
+              <CompanyTile c={c} size={24} wide />
+              <span className="line-clamp-2 min-w-0 wrap-anywhere text-[11.5px] leading-[1.15] font-semibold">{c.name}</span>
             </Link>
           </li>
         ))}
       </ul>
       {list.length === 0 && <p className="m-0 py-3 text-center text-[13px] text-muted">No company matches “{q}”.</p>}
-      {!q.trim() && list.length > COMPANY_PREVIEW && (
+      {!beside && !q.trim() && list.length > COMPANY_PREVIEW && (
         <button type="button" onClick={() => setAll((v) => !v)} className="mt-2 w-full cursor-pointer rounded-md py-1.5 text-[13px] font-semibold text-accent-text hover:bg-fill">
           {all ? 'Show fewer' : `Show all ${list.length} companies`}
         </button>

@@ -9,7 +9,7 @@ import { USE_MOCKS } from '@/api/client';
 import { LANGUAGES } from '@/config';
 import { startGithubProfileLink } from '@/lib/oauth';
 import { useTheme } from '@/theme/ThemeProvider';
-import { Banner, Button, Card, CardHead, Field, Input, List, Modal, PageHeader, PageSkeleton, Segmented, Select, Tag, useToast } from '@/components/ui';
+import { Banner, Button, Card, CardHead, Field, Input, List, Modal, PageHeader, PageSkeleton, Segmented, Select, Toggle, Tag, useToast } from '@/components/ui';
 
 const accountSchema = z.object({
   name: z.string().trim().min(1, 'Enter your name').max(60, 'At most 60 characters'),
@@ -58,7 +58,7 @@ export function SettingsPage() {
   const unlinkGithubProfile = useUnlinkGithubProfile();
   const navigate = useNavigate();
   const toast = useToast();
-  const { theme, setTheme, followsSystem, followSystem } = useTheme();
+  const { theme, setTheme, followsSystem, followSystem, motionOn, lessMotion, setMotion } = useTheme();
   const [deleting, setDeleting] = useState(false);
   const [linking, setLinking] = useState(false);
   const account = useForm({ resolver: zodResolver(accountSchema), values: me && { name: me.name, preferredLanguage: me.preferredLanguage } });
@@ -163,7 +163,10 @@ export function SettingsPage() {
                 options={[{ value: 'dark', label: <><Moon size={14} aria-hidden="true" /> Dark</> }, { value: 'light', label: <><Sun size={14} aria-hidden="true" /> Light</> }, { value: 'system', label: 'System' }]} />
               <Button variant="ghost" to="/store"><Sparkles size={16} aria-hidden="true" /> Themes in the Store</Button>
             </div>
-            <p className="mt-3 mb-0 text-[13px] text-muted">Motion follows your system's reduce-motion setting.</p>
+            <div className="mt-5 border-t border-line pt-4">
+              <Toggle label="Background motion" checked={motionOn && !lessMotion} disabled={lessMotion} onChange={setMotion} />
+              <p className="mt-1.5 mb-0 text-[13px] text-muted">{lessMotion ? 'Your device asks for reduced motion, so the background keeps still.' : 'Turn this off to keep the background still.'}</p>
+            </div>
           </Card>
 
           <Card id="data">

@@ -117,3 +117,35 @@ export function useSignInGate() {
     [me, navigate, loc],
   );
 }
+
+/**
+ * Sticky side column that may be taller than the window. It travels with the page until its last row
+ * is in view, then holds there; scrolling back up brings its top back. Returns a ref for the column.
+ */
+export function useFollowScroll({ top = 94, bottom = 20 } = {}) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    let lastY = window.scrollY;
+    let offset = top;
+    const place = () => {
+      const min = Math.min(top, window.innerHeight - el.offsetHeight - bottom);
+      const y = window.scrollY;
+      offset = Math.max(min, Math.min(top, offset - (y - lastY)));
+      lastY = y;
+      el.style.top = `${offset}px`;
+    };
+    place();
+    const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
+    size?.observe(el);
+    window.addEventListener('scroll', place, { passive: true });
+    window.addEventListener('resize', place);
+    return () => {
+      size?.disconnect();
+      window.removeEventListener('scroll', place);
+      window.removeEventListener('resize', place);
+    };
+  }, [top, bottom]);
+  return ref;
+}

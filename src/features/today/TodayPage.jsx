@@ -40,11 +40,23 @@ function ConceptChain({ chain }) {
   );
 }
 
+/** Every daily question is calibrated to a 70% chance of success, which is where the needle rests. */
+function DialArt() {
+  return (
+    <svg className="card-dial" viewBox="0 0 200 200" fill="none" stroke="currentColor" aria-hidden="true">
+      {Array.from({ length: 28 }, (_, i) => <line key={i} x1="100" y1="10" x2="100" y2={i % 9 ? 17 : 24} strokeWidth={i % 9 ? 1.2 : 2.4} transform={`rotate(${-135 + i * 10} 100 100)`} />)}
+      <path d="M50.5 149.5 A70 70 0 1 1 156.6 58.9" strokeWidth="7" strokeLinecap="round" />
+      <g className="cd-needle"><line x1="100" y1="108" x2="100" y2="42" strokeWidth="5" strokeLinecap="round" /><circle cx="100" cy="100" r="8" fill="currentColor" stroke="none" /></g>
+    </svg>
+  );
+}
+
 function DailyCard({ daily }) {
   const r = daily.result;
   return (
-    <Card variant="feature" className="p-7 max-sm:p-5" aria-labelledby="dq-t">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <Card variant="feature" className="overflow-hidden p-7 max-sm:p-5" aria-labelledby="dq-t">
+      <DialArt />
+      <div className="relative flex flex-wrap items-center justify-between gap-2">
         <Eyebrow icon={CalendarCheck} className="mb-0">Daily question</Eyebrow>
         {daily.done ? <Tag tone="ok"><Check size={13} aria-hidden="true" /> Done today</Tag> : <Tag tone="accent">+{daily.reward?.coins ?? 2} coins · keeps your streak</Tag>}
       </div>

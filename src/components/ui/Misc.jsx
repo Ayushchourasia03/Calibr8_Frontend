@@ -68,7 +68,7 @@ export function PageHeader({ title, lead, actions, crumbs, eyebrow, className })
   return (
     <>
       {crumbs && <Breadcrumbs items={crumbs} />}
-      <div className={cn('mb-6 flex flex-wrap items-end justify-between gap-4', className)}>
+      <div className={cn('page-head mb-6 flex flex-wrap items-end justify-between gap-4', className)}>
         <div className="min-w-0">
           {eyebrow && <div className="mb-1.5 text-xs font-bold tracking-[0.09em] text-accent-text uppercase">{eyebrow}</div>}
           <h1 className="m-0 text-[clamp(28px,3vw,36px)] tracking-[-0.035em] text-title">{title}</h1>

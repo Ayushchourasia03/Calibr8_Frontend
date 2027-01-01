@@ -4,41 +4,23 @@ import { bubbleDiameter } from './bubbleSize';
 import { COLOR_ICONS } from './colorIcons';
 import { pack } from './pack';
 
-/** No sharp site icon: tint the vector logo from /public/logos with the brand colour instead. */
-const TINTED_LOGO = { accenture: '#a100ff', cisco: '#049fd9', amd: '#111111', infosys: '#007cc3', sap: '#0070f2', intel: '#0068b5', qualcomm: '#3253dc', tcs: '#1f1f5e' };
-
-const initials = (name) => name.replace(/[^A-Za-z ]/g, ' ').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+export const hasLogo = (slug) => Boolean(COLOR_ICONS[slug]);
 
 /**
- * Company logo: /logos/<slug>.svg (or .png) from /public when the file exists, shown white on the
- * company colour. Falls back to initials until a logo file is added.
+ * The company's own logo in its own colours, fitted inside width × height. `small` uses the brand's
+ * symbol where a wide logo would be too small to read. Needs a light background.
  */
-export function Logo({ c, d }) {
-  const [src, setSrc] = useState(`/logos/${c.slug}.svg`);
-  if (!src) return <span className="font-display font-extrabold" style={{ fontSize: d * 0.28 }}>{initials(c.name)}</span>;
-  return (
-    <img
-      src={src}
-      alt=""
-      draggable="false"
-      className="object-contain"
-      style={{ width: d * 0.46, height: d * 0.34, filter: 'brightness(0) invert(1)' }}
-      onError={() => setSrc(src.endsWith('.svg') ? `/logos/${c.slug}.png` : null)}
-    />
-  );
+export function CompanyLogo({ c, width, height, small }) {
+  const [type, , mark] = COLOR_ICONS[c.slug] ?? [];
+  if (!type) return null;
+  return <img src={`/logos/color/${c.slug}${small && mark ? `-mark.${mark}` : `.${type}`}`} alt="" draggable="false" loading="lazy" className="shrink-0 object-contain" style={{ width, height }} />;
 }
 
-const WIDE_LOGOS = new Set(['cadence', 'zensar', 'dream11', 'juniper', 'kpit', 'ltimindtree', 'ntt-data', 'ola', 'persistent']);
-
-export const hasLogo = (slug) => Boolean(COLOR_ICONS[slug] || TINTED_LOGO[slug]);
-
-/** The company's own colour icon, sitting directly on the bubble. */
-function ColorIcon({ c, size }) {
-  const [failed, setFailed] = useState(!COLOR_ICONS[c.slug]);
-  const box = WIDE_LOGOS.has(c.slug) ? { width: size * 1.75, height: size * 0.75 } : { width: size, height: size };
-  if (TINTED_LOGO[c.slug]) return <span className="shrink-0" style={{ ...box, background: TINTED_LOGO[c.slug], mask: `url(/logos/${c.slug}.svg) center / contain no-repeat` }} />;
-  if (failed) return <span className="font-display leading-none font-extrabold" style={{ fontSize: size * 0.7, color: `color-mix(in srgb, ${c.color} 80%, #000)` }}>{initials(c.name)}</span>;
-  return <img src={`/logos/color/${c.slug}.${COLOR_ICONS[c.slug]}`} alt="" draggable="false" loading="lazy" className="shrink-0 rounded-[22%] object-contain" style={box} onError={() => setFailed(true)} />;
+/** On a bubble, wide logos get a wider, shorter box so they carry the same weight as square ones. */
+function BubbleLogo({ c, size }) {
+  const ratio = COLOR_ICONS[c.slug]?.[1] ?? 1;
+  const width = size * Math.min(1.75, Math.max(1, Math.sqrt(ratio) * 1.15));
+  return <CompanyLogo c={c} width={ratio > 1.3 ? width : size} height={ratio > 1.3 ? Math.min(size, width / ratio) : size} />;
 }
 
 /** Scales with the bubble, and shrinks further if the longest word would not fit across it. */
@@ -64,7 +46,7 @@ export function Bubble({ c, d }) {
         boxShadow: `0 ${Math.round(d * 0.11)}px ${Math.round(d * 0.2)}px -${Math.round(d * 0.11)}px color-mix(in srgb, ${c.color} 75%, transparent)`,
       }}
     >
-      <ColorIcon c={c} size={d * 0.4} />
+      <BubbleLogo c={c} size={d * 0.4} />
       <span className="line-clamp-2 max-w-[84%] text-center leading-[1.12] font-semibold tracking-[-0.01em]" style={{ fontSize: nameSize(c.name, d) }}>{c.name}</span>
     </Link>
   );
@@ -118,11 +100,15 @@ export function CompanyCloud({ companies }) {
   );
 }
 
-/** Rounded square company tile (logo or initials on the company colour), for lists. */
-export function CompanyTile({ c, size = 36 }) {
+/** The company's logo on a white tile, for lists. `wide` gives long logos room to be read. */
+export function CompanyTile({ c, size = 36, wide }) {
+  const width = wide ? Math.round(size * 1.8) : size;
+  const ratio = COLOR_ICONS[c.slug]?.[1] ?? 1;
+  const long = ratio > 1.3;
+  const pad = Math.max(2, Math.round(size * (long ? 0.09 : 0.12)));
   return (
-    <span aria-hidden="true" className="grid shrink-0 place-items-center overflow-hidden rounded-[10px] text-white" style={{ width: size, height: size, background: c.color }}>
-      <Logo c={c} d={size * 1.25} />
+    <span aria-hidden="true" className="grid shrink-0 place-items-center overflow-hidden border border-black/10 bg-white" style={{ width, height: size, borderRadius: Math.min(10, size * 0.26) }}>
+      <CompanyLogo c={c} width={width - pad * 2} height={size - pad * 2} small={!wide || (ratio > 4 && size < 40)} />
     </span>
   );
 }
