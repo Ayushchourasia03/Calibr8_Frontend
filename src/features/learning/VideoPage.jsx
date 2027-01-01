@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Award, BookOpen, Check, Code2, Info, Lock, Pause, Play } from 'lucide-react';
-import { useVideo, useVideoCheck } from '@/api/hooks';
+import { useAllProblems, useVideo, useVideoCheck } from '@/api/hooks';
 import { VIDEO } from '@/config';
+import { problemsInTopic } from '@/lib/topics';
+import { problemHref } from '@/features/problems';
 import { cn, duration as fmtTime } from '@/lib/utils';
-import { Banner, Button, Card, CardHead, PageHeader, Query, Segmented, Tag } from '@/components/ui';
+import { Banner, Button, Card, CardHead, PageHeader, PreviewNote, Query, Segmented, Tag } from '@/components/ui';
 import { useWatchTracking } from './useWatchTracking';
 import { useSignInGate } from '@/hooks';
 
@@ -24,7 +26,7 @@ function Player({ v }) {
           <div className="p-5 text-center">
             <span className="text-xs font-bold tracking-[0.09em] text-[#bcd8ff] uppercase">Chapter {v.chapters.indexOf(chapter) + 1} of {v.chapters.length}</span>
             <h3 className="mt-1 text-[clamp(20px,3vw,34px)] tracking-tight">{chapter[0]}</h3>
-            <p className="opacity-80">Placeholder: the founder's video streams here from a signed URL.</p>
+            <p className="opacity-80">The video is being recorded. Press play to see how the lesson is paced.</p>
           </div>
         )}
         <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-3 bg-[linear-gradient(transparent,rgba(0,0,0,.75))] px-4 py-3 text-[13px]">
@@ -106,17 +108,29 @@ function Chapters({ v, time }) {
 export function VideoPage() {
   const { topic } = useParams();
   const q = useVideo(topic);
+  const windowProblems = problemsInTopic('sliding-window', useAllProblems().data?.items);
+  const next = windowProblems.find((p) => p.status !== 'solved') ?? windowProblems[0];
   return (
     <Query q={q}>
-      {(v) => (
+      {(v) => v.soon ? (
         <>
-          <PageHeader crumbs={[['Library', '/library'], ['Sliding window', '/library/sliding-window'], ['Video']]} title={v.title} lead="Concept video before the next idea in your chain. Made by the founder." />
+          <PageHeader crumbs={[['Library', '/library'], ['Concept videos'], [v.title]]} title={v.title} />
+          <Card className="max-w-2xl">
+            <CardHead title="This video is being recorded" />
+            <p className="text-muted">Concept videos are short, and end with a quick check. Until this one is ready, read a lesson or practise the topic.</p>
+            <div className="mt-4 flex flex-wrap gap-2"><Button to="/algorithms"><BookOpen size={16} aria-hidden="true" /> Algorithm lessons</Button><Button variant="ghost" to="/library">Back to the Library</Button></div>
+          </Card>
+        </>
+      ) : (
+        <>
+          <PageHeader crumbs={[['Library', '/library'], ['Sliding window and two pointers', '/library/sliding-window'], ['Video']]} title={v.title} lead="A short concept video with a quick check at the end." />
+          <PreviewNote title="Coming soon: a preview of the player">The recording is not here yet. Progress and the completion tag below are examples and are not saved.</PreviewNote>
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div className="flex flex-col gap-4"><Player v={v} /></div>
             <aside className="flex flex-col gap-4 lg:sticky lg:top-[94px]">
               <Card><CardHead as="h3" title="After this" />
-                <Link to="/problems/longest-calm-window" className="flex items-center gap-2 font-semibold no-underline"><Code2 size={15} aria-hidden="true" /> Longest Calm Window</Link>
-                <Link to="/algorithms/sliding-window" className="mt-2 flex items-center gap-2 font-semibold no-underline"><BookOpen size={15} aria-hidden="true" /> Pattern note</Link>
+                {next && <Link to={problemHref(next)} className="flex items-center gap-2 font-semibold no-underline"><Code2 size={15} aria-hidden="true" /> {next.title}</Link>}
+                <Link to="/algorithms/sliding-window" className="mt-2 flex items-center gap-2 font-semibold no-underline"><BookOpen size={15} aria-hidden="true" /> Sliding window lesson</Link>
               </Card>
             </aside>
           </div>

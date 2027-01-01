@@ -102,8 +102,8 @@ export function DailyCard({ all }) {
       </div>
       {d.week?.length > 0 && (
         <ol className="m-0 mb-3.5 grid list-none grid-cols-7 gap-1 p-0" aria-label="This week">
-          {d.week.map((w) => (
-            <li key={w.date} className="flex flex-col items-center gap-1 text-[10.5px] text-subtle">
+          {d.week.map((w, i) => (
+            <li key={w.date ?? i} className="flex flex-col items-center gap-1 text-[10.5px] text-subtle">
               <span className={cn('grid size-6 place-items-center rounded-full border', w.state === 'done' ? 'border-transparent bg-success text-[var(--on-accent)]' : w.today ? 'border-accent' : 'border-line')} aria-label={`${w.day}: ${w.state === 'done' ? 'solved' : 'not solved'}`}>
                 {w.state === 'done' && <Check size={12} strokeWidth={3} aria-hidden="true" />}
               </span>

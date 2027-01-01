@@ -113,22 +113,23 @@ function SampleCases({ samples }) {
 }
 
 function RunResult({ data }) {
-  const firstFail = data.cases.findIndex((c) => !c.passed);
+  const cases = data.cases ?? [];
+  const firstFail = cases.findIndex((c) => !c.passed);
   const [active, setActive] = useState(firstFail >= 0 ? firstFail : 0);
   useEffect(() => setActive(firstFail >= 0 ? firstFail : 0), [data]); // eslint-disable-line react-hooks/exhaustive-deps
-  const c = data.cases[active];
-  const slowest = Math.max(0, ...data.cases.map((x) => x.timeMs ?? 0));
+  const c = cases[active];
+  const slowest = Math.max(0, ...cases.map((x) => x.timeMs ?? 0));
   return (
     <div className="grid gap-4">
       <Verdict
         tone={data.passed ? 'ok' : 'bad'}
         title={data.verdict}
-        sub={`${data.passedCount} / ${data.totalCount} sample tests passed`}
+        sub={data.totalCount ? `${data.passedCount ?? 0} / ${data.totalCount} sample tests passed` : undefined}
         meta={slowest ? [[Clock, `${slowest} ms`]] : []}
       />
-      {data.cases.length > 0 && (
+      {cases.length > 0 && (
         <>
-          <CaseChips cases={data.cases} active={active} onPick={setActive} />
+          <CaseChips cases={cases} active={active} onPick={setActive} />
           {c && (
             <div className="grid gap-3">
               <Block label="Input">{c.input}</Block>
@@ -149,7 +150,7 @@ function FailedSubmit({ sub }) {
   const meta = [sub.time && [Clock, sub.time], sub.memoryKb && [MemoryStick, `${Math.round(sub.memoryKb / 1024)} MB`]].filter(Boolean);
   return (
     <div className="grid gap-4">
-      <Verdict tone="bad" title={sub.verdictLabel} sub={`${sub.passedCount ?? 0} of ${sub.totalCount ?? 0} tests passed`} meta={meta} />
+      <Verdict tone="bad" title={sub.verdictLabel} sub={sub.totalCount ? `${sub.passedCount ?? 0} of ${sub.totalCount} tests passed` : undefined} meta={meta} />
       <TierPips tier={sub.tier} failedAt={sub.tier < 3 ? sub.tier + 1 : null} />
       <p className="m-0 text-[13px] text-muted">
         {sub.tier > 0 ? `Your code cleared Tier ${sub.tier}. ` : ''}
@@ -161,7 +162,7 @@ function FailedSubmit({ sub }) {
   );
 }
 
-function AcceptedSubmit({ sub, problemId, hasSolution, onSolution }) {
+function AcceptedSubmit({ sub, problemId, hasSolution, onSolution, next }) {
   const chips = [
     [Sparkles, sub.points ? `+${sub.points} points` : sub.alreadySolved ? 'Solved again' : '+0 points', true],
     sub.coins > 0 && [Coins, `+${sub.coins} coins`],
@@ -180,7 +181,7 @@ function AcceptedSubmit({ sub, problemId, hasSolution, onSolution }) {
         <div className="min-w-0 grow">
           <h3 className="m-0 text-[22px] leading-tight font-bold tracking-[-0.02em] text-success">Accepted</h3>
           <p className="m-0 text-[13px] text-muted">
-            All three tiers cleared · {sub.passedCount}/{sub.totalCount} tests · {sub.mode === 'strict' ? 'Strict' : 'Relaxed'}
+            All three tiers cleared{sub.totalCount ? ` · ${sub.passedCount}/${sub.totalCount} tests` : ''} · {sub.mode === 'strict' ? 'Strict' : 'Relaxed'}
             {sub.alreadySolved && ' · points count only on your first solve'}
           </p>
         </div>
@@ -211,11 +212,12 @@ function AcceptedSubmit({ sub, problemId, hasSolution, onSolution }) {
       {sub.dailyReward?.granted && <p className="relative mt-3 mb-0 text-[13px] font-semibold text-success">Today's daily problem: +{sub.dailyReward.coins} coins and your streak moved up.</p>}
 
       <div className="relative mt-4 flex flex-wrap gap-2">
-        <Link to="/problems" className="inline-flex h-9 items-center gap-1.5 rounded-pill bg-grad px-4 text-[13px] font-semibold text-on-accent no-underline shadow-btn"><Zap size={15} aria-hidden="true" />Next problem</Link>
+        <Link to={next ? `/solve/${next.id}` : '/problems'} className="inline-flex h-9 max-w-full items-center gap-1.5 rounded-pill bg-grad px-4 text-[13px] font-semibold text-on-accent no-underline shadow-btn"><Zap size={15} className="shrink-0" aria-hidden="true" /><span className="truncate">{next ? `Next: ${next.title}` : 'Pick another problem'}</span></Link>
+        {next && <Link to="/problems" className="inline-flex h-9 items-center rounded-pill border border-line-strong bg-card-2 px-4 text-[13px] font-semibold text-fg no-underline hover:border-accent">All problems</Link>}
         {hasSolution && (
           <button type="button" onClick={onSolution} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-pill border border-line-strong bg-card-2 px-4 text-[13px] font-semibold text-fg hover:border-accent"><BookOpen size={15} aria-hidden="true" />Read the solution</button>
         )}
-        <Link to={`/problems/${problemId}/result`} state={{ submission: sub }} className="inline-flex h-9 items-center gap-1.5 rounded-pill border border-line-strong bg-card-2 px-4 text-[13px] font-semibold text-fg no-underline hover:border-accent">Full report</Link>
+        <Link to={`/problems/${problemId}/result?s=${encodeURIComponent(sub.id ?? '')}`} state={{ submission: sub }} className="inline-flex h-9 items-center gap-1.5 rounded-pill border border-line-strong bg-card-2 px-4 text-[13px] font-semibold text-fg no-underline hover:border-accent">Full report</Link>
         <Link to="/profile#share" className="inline-flex h-9 items-center gap-1.5 rounded-pill px-3 text-[13px] font-semibold text-muted no-underline hover:text-fg"><Share2 size={15} aria-hidden="true" />Share</Link>
       </div>
     </div>
@@ -238,7 +240,7 @@ function Judging({ submitting }) {
 /**
  * view: 'tests' | 'result'. The drawer body scrolls; the header stays put.
  */
-export function ResultDrawer({ p, problemId, view, setView, open, onToggle, run, submit, lastSubmit, onSolution, signedIn, handle }) {
+export function ResultDrawer({ p, problemId, view, setView, open, onToggle, run, submit, lastSubmit, onSolution, signedIn, onSignIn, next, handle }) {
   const busy = run.isPending || submit.isPending;
   const error = run.error ?? submit.error;
   const status = busy ? 'busy' : error ? 'bad' : lastSubmit ? (lastSubmit.verdict === 'accepted' ? 'ok' : 'bad') : run.data ? (run.data.passed ? 'ok' : 'bad') : null;
@@ -283,7 +285,7 @@ export function ResultDrawer({ p, problemId, view, setView, open, onToggle, run,
             </div>
           ) : lastSubmit ? (
             lastSubmit.verdict === 'accepted' ? (
-              <AcceptedSubmit sub={lastSubmit} problemId={problemId} hasSolution={p.explanation?.length > 0} onSolution={onSolution} />
+              <AcceptedSubmit sub={lastSubmit} problemId={problemId} hasSolution={p.explanation?.length > 0} onSolution={onSolution} next={next} />
             ) : (
               <FailedSubmit sub={lastSubmit} />
             )
@@ -293,6 +295,7 @@ export function ResultDrawer({ p, problemId, view, setView, open, onToggle, run,
             <div className="grid place-items-center gap-2 py-6 text-center">
               <span className="grid size-10 place-items-center rounded-full bg-fill text-subtle"><Cpu size={18} aria-hidden="true" /></span>
               <p className="m-0 text-[13px] text-muted">{signedIn ? <>Run the samples or submit, and the result shows up here.</> : <>Sign in to run and submit. Results show up here.</>}</p>
+              {!signedIn && <button type="button" onClick={onSignIn} className="cursor-pointer text-[13px] font-semibold text-accent-text underline underline-offset-2">Sign in</button>}
             </div>
           )}
         </div>

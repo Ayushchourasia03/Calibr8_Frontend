@@ -3,10 +3,8 @@ import { MONACO_LANG } from '@/config';
 import { useTheme } from '@/theme/ThemeProvider';
 import { CodeView } from '@/components/ui';
 
-// Monaco is ~2 MB: load it only when an editor is on screen (PRD §10).
-// Note: @monaco-editor/react loads Monaco from a CDN by default. For a strict
-// Content-Security-Policy, self-host it with loader.config({ monaco }) (open question in the PRD).
-const Monaco = lazy(() => import('@monaco-editor/react'));
+// Monaco is large: load it only when an editor is on screen (PRD §10). It ships with the app, see ./monaco.js.
+const Monaco = lazy(() => import('./monaco'));
 
 /** Monaco only takes #rrggbb(aa); turn any CSS colour into that through the browser. */
 function hex(color, fallback) {
@@ -78,6 +76,29 @@ export function CodeEditor({ value, onChange, language = 'Python3', strict = fal
     const id = requestAnimationFrame(() => applyEditorTheme(monacoRef.current, theme, activeSkin));
     return () => cancelAnimationFrame(id);
   }, [theme, activeSkin]);
+  // The editor owns the text. What it reports comes back as `value` a moment later, and writing that
+  // echo in again would undo keys typed in between, so only text from outside (a reset, another
+  // language, a loaded draft) is written.
+  const editorRef = useRef(null);
+  const echoes = useRef([]);
+  const writing = useRef(false); // true while we write, so a reset is not reported as typing
+  const wanted = useRef(value);
+  useEffect(() => {
+    wanted.current = value;
+    const at = echoes.current.indexOf(value);
+    if (at >= 0) {
+      echoes.current.splice(0, at + 1);
+      return;
+    }
+    echoes.current = [];
+    const editor = editorRef.current;
+    const next = value ?? '';
+    if (!editor || editor.getValue() === next) return;
+    writing.current = true;
+    editor.executeEdits('outside', [{ range: editor.getModel().getFullModelRange(), text: next, forceMoveMarkers: true }]);
+    editor.pushUndoStop();
+    writing.current = false;
+  }, [value]);
   const options = {
     fontSize: 14,
     fontFamily: '"JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace',
@@ -88,6 +109,7 @@ export function CodeEditor({ value, onChange, language = 'Python3', strict = fal
     readOnly,
     ariaLabel: label,
     automaticLayout: true,
+    editContext: false, // type through a real text area: shortcuts, strict-mode paste rules and screen readers expect one
     ...(strict && {
       quickSuggestions: false,
       suggestOnTriggerCharacters: false,
@@ -106,14 +128,23 @@ export function CodeEditor({ value, onChange, language = 'Python3', strict = fal
       <Monaco
         height={height}
         language={MONACO_LANG[language] ?? language.toLowerCase()}
-        value={value}
-        onChange={(v) => onChange?.(v ?? '')}
+        defaultValue={value}
+        onChange={(v = '') => {
+          if (writing.current) return;
+          echoes.current.push(v);
+          onChange?.(v);
+        }}
         theme={`c8-${activeSkin}-${theme}`}
         beforeMount={(monaco) => {
           monacoRef.current = monaco;
           applyEditorTheme(monaco, theme, activeSkin);
         }}
-        onMount={onMount}
+        onMount={(editor, monaco) => {
+          editorRef.current = editor;
+          const text = wanted.current ?? '';
+          if (editor.getValue() !== text) editor.setValue(text); // it changed while Monaco loaded
+          onMount?.(editor, monaco);
+        }}
         options={options}
         loading={fallback}
       />

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { Check, Coins, Flame, Gem, Share2, X, Zap } from 'lucide-react';
 import { useProblem, useProblems, useReflection, useSubmission } from '@/api/hooks';
 import { attemptLog } from '@/lib/localData';
@@ -46,8 +46,10 @@ export function ResultPage() {
   const { problemId } = useParams();
   const { state } = useLocation();
   const p = useProblem(problemId).data;
-  const latestId = state?.submission?.id ?? attemptLog.list(problemId)[0]?.id;
-  const subQ = useSubmission(latestId, state?.submission);
+  // the submission id is in the address, so a result can be reloaded, bookmarked or opened from history
+  const [params] = useSearchParams();
+  const latestId = params.get('s') || state?.submission?.id || attemptLog.list(problemId)[0]?.id;
+  const subQ = useSubmission(latestId, state?.submission?.id === latestId ? state.submission : undefined);
   const sub = subQ.data;
   const similar = useProblems(p ? { topic: p.topic.name } : undefined).data?.items?.filter((x) => x.id !== problemId).slice(0, 3) ?? [];
   const reflection = useReflection();
@@ -80,7 +82,7 @@ export function ResultPage() {
               {sub.points ? `+${sub.points} points` : accepted && sub.alreadySolved ? 'Solved again' : '+0 points'}
             </p>
             <p className="m-0 text-muted">
-              {sub.mode === 'strict' ? 'Strict mode' : 'Relaxed mode'} · {sub.passedCount} of {sub.totalCount} tests passed
+              {sub.mode === 'strict' ? 'Strict mode' : 'Relaxed mode'}{sub.totalCount ? ` · ${sub.passedCount ?? 0} of ${sub.totalCount} tests passed` : ''}
               {accepted && sub.alreadySolved && ' · points are only given for the first solve'}
             </p>
           </div>
@@ -99,7 +101,7 @@ export function ResultPage() {
             <CardHead title="Tiers" sub="Each tier uses bigger tests. A tier counts only when every test in it passes." />
             <TierLadder rungs={rungs} />
             <div className="mt-4 rounded-md border border-line bg-code px-4 py-3 font-mono text-[13px] leading-loose text-code-fg">
-              tests {sub.passedCount}/{sub.totalCount} · slowest {sub.time ?? '—'} · memory {sub.memoryKb ? `${Math.round(sub.memoryKb / 1024)} MB` : '—'}
+              {sub.totalCount ? `tests ${sub.passedCount ?? 0}/${sub.totalCount} · ` : ''}slowest {sub.time ?? '—'} · memory {sub.memoryKb ? `${Math.round(sub.memoryKb / 1024)} MB` : '—'}
               {sub.failure?.message && <><br /><span className="text-muted">{sub.failure.message}</span></>}
             </div>
           </Card>

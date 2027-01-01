@@ -1,7 +1,8 @@
 import { ApiError, USE_MOCKS, api, beacon } from './client';
 import * as A from './adapters';
 import { getToken, setToken } from '@/lib/session';
-import { attemptLog, drafts, notes, setLocalUser, strictConsent } from '@/lib/localData';
+import { buildRevision } from '@/lib/revision';
+import { adoptGuestDrafts, attemptLog, deviceHistory, drafts, notes, setLocalUser, strictConsent } from '@/lib/localData';
 
 /*
  * Every call the front end makes.
@@ -45,9 +46,20 @@ const toStoreTheme = (t) => ({
 
 const pickAcademic = (u) => (u ? { college: u.college, branch: u.branch, batch: u.batch, state: u.state, country: u.country } : {});
 
+/** Level saves rewrite the whole list on the server, so they queue: two quick clicks never overwrite each other. */
+let levelQueue = Promise.resolve();
+async function saveLevel(slug, level) {
+  const status = await api.get('/onboarding/status');
+  const sel = new Map((status.user.topics ?? []).map((ut) => [ut.topic.slug, String(ut.level).toLowerCase()]));
+  sel.set(slug, level);
+  await api.post('/onboarding', { topicSelections: [...sel].map(([topicId, lv]) => ({ topicId, level: lv })) });
+  return { slug, level };
+}
+
 async function signedIn(res) {
-  setToken(res.token);
+  adoptGuestDrafts(res.user?.id); // before the token: pages refetch as soon as it is set
   setLocalUser(res.user?.id);
+  setToken(res.token);
   return { onboarded: !!res.user?.onboarded, isNewUser: !!res.isNewUser, rewards: res.rewards };
 }
 
@@ -56,9 +68,9 @@ const real = {
   async me() {
     if (!getToken()) return null;
     // /auth/me has the header stats (and grants the daily login coin); /users/me adds college, branch, batch, state, country
-    const [me, profile, daily] = await Promise.all([api.get('/auth/me'), api.get('/users/me').catch(() => null), api.get('/daily-problem').catch(() => null)]);
+    const [me, profile] = await Promise.all([api.get('/auth/me'), api.get('/users/me').catch(() => null)]);
     setLocalUser(me.user.id);
-    return { ...A.toMe({ ...me, user: { ...profile?.user, ...me.user, ...pickAcademic(profile?.user) } }, daily), strictConsentAt: strictConsent.get() };
+    return { ...A.toMe({ ...me, user: { ...profile?.user, ...me.user, ...pickAcademic(profile?.user) } }), strictConsentAt: strictConsent.get() };
   },
   login: (email, password) => api.post('/auth/login', { email, password }, { auth: false }).then(signedIn),
   register: (name, email, password) => api.post('/auth/register', { name, email, password }, { auth: false }).then(signedIn),
@@ -130,12 +142,10 @@ const real = {
   /** levels: { [calibration topic slug]: 'easy' | 'medium' | 'hard' } */
   onboarding: ({ levels, bar }) =>
     api.post('/onboarding', { difficulty: bar ?? 'easy', topicSelections: Object.entries(levels ?? {}).map(([topicId, level]) => ({ topicId, level })) }),
-  async setLevel(slug, level) {
-    const status = await api.get('/onboarding/status');
-    const sel = new Map((status.user.topics ?? []).map((ut) => [ut.topic.slug, String(ut.level).toLowerCase()]));
-    sel.set(slug, level);
-    await api.post('/onboarding', { topicSelections: [...sel].map(([topicId, lv]) => ({ topicId, level: lv })) });
-    return { slug, level };
+  setLevel(slug, level) {
+    const saved = levelQueue.then(() => saveLevel(slug, level));
+    levelQueue = saved.catch(() => {});
+    return saved;
   },
 
   // ---------- daily ----------
@@ -144,7 +154,7 @@ const real = {
     return A.toDaily(d, h?.history ?? []);
   },
   dailyRecommendation: () => api.post('/ananya/daily-recommendation'),
-  revision: () => preview('GET', '/revision'),
+  revision: async () => buildRevision(deviceHistory()), // the backend keeps no revision queue yet
 
   // ---------- problems ----------
   async problems(query = {}) {
@@ -159,9 +169,10 @@ const real = {
   },
   problemCompanies: (id) => api.get(`/problems/${encodeURIComponent(id)}/companies`),
   async problem(id) {
-    // the detail has no topic or acceptance; the catalogue row (cached by the API) does
-    const [res, catalogue] = await Promise.all([api.get(`/problems/${encodeURIComponent(id)}`), api.get('/problems').catch(() => null)]);
-    const row = catalogue?.data.find((p) => p.slug === res.data.slug);
+    // the detail has no topic or acceptance; the list row does, so look up that one row by title
+    const res = await api.get(`/problems/${encodeURIComponent(id)}`);
+    const found = await api.get('/problems', { query: { search: res.data.title, page: 1, limit: 10 } }).catch(() => null);
+    const row = found?.data.find((p) => p.slug === res.data.slug);
     const detail = A.toProblemDetail({ ...res.data, topic: row?.topic, topicSlug: row?.topicSlug }, attemptLog.list(res.data.slug));
     return { ...detail, acceptance: row?.acceptanceRate == null ? null : row.acceptanceRate / 100, solved: !!row?.isSolved };
   },
@@ -235,14 +246,15 @@ const real = {
     return { scope, rows, around: [], me: mine ? { rank: mine.rank } : null, total: res.total ?? rows.length, nextPage: page < res.totalPages ? page + 1 : undefined };
   },
   async profile(handle = 'me') {
-    if (handle !== 'me') return preview('GET', `/profiles/${handle}`);
-    const [overview, catalogue, status] = await Promise.all([
+    // there is no public profile endpoint yet; never show someone else's numbers under this name
+    if (handle !== 'me') throw new ApiError({ status: 501, code: 'PROFILE_NOT_PUBLIC', message: 'Public profiles are not open yet.' });
+    const [overview, solvedPage, status] = await Promise.all([
       api.get('/users/me/overview'),
-      api.get('/problems'),
+      api.get('/problems', { query: { status: 'solved', page: 1, limit: 1 } }), // only the total is needed
       api.get('/onboarding/status').catch(() => null),
     ]);
     const me = A.toMe({ user: overview.user });
-    const solved = catalogue.data.filter((p) => p.isSolved).length;
+    const solved = solvedPage.total ?? 0;
     const topics = (status?.user?.topics ?? overview.user.topics ?? []).map((ut) => A.toTopic(ut.topic, ut.level));
     return {
       ...me,
@@ -253,12 +265,12 @@ const real = {
       activityTotal: overview.total ?? 0,
       activeDays: overview.activeDays ?? 0,
       badges: [
-        ['Award', 'First solve', solved >= 1],
-        ['Trophy', '10 problems', solved >= 10],
-        ['Flame', '7-day streak', me.longestStreak >= 7],
-        ['Coins', '500 coins', me.coins >= 500],
-        ['Gem', 'Rating 1,300', me.rating >= 1300],
-        ['Star', '30-day streak', me.longestStreak >= 30],
+        ['Award', 'First solve', solved >= 1, 'Solve one problem'],
+        ['Trophy', '10 problems', solved >= 10, `Solve 10 problems · ${Math.min(solved, 10)}/10`],
+        ['Flame', '7-day streak', me.longestStreak >= 7, `Daily question 7 days in a row · best ${Math.min(me.longestStreak, 7)}/7`],
+        ['Coins', '500 coins', me.coins >= 500, `Save up 500 coins · ${Math.min(me.coins, 500)}/500`],
+        ['Gem', 'Rating 1,300', me.rating >= 1300, `Reach a rating of 1,300 · now ${me.rating}`],
+        ['Star', '30-day streak', me.longestStreak >= 30, `Daily question 30 days in a row · best ${Math.min(me.longestStreak, 30)}/30`],
       ],
     };
   },
@@ -286,6 +298,8 @@ const real = {
   },
   purchase: (itemId) => api.post(`/themes/${encodeURIComponent(itemId)}/buy`),
   applyTheme: (slug) => api.put('/themes/apply', { slug }),
+  /** The theme this account has on, wherever it signs in. */
+  activeTheme: () => api.get('/themes/me'),
   coinBalance: () => api.get('/coins/balance'),
   createOrder: () => notAvailable('Buying coins with money'),
   order: () => notAvailable('Buying coins with money'),
@@ -313,6 +327,7 @@ const mock = {
   topics: () => api.get('/topics'),
   setLevel: (slug, level) => api.patch(`/topics/${slug}/level`, { level }),
   daily: () => api.get('/daily'),
+  activeTheme: async () => null,
   dailyRecommendation: async () => ({
     status: 'no_candidates',
     message: 'Daily recommendations are unavailable in mock mode.',

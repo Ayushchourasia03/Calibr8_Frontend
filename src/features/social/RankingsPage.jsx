@@ -265,7 +265,7 @@ function BoardArea({ scope, period, strictOnly, me, loc }) {
   const [query, setQuery] = useState('');
   const d = q.data;
   const body = useMemo(() => {
-    if (q.isPending) return <div className="h-[420px] animate-pulse rounded-xl bg-fill" />;
+    if (q.isPending) return <div className="h-[900px] animate-pulse rounded-xl bg-fill" />;
     if (q.isError && !d) return <ErrorState error={q.error} onRetry={q.refetch} />;
     const label = { college: 'college', state: 'state', batch: 'batch', country: 'country' }[d.missingField];
     if (d.needsSignIn) return <Card><EmptyState title="Sign in to see this board" action={<Button to={signInPath(loc)}>Log in</Button>}>Regional boards compare you with people from your own college, state or batch.</EmptyState></Card>;
@@ -287,8 +287,8 @@ function BoardArea({ scope, period, strictOnly, me, loc }) {
         )}
       </div>
       <aside className="flex flex-col gap-5 lg:sticky lg:top-[94px]">
-        {!body && d?.rows?.length > 0 && <TierSpread rows={d.rows} />}
         <HowItWorks />
+        {!body && d?.rows?.length > 0 && <TierSpread rows={d.rows} />}
       </aside>
     </div>
   );

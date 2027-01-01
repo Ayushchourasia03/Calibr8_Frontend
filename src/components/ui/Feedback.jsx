@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, Sparkles, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './Button';
 
@@ -44,9 +44,26 @@ export function ErrorState({ error, onRetry }) {
     <div className="grid place-items-center rounded-lg border border-dashed border-line-strong px-4 py-12 text-center text-muted" role="alert">
       <XCircle size={28} className="mb-3 text-danger" aria-hidden="true" />
       <p className="font-semibold text-fg">{error?.message ?? 'Something went wrong.'}</p>
-      {error?.requestId && <p className="text-xs">Request id: {error.requestId}</p>}
+      {(error?.code || error?.requestId) && (
+        <details className="mt-1 text-xs">
+          <summary className="cursor-pointer">Details for support</summary>
+          <p className="m-0 mt-1 font-mono">{[error.code, error.status ? `HTTP ${error.status}` : null, error.requestId && `request ${error.requestId}`].filter(Boolean).join(' · ')}</p>
+        </details>
+      )}
       {onRetry && <Button variant="ghost" size="sm" className="mt-3" onClick={onRetry}>Try again</Button>}
     </div>
+  );
+}
+
+/**
+ * Marks a page whose content is an example because the live version is still being built.
+ * Say what is coming, never pretend the numbers are the student's own.
+ */
+export function PreviewNote({ title = 'Coming soon: this is an example', children, className }) {
+  return (
+    <Banner icon={Sparkles} className={cn('mb-5', className)} role="note">
+      <b>{title}.</b> <span className="text-muted">{children}</span>
+    </Banner>
   );
 }
 

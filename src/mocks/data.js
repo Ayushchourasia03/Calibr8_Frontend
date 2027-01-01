@@ -31,7 +31,6 @@ export const me = {
   successRate: 0.71,
   freeDryRuns: 0,
   demotionShieldDays: 5,
-  dailyDone: true,
   publicProfile: true,
   showOnBoards: true,
   accommodation: false,
@@ -215,10 +214,10 @@ export const revision = {
     { problemId: 'island-counter', title: 'Island Counter', topic: 'Graphs', last: 'Runtime error', due: 'in 6 days', interval: 7 },
   ],
   mistakes: [
-    { text: 'Off-by-one when shrinking the window', problem: 'Longest Calm Window', kind: 'Wrong answer', when: '2 days ago' },
-    { text: 'Forgot to clear stale indices from the deque', problem: 'Calm Window II', kind: 'Wrong answer', when: '4 days ago' },
-    { text: 'Recomputed sums inside the loop (O(n²))', problem: 'Twin Ledger Sum', kind: 'Time limit', when: '1 week ago' },
-    { text: 'Missing base case for n = 0', problem: 'Staircase Ways', kind: 'Runtime error', when: '1 week ago' },
+    { text: 'Off-by-one when shrinking the window', problemId: 'longest-calm-window', problem: 'Longest Calm Window', kind: 'Wrong answer', when: '2 days ago' },
+    { text: 'Forgot to clear stale indices from the deque', problemId: 'calm-window-ii', problem: 'Calm Window II', kind: 'Wrong answer', when: '4 days ago' },
+    { text: 'Recomputed sums inside the loop (O(n²))', problemId: 'twin-ledger-sum', problem: 'Twin Ledger Sum', kind: 'Time limit', when: '1 week ago' },
+    { text: 'Missing base case for n = 0', problemId: 'staircase-ways', problem: 'Staircase Ways', kind: 'Runtime error', when: '1 week ago' },
   ],
   notes: [
     { problemId: 'longest-calm-window', title: 'Longest Calm Window', topic: 'Sliding window', text: 'Two deques: one decreasing for max, one increasing for min. Pop from the front when the index leaves the window.' },
@@ -248,7 +247,7 @@ export const practiceSet = [
   { id: 'q1', type: 'mcq', area: 'OOPs', prompt: 'Which access modifier makes a member visible only inside its own class?', options: ['public', 'protected', 'private', 'default (package)'], answer: 2, explain: '`private` limits access to the declaring class.' },
   { id: 'q2', type: 'predict', area: 'Python basics', prompt: 'Predict the output', code: 'x = [1, 2, 3]\ny = x\ny.append(4)\nprint(len(x))', options: ['3', '4', 'Error', 'None'], answer: 1, explain: '`y` and `x` are the same list; assignment does not copy.' },
   { id: 'q3', type: 'bug', area: 'Arrays', prompt: 'Spot the bug: which line breaks for an empty array?', code: 'def largest(a):\n    best = a[0]\n    for x in a:\n        best = max(best, x)\n    return best', options: ['Line 2', 'Line 3', 'Line 4', 'Line 5'], answer: 0, explain: '`a[0]` raises an IndexError when the array is empty.' },
-  { id: 'q4', type: 'blank', area: 'DBMS', prompt: 'A transaction either fully happens or not at all. This property is called ____.', answerText: 'atomicity', explain: 'Atomicity is the A in ACID.' },
+  { id: 'q4', type: 'blank', area: 'DBMS', prompt: 'A transaction either fully happens or not at all. This property is called ____.', answerText: 'atomicity', accept: ['atomic', 'atomicity property'], hint: 'Think of the A in ACID.', explain: 'Atomicity is the A in ACID.' },
   { id: 'q5', type: 'mcq', area: 'Quantitative', prompt: 'A train 240 m long passes a pole in 12 seconds. How long does it take to pass a 360 m platform?', options: ['18 s', '24 s', '30 s', '36 s'], answer: 2, explain: 'Speed 20 m/s; distance 600 m; 600 ÷ 20 = 30 s.', seeded: true },
 ];
 
@@ -285,6 +284,12 @@ export const algorithmDetail = {
   tradeoffs: [['Linear scan', 'O(n)', 'O(1)', 'Unsorted, or tiny inputs'], ['Iterative binary search', 'O(log n)', 'O(1)', 'Default choice'], ['Recursive binary search', 'O(log n)', 'O(log n)', 'Clearer for some proofs']],
   mistakes: ['`(lo + hi) / 2` can overflow in fixed-width languages; use `lo + (hi − lo) / 2`.', 'Mixing `hi = mid` with `while lo <= hi` causes infinite loops.', 'Searching an array that is not actually sorted.'],
   practice: [['peak-finder', 'Peak Finder', 'medium'], ['first-bad-build', 'First Bad Build', 'easy'], ['rotated-readings', 'Rotated Readings', 'medium'], ['minimum-ship-capacity', 'Minimum Ship Capacity', 'hard']],
+};
+
+/** Roadmap topic each algorithm belongs to, for practice links. */
+export const algorithmTopic = {
+  Searching: 'binary-search', Sorting: 'sorting', Graphs: 'graph', 'Dynamic programming': 'dynamic-programming', 'Arrays and strings': 'sliding-window', 'Data structures': 'tree',
+  'prefix-sums': 'array', kadane: 'array', kmp: 'string', 'monotonic-stack': 'stack-and-queue', 'monotonic-deque': 'stack-and-queue',
 };
 
 export const video = {
@@ -345,8 +350,8 @@ export const myRanks = { global: 21480, india: 9312, state: 1408, college: 216, 
 export const ratingHistory = [1200, 1150, 1090, 1060, 1085, 1102, 1096, 1120, 1131, 1128, 1150, 1163, 1158, 1176, 1184];
 
 export const badges = [
-  ['Flame', '10-day streak', true], ['Award', 'First Tier 3', true], ['ShieldCheck', '10 verified', true],
-  ['Layers', 'Sliding window 30', false], ['Globe', 'Explorer', false], ['Trophy', 'College top 100', false],
+  ['Flame', '10-day streak', true, 'Daily question 10 days in a row'], ['Award', 'First Tier 3', true, 'Clear all three tiers once'], ['ShieldCheck', '10 verified', true, '10 solves in strict mode'],
+  ['Layers', 'Sliding window 30', false, 'Solve 30 sliding window problems · 9/30'], ['Globe', 'Explorer', false, 'Finish every topic’s sample set · 4/9'], ['Trophy', 'College top 100', false, 'Reach the top 100 in your college'],
 ];
 
 export const store = {

@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { ArrowRight, Code2, Compass, Eye, EyeOff, Globe, Lock, Mail } from 'lucide-react';
+import { ArrowRight, Compass, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { useLogin, useRegister } from '@/api/hooks';
 import { USE_MOCKS } from '@/api/client';
-import { Banner, Button, Card, Field, Input, Tabs } from '@/components/ui';
+import { Banner, Button, Card, Field, GithubIcon, GoogleIcon, Input, Tabs, useToast } from '@/components/ui';
 import { safeNext } from '@/lib/auth';
 import { startOAuth } from '@/lib/oauth';
 import { loginSchema, signupSchema } from './schemas';
@@ -27,8 +27,8 @@ function SocialButtons({ next }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-2.5">
-        <Button variant="ghost" loading={busy === 'google'} disabled={!!busy || USE_MOCKS} onClick={() => go('google')}><Globe size={18} aria-hidden="true" /> Google</Button>
-        <Button variant="ghost" loading={busy === 'github'} disabled={!!busy || USE_MOCKS} onClick={() => go('github')}><Code2 size={18} aria-hidden="true" /> GitHub</Button>
+        <Button variant="ghost" loading={busy === 'google'} disabled={!!busy || USE_MOCKS} onClick={() => go('google')}><GoogleIcon /> Google</Button>
+        <Button variant="ghost" loading={busy === 'github'} disabled={!!busy || USE_MOCKS} onClick={() => go('github')}><GithubIcon /> GitHub</Button>
       </div>
       {error && <Banner tone="danger" className="mt-3">{error}</Banner>}
     </>
@@ -51,8 +51,12 @@ function AuthForm({ mode, onDone }) {
   const login = useLogin();
   const signup = useRegister();
   const m = mode === 'signup' ? signup : login;
+  const toast = useToast();
   const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(mode === 'signup' ? signupSchema : loginSchema) });
-  const submit = handleSubmit(async ({ name, email, password }) => onDone(await m.mutateAsync({ name, email, password })));
+  const submit = handleSubmit(async ({ name, email, password }) => {
+    const res = await m.mutateAsync({ name, email, password }).catch(() => null); // the banner shows the reason
+    if (res) onDone(res);
+  });
   return (
     <form onSubmit={submit} noValidate>
       {mode === 'signup' && (
@@ -61,16 +65,22 @@ function AuthForm({ mode, onDone }) {
       <Field label="Email" error={errors.email?.message}>
         {(a) => <Input {...a} icon={Mail} type="email" autoComplete="email" placeholder="you@college.edu" {...register('email')} />}
       </Field>
-      <Field label="Password" error={errors.password?.message} hint={mode === 'signup' ? 'At least 8 characters. Avoid common passwords.' : undefined}>
+      <Field label="Password" error={errors.password?.message} hint={mode === 'signup' && !errors.password ? 'At least 8 characters. Avoid common passwords.' : undefined}>
         {(a) => <PasswordInput {...a} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} placeholder={mode === 'signup' ? 'Create a password' : 'Your password'} field={register('password')} />}
       </Field>
       {mode === 'signup' && (
         <div className="mb-4">
-          <label className="flex items-center gap-2 text-[13px]">
-            <input type="checkbox" className="size-4 accent-accent" {...register('terms')} /> I agree to the <Link to="/terms">terms</Link> and <Link to="/privacy">privacy policy</Link>.
+          <label className="flex items-start gap-2 text-[13px]">
+            <input type="checkbox" className="mt-0.5 size-4 accent-accent" {...register('terms')} />
+            <span>I agree to the <Link to="/terms">terms</Link> and <Link to="/privacy">privacy policy</Link>.</span>
           </label>
           {errors.terms && <p role="alert" className="mt-1 text-xs text-danger">{errors.terms.message}</p>}
         </div>
+      )}
+      {mode === 'login' && (
+        <p className="-mt-2 mb-4 text-right text-[13px]">
+          <button type="button" className="cursor-pointer font-semibold text-accent-text" onClick={() => toast('Password reset by email is coming soon. If you signed up with Google or GitHub, use that button above.', { tone: 'info' })}>Forgot password?</button>
+        </p>
       )}
       {m.isError && <Banner tone="danger" className="mb-3">{m.error.message}</Banner>}
       <Button type="submit" size="lg" block loading={m.isPending}>{mode === 'signup' ? 'Create account' : 'Log in'} <ArrowRight size={18} aria-hidden="true" /></Button>
@@ -81,21 +91,22 @@ function AuthForm({ mode, onDone }) {
 export function AuthPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const mode = params.get('mode') === 'login' ? 'login' : 'signup';
+  // someone sent here from a page of the app most likely has an account
+  const mode = params.get('mode') ?? (params.has('next') ? 'login' : 'signup');
   const next = safeNext(params.get('next'));
   const done = (res) => navigate(res?.onboarded ? next : '/onboarding', { replace: true });
   const switchTo = (m) => {
     const n = new URLSearchParams(params);
-    if (m === 'login') n.set('mode', 'login'); else n.delete('mode');
+    n.set('mode', m);
     setParams(n, { replace: true });
   };
   return (
     <div className="flex min-h-[calc(100vh-90px)] flex-col items-center justify-center px-4 py-8">
-      <LogoMark size={52} animate className="mb-5 drop-shadow-[0_14px_36px_rgba(47,139,255,.45)]" title="Calibr8" />
+      <LogoMark size={52} animate className="mb-5 drop-shadow-[0_14px_36px_color-mix(in_srgb,var(--accent)_30%,transparent)]" title="Calibr8" />
       <Card className="w-[min(460px,100%)] animate-rise">
         <Tabs
           label="Sign up or log in"
-          value={mode}
+          value={mode === 'login' ? 'login' : 'signup'}
           onChange={switchTo}
           tabs={[
             {
@@ -104,11 +115,10 @@ export function AuthPage() {
               content: (
                 <>
                   <h1 className="text-[30px]">Create your account</h1>
-                  <p className="text-muted">No entry test. You will get your first question in under a minute.</p>
+                  <p className="mb-5 text-muted">No entry test. You will get your first question in under a minute.</p>
                   <SocialButtons next={next} />
                   <Divider />
                   <AuthForm mode="signup" onDone={done} />
-                  <p className="mt-4 mb-0 text-center text-[13px] text-muted">Already have an account? <button type="button" className="cursor-pointer font-semibold text-accent-text" onClick={() => switchTo('login')}>Log in</button></p>
                 </>
               ),
             },
@@ -118,11 +128,10 @@ export function AuthPage() {
               content: (
                 <>
                   <h1 className="text-[30px]">Welcome back</h1>
-                  <p className="text-muted">Your daily question is waiting.</p>
+                  <p className="mb-5 text-muted">Your daily question is waiting.</p>
                   <SocialButtons next={next} />
                   <Divider />
                   <AuthForm mode="login" onDone={done} />
-                  <p className="mt-4 mb-0 text-center text-[13px] text-muted">New here? <button type="button" className="cursor-pointer font-semibold text-accent-text" onClick={() => switchTo('signup')}>Create an account</button></p>
                 </>
               ),
             },

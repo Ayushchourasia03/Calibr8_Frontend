@@ -7,7 +7,8 @@ import {
   useUpvoteGithubProject,
   useUpdateGithubProject,
 } from '@/api/hooks';
-import { Banner, Button, Card, CardHead, EmptyState, Skeleton, Tag } from '@/components/ui';
+import { Banner, Button, Card, CardHead, EmptyState, Modal, Skeleton, Tag } from '@/components/ui';
+import { safeHttpUrl } from '@/lib/utils';
 
 const EMPTY_FORM = {
   repoFullName: '',
@@ -100,6 +101,7 @@ export function GithubProjectsPanel({
   const remove = useDeleteGithubProject();
   const upvote = useUpvoteGithubProject();
   const [editing, setEditing] = useState(null);
+  const [removing, setRemoving] = useState(null);
   const projects = useMemo(() => projectsQuery.data || NO_PROJECTS, [projectsQuery.data]);
   const selectable = useMemo(() => {
     const featured = new Set(projects.map((project) => project.repoFullName.toLowerCase()));
@@ -129,10 +131,6 @@ export function GithubProjectsPanel({
     setEditing(project.id);
   }
 
-  function deleteProject(project) {
-    if (window.confirm(`Remove "${project.title}" from your profile?`)) remove.mutate(project.id);
-  }
-
   return (
     <Card className="mb-6">
       <CardHead title="GitHub projects">
@@ -157,13 +155,13 @@ export function GithubProjectsPanel({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="mb-1 truncate text-base font-semibold">{project.title}</h3>
-                    <a className="inline-flex items-center gap-1 text-xs text-muted hover:text-fg" href={project.repo?.url || `https://github.com/${project.repoFullName}`} target="_blank" rel="noreferrer">
+                    <a className="inline-flex items-center gap-1 text-xs text-muted hover:text-fg" href={safeHttpUrl(project.repo?.url) ?? `https://github.com/${project.repoFullName}`} target="_blank" rel="noreferrer">
                       <Github size={12} aria-hidden="true" /> {project.repoFullName} <ExternalLink size={11} aria-hidden="true" />
                     </a>
                   </div>
                   {editable && <div className="flex shrink-0 gap-1">
                     <Button size="sm" variant="ghost" onClick={() => startEdit(project)}>Edit</Button>
-                    <Button size="sm" variant="ghost" aria-label={`Remove ${project.title}`} onClick={() => deleteProject(project)}><Trash2 size={14} aria-hidden="true" /></Button>
+                    <Button size="sm" variant="ghost" aria-label={`Remove ${project.title}`} onClick={() => { remove.reset(); setRemoving(project); }}><Trash2 size={14} aria-hidden="true" /></Button>
                   </div>}
                 </div>
                 {project.description && <p className="mt-3 mb-0 text-sm text-muted">{project.description}</p>}
@@ -173,7 +171,7 @@ export function GithubProjectsPanel({
                   <span>{project.upvotes ?? 0} upvotes</span>
                   {!editable && viewerCanUpvote && <Button size="sm" variant="ghost" loading={upvote.isPending} aria-pressed={!!project.viewerUpvoted} onClick={() => upvote.mutate(project.id)}>{project.viewerUpvoted ? 'Upvoted' : 'Upvote'}</Button>}
                   {!editable && !viewerSignedIn && <span>Sign in to upvote</span>}
-                  {project.demoUrl && <a className="inline-flex items-center gap-1 text-accent hover:underline" href={project.demoUrl} target="_blank" rel="noreferrer">Live demo <ExternalLink size={11} aria-hidden="true" /></a>}
+                  {safeHttpUrl(project.demoUrl) && <a className="inline-flex items-center gap-1 text-accent hover:underline" href={safeHttpUrl(project.demoUrl)} target="_blank" rel="noreferrer">Live demo <ExternalLink size={11} aria-hidden="true" /></a>}
                 </div>
               </div>
             </article>
@@ -191,6 +189,11 @@ export function GithubProjectsPanel({
       />}
       {editable && projects.length >= 12 && <p className="mt-3 mb-0 text-xs text-muted">You have reached the 12-project showcase limit.</p>}
       {editable && editing === 'new' && selectable.length === 0 && <Banner tone="warn" className="mt-3">All eligible public repositories are already featured.</Banner>}
+      <Modal open={!!removing} onClose={() => setRemoving(null)} title={removing && `Remove ${removing.title}?`} size="sm"
+        footer={<><Button variant="ghost" onClick={() => setRemoving(null)}>Keep it</Button><Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate(removing.id, { onSuccess: () => setRemoving(null) })}>Remove</Button></>}>
+        <p className="m-0 text-muted">It leaves your profile with its upvotes. The repository on GitHub is not touched.</p>
+        {remove.isError && <Banner tone="danger" className="mt-3">{remove.error.message}</Banner>}
+      </Modal>
     </Card>
   );
 }

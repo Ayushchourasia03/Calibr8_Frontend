@@ -56,7 +56,7 @@ export function useHotkey(combo, handler, { enabled = true, allowInInputs = fals
     const key = parts.pop();
     const onKey = (e) => {
       const t = e.target;
-      if (!allowInInputs && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
+      if (!allowInInputs && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName) || t.closest?.('.monaco-editor'))) return;
       const mod = e.ctrlKey || e.metaKey;
       if (parts.includes('mod') !== mod) return;
       if (parts.includes('alt') !== e.altKey) return;
@@ -99,19 +99,23 @@ export function useCountdown(seconds) {
  *   const gate = useSignInGate();
  *   <Button onClick={gate(start)}>Start</Button>
  */
-export function useSignInGate() {
-  const { data: me } = useMe();
+export function useSignInGate({ onGuest } = {}) {
+  const { data: me, refetch } = useMe();
   const navigate = useNavigate();
   const loc = useLocation();
+  const guest = useRef(onGuest);
+  useEffect(() => {
+    guest.current = onGuest;
+  });
   return useCallback(
     (fn) =>
-      (...args) => {
-        if (!me) {
-          navigate(signInPath(loc));
-          return undefined;
-        }
-        return fn(...args);
+      async (...args) => {
+        // still asking the server who this is: wait for the answer, never guess "guest"
+        const who = me === undefined ? (await refetch()).data : me;
+        if (who) return fn(...args);
+        if (who === null) (guest.current ?? (() => navigate(signInPath(loc))))();
+        return undefined; // the server did not answer: stay put, the page shows the error
       },
-    [me, navigate, loc],
+    [me, refetch, navigate, loc],
   );
 }

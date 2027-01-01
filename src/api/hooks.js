@@ -46,7 +46,9 @@ export const useMe = () =>
 export const useTopics = () => useQuery({ queryKey: qk.topics, queryFn: E.topics });
 export const useDaily = () => useQuery({ queryKey: qk.daily, queryFn: E.daily });
 export const useRevision = (opts) => useQuery({ queryKey: qk.revision, queryFn: E.revision, ...opts });
-export const useProblems = (q) => useQuery({ queryKey: qk.problems(q), queryFn: () => E.problems(q), placeholderData: (prev) => prev });
+export const useProblems = (q, opts) => useQuery({ queryKey: qk.problems(q), queryFn: () => E.problems(q), placeholderData: (prev) => prev, ...opts });
+/** The whole problem list, for progress and topic counts. One shared copy, refreshed after a submit. */
+export const useAllProblems = () => useQuery({ queryKey: qk.problems({}), queryFn: () => E.problems({}), staleTime: 5 * 60_000 });
 export const useProblem = (id) => useQuery({ queryKey: qk.problem(id), queryFn: () => E.problem(id), enabled: !!id });
 export const useProblemCompanies = (id) => useQuery({ queryKey: ['problem-companies', id], queryFn: () => E.problemCompanies(id), enabled: !!id, staleTime: 5 * 60_000 });
 export const useSqlProblem = (id) => useQuery({ queryKey: qk.sql(id), queryFn: () => E.sqlProblem(id), enabled: !!id });
@@ -86,6 +88,12 @@ export const useOlderCoinHistory = (start, newest) =>
     getNextPageParam: (last) => last.nextOffset,
     enabled: false,
   });
+/** A payment order, asked again every 2 s until the bank answers. */
+export const useOrder = (id) => useQuery({
+  queryKey: ['order', id], queryFn: () => E.order(id), enabled: !!id,
+  refetchInterval: (q) => (['paid', 'failed'].includes(q.state.data?.status) ? false : 2000),
+});
+export const useActiveTheme = (userId) => useQuery({ queryKey: ['active-theme', userId], queryFn: E.activeTheme, enabled: !!userId, staleTime: Infinity });
 export const useCategories = () => useQuery({ queryKey: ['categories'], queryFn: E.categories, staleTime: 5 * 60_000 });
 export const useCategoryProblems = (slug) => useQuery({ queryKey: ['category', slug], queryFn: () => E.categoryProblems(slug), enabled: !!slug });
 export const useStudySubjects = () => useQuery({ queryKey: ['study'], queryFn: E.studySubjects, staleTime: 5 * 60_000 });
@@ -210,11 +218,10 @@ export function useSetLevel() {
     // optimistic: the level picker saves on every click
     onMutate: async ({ slug, level }) => {
       await qc.cancelQueries({ queryKey: qk.topics });
-      const prev = qc.getQueryData(qk.topics);
       qc.setQueryData(qk.topics, (old) => old?.map((t) => (t.slug === slug ? { ...t, level } : t)));
-      return { prev };
     },
-    onError: (_e, _v, ctx) => qc.setQueryData(qk.topics, ctx?.prev),
+    // ask the server instead of restoring a snapshot: another level may have been saved meanwhile
+    onError: () => qc.invalidateQueries({ queryKey: qk.topics }),
     onSettled: () => qc.invalidateQueries({ queryKey: qk.daily }),
   });
 }
@@ -227,7 +234,7 @@ export const useRevealHint = () => useMutation({ mutationFn: ({ attemptId, level
 export const useRunSample = () => useMutation({ mutationFn: ({ attemptId, code, language }) => E.runSample(attemptId, code, language) });
 export function useSubmit() {
   const inv = useInvalidate();
-  return useMutation({ mutationFn: ({ attemptId, code, language }) => E.submit(attemptId, code, language), onSuccess: () => inv(qk.me, qk.daily, ['problems'], ['problem'], qk.store) });
+  return useMutation({ mutationFn: ({ attemptId, code, language }) => E.submit(attemptId, code, language), onSuccess: () => { void inv(qk.me, qk.daily, ['problems'], ['problem'], qk.store, qk.revision); } }); // the verdict never waits for these
 }
 export const useReflection = () => useMutation({ mutationFn: ({ attemptId, text }) => E.reflection(attemptId, text) });
 export const useReport = () => useMutation({ mutationFn: ({ problemId, ...payload }) => E.report(problemId, payload) });
@@ -245,7 +252,7 @@ export function usePurchase() {
 }
 export function useApplyTheme() {
   const inv = useInvalidate();
-  return useMutation({ mutationFn: (slug) => E.applyTheme(slug), onSuccess: () => inv(qk.store) });
+  return useMutation({ mutationFn: (slug) => E.applyTheme(slug), onSuccess: () => inv(qk.store, ['active-theme']) });
 }
 export const useCreateOrder = () => useMutation({ mutationFn: ({ packId, method }) => E.createOrder(packId, method) });
 export const useVerifyCollege = () => useMutation({ mutationFn: (email) => E.verifyCollege(email) });

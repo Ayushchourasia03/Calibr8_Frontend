@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, Search, Shuffle, X } from 'lucide-react';
-import { useCategories, useProblems } from '@/api/hooks';
+import { useAllProblems, useCategories, useProblems } from '@/api/hooks';
 import { cn } from '@/lib/utils';
 import { ErrorState, Skeleton } from '@/components/ui';
 import { DIFFS, DailyCard, ProblemRow, Ring, TableHead, problemHref } from './parts';
@@ -87,7 +87,7 @@ export function ProblemsPage() {
   const query = Object.fromEntries(params);
   const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
   const q = useProblems({ ...query, page, limit: PAGE_SIZE });
-  const allQ = useProblems({});
+  const allQ = useAllProblems();
   const categories = useCategories();
   const items = useMemo(() => q.data?.items ?? [], [q.data]);
   const all = useMemo(() => allQ.data?.items ?? [], [allQ.data]);
@@ -123,6 +123,7 @@ export function ProblemsPage() {
           <ProgressStrip all={all} />
         </header>
 
+        {categories.isPending && <div className="mb-3 h-9 animate-pulse rounded-pill bg-fill" />}
         {topics.length > 0 && (
           <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]" role="group" aria-label="Topic">
             {[['', 'All topics', all.length], ...topics.map((c) => [c.name, c.name, topicCount.get(c.name) ?? c.totalProblems])].map(([v, l, n]) => {
@@ -138,10 +139,10 @@ export function ProblemsPage() {
 
         <div className="overflow-hidden rounded-xl border border-line bg-card shadow-card glass">
           <form role="search" aria-label="Filter problems" onSubmit={(e) => e.preventDefault()} className="flex flex-wrap items-center gap-2 border-b border-line p-3 sm:px-4">
-            <label className="relative min-w-[200px] flex-1 sm:max-w-[300px]">
+            <label className="relative min-w-[130px] flex-1 sm:max-w-[300px]">
               <span className="sr-only">Search problems</span>
               <Search size={15} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-subtle" />
-              <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search problems" className="h-9 w-full rounded-pill border border-line bg-fill pr-3 pl-10 text-[13.5px] text-fg placeholder:text-subtle focus:border-accent focus:outline-none" />
+              <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search" className="h-9 w-full rounded-pill border border-line bg-fill pr-3 pl-10 text-[13.5px] text-fg placeholder:text-subtle focus:border-accent focus:outline-none" />
             </label>
             <div role="group" aria-label="Difficulty" className="flex shrink-0 gap-0.5 rounded-pill border border-line bg-fill p-0.5">
               {[['', 'All'], ...DIFFS].map(([v, l]) => (
@@ -154,8 +155,8 @@ export function ProblemsPage() {
             <FilterSelect label="Sort" value={params.get('sort') ?? ''} onChange={(v) => set('sort', v)} options={SORT_OPTIONS} icon={ArrowUpDown} />
             <div className="ml-auto flex items-center gap-3">
               {filtered && <button type="button" onClick={clear} className="inline-flex cursor-pointer items-center gap-1 text-[13px] text-muted hover:text-fg"><X size={14} aria-hidden="true" />Clear</button>}
-              <button type="button" onClick={random} disabled={!items.length} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-pill bg-grad px-4 text-[13px] font-semibold text-on-accent shadow-btn transition hover:opacity-90 disabled:cursor-default disabled:opacity-50">
-                <Shuffle size={14} aria-hidden="true" /> Surprise me
+              <button type="button" onClick={random} disabled={!items.length} title="Open a random problem" className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-pill bg-grad px-4 text-[13px] font-semibold text-on-accent shadow-btn transition hover:opacity-90 disabled:cursor-default disabled:opacity-50">
+                <Shuffle size={14} aria-hidden="true" /> <span className="xl:max-[1400px]:sr-only">Surprise me</span>
               </button>
             </div>
           </form>

@@ -30,7 +30,7 @@ export const Button = forwardRef(function Button(
   if (to) return <Link ref={ref} to={to} className={cls} {...rest}>{content}</Link>;
   if (href) return <a ref={ref} href={href} className={cls} {...rest}>{content}</a>;
   return (
-    <button ref={ref} type="button" className={cls} disabled={loading || rest.disabled} aria-busy={loading || undefined} {...rest}>
+    <button ref={ref} type="button" className={cls} {...rest} disabled={loading || rest.disabled} aria-busy={loading || undefined}>
       {content}
     </button>
   );

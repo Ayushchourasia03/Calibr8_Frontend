@@ -165,6 +165,7 @@ export function PrepPlanPage() {
   const plan = planBySlug(slug);
   const { done, toggle, reset } = usePrepProgress();
   const bank = useBank();
+  const [asking, setAsking] = useState(false);
   const [hideDone, setHideDone] = useState(false);
 
   if (!plan) {
@@ -238,11 +239,14 @@ export function PrepPlanPage() {
             <div className="mt-4 flex flex-wrap gap-2">
               {next ? <Button size="sm" onClick={goNext}><Play size={14} aria-hidden="true" /> Continue</Button> : <Tag tone="ok"><Check size={13} aria-hidden="true" /> Plan complete</Tag>}
               {st.finished > 0 && (
-                <Button size="sm" variant="ghost" onClick={() => window.confirm('Reset progress for this plan? Questions shared with other plans will be unticked there too.') && reset(items.map((i) => i.key))}>
+                <Button size="sm" variant="ghost" onClick={() => setAsking(true)}>
                   <RotateCcw size={14} aria-hidden="true" /> Reset
                 </Button>
               )}
             </div>
+            <Modal open={asking} onClose={() => setAsking(false)} title="Reset this plan?" size="sm" footer={<><Button variant="ghost" onClick={() => setAsking(false)}>Keep my progress</Button><Button variant="danger" onClick={() => { reset(items.map((i) => i.key)); setAsking(false); }}>Reset</Button></>}>
+              <p className="m-0 text-muted">Every tick in this plan is cleared. Questions shared with other plans are unticked there too.</p>
+            </Modal>
             <p className="mt-3 mb-0 text-[12px] text-subtle">{available} of {plan.questions} questions are in the Calibr8 editor; the rest open as they are added. Progress is saved in this browser.</p>
           </section>
 

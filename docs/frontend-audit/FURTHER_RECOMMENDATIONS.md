@@ -253,89 +253,88 @@ Mark a finding **Done** only when its **Verification** step in its own document 
 
 | Priority | ID | Severity | Doc | Title | Owner | Status |
 |---|---|---|---|---|---|---|
-| P0 | BUG-001 | High | B | Solve page keeps the previous problem's code and sends Run/Submit to it after in-app navigation |  | To do |
-| P0 | BUG-002 | High | B | A backend outage signs the user out of the UI |  | To do |
-| P0 | BUG-007 | High | B | Public profiles show the mock "Demo Learner" for every handle in real mode |  | To do |
-| P0 | UX-001 | High | U | Dry run shows an invented trace and calls it real |  | To do |
-| P0 | UX-002 | High | U | SQL practice always says "Result sets match" |  | To do |
-| P0 | UX-004 | High | U | Strict mode promises things the system does not do |  | To do |
-| P0 | UX-012 | High | U | The landing hero has no "start" button |  | To do |
-| P0 | UX-025 | High | U | Learning pages show hard-coded content that does not match the page |  | To do |
-| P0 | UX-027 | High | U | 9 of the 16 Library topics always say "being written", even when the topic has problems |  | To do |
-| P0 | A11Y-001 | High | U | Modals steal focus back while the user is working in them |  | To do |
-| P0 | ARCH-001 | High | M | Real mode still serves mock "preview" content with no label |  | To do |
-| P0 | BUG-008 | Medium | B | A guest's code is lost when Run or Submit sends them to sign in |  | To do |
-| P0 | BUG-012 | Medium | B | Lint fails |  | To do |
-| P0 | BUG-019 | Medium | B | The editor's starting language depends on which request finishes first |  | To do |
-| P0 | UX-003 | Medium | U | Reveal and Revise pages show fabricated personal stats |  | To do |
-| P0 | UX-008 | Medium | U | Run and Submit for guests redirect without warning |  | To do |
-| P0 | UX-017 | Medium | U | "Next problem" after a solve goes back to the full list |  | To do |
-| P0 | UX-018 | Medium | U | The Hints tab is always empty, and "Report a problem" doesn't exist |  | To do |
-| P0 | UX-019 | Medium | U | Leaving the page loses work without a warning |  | To do |
-| P0 | UX-024 | Medium | U | Guests see a full editor full of features they can't use |  | To do |
-| P1 | PERF-001 | High | P | Problem detail, profile and the problems list download the whole problem catalogue |  | To do |
-| P1 | PERF-003 | High | P | The Solve page blocks the main thread for 3 s on a cold load |  | To do |
-| P1 | UX-015 | High | U | There are two navigation systems, duplicate links, and no account menu |  | To do |
-| P1 | UX-016 | High | U | Too many overlapping learning sections, with duplicate entries |  | To do |
-| P1 | BUG-003 | Medium | B | Checkout always crashes in real mode |  | To do |
-| P1 | BUG-004 | Medium | B | After choosing "My browser cannot go fullscreen", the first tab switch leaves strict mode stuck in "away" |  | To do |
-| P1 | BUG-005 | Medium | B | `disabled={false}` re-enables a loading Button, so the action can be submitted twice |  | To do |
-| P1 | BUG-006 | Medium | B | The theme skin is never synced from the server |  | To do |
-| P1 | BUG-009 | Medium | B | The strict solve page shows false status and has no error handling |  | To do |
-| P1 | BUG-010 | Medium | B | Setting levels races with other updates |  | To do |
-| P1 | BUG-020 | Medium | B | The assessment claims to auto-save, but answers and the timer live only in memory |  | To do |
-| P1 | SEC-002 | Medium | S | Monaco is loaded from cdn.jsdelivr.net at runtime without Subresource Integrity |  | To do |
-| P1 | PERF-002 | Medium | P | `me()` costs three requests, and `/daily-problem` is fetched twice |  | To do |
-| P1 | PERF-006 | Medium | P | The whole Solve page re-renders every second |  | To do |
-| P1 | UX-005 | Medium | U | The Ananya button covers the editor and console, and appears where it should not |  | To do |
-| P1 | UX-006 | Medium | U | Onboarding looks like the app and its progress indicator is wrong |  | To do |
-| P1 | UX-007 | Medium | U | Returning users land on Sign up, and there is no password reset |  | To do |
-| P1 | UX-010 | Medium | U | At 1280×720 the editor shows about 12 lines once results are open |  | To do |
-| P1 | UX-014 | Medium | U | The sign-up form has avoidable friction and weak trust signals |  | To do |
-| P1 | UX-020 | Medium | U | Company tracks are a cloud of 40 coloured logo bubbles |  | To do |
-| P1 | UX-022 | Medium | U | The stat chips in the top bar are unexplained numbers |  | To do |
-| P1 | UX-028 | Medium | U | The Today page is overloaded, repeats the top bar, and mislabels its links |  | To do |
-| P1 | UX-029 | Medium | U | Prep plans are mostly "Not added yet", their counts disagree, and progress lives only in the browser |  | To do |
-| P1 | UX-031 | Medium | U | The public profile jumps while loading (CLS 0.69) and mixes two layouts |  | To do |
-| P1 | UX-034 | Medium | U | Error states show raw technical messages to students |  | To do |
-| P1 | A11Y-002 | Medium | U | Secondary text and code comments fail contrast |  | To do |
-| P1 | A11Y-004 | Medium | U | Selected Easy, Medium and Hard pills fail contrast in the light theme |  | To do |
-| P1 | ARCH-002 | Medium | M | Attempts, drafts, notes and unlocks exist only in the browser |  | To do |
-| P2 | BUG-011 | Medium | B | Run crashes the solve page in mock mode, and a failed submit shows "0 of 0 tests passed" |  | To do |
-| P2 | SEC-001 | Medium | S | The bearer token is stored in localStorage |  | To do |
-| P2 | PERF-004 | Medium | P | The landing page is heavy for a first impression |  | To do |
-| P2 | PERF-005 | Medium | P | The Store loads the fonts for every theme at once |  | To do |
-| P2 | PERF-007 | Medium | P | The Today page loads its data in a sequential waterfall |  | To do |
-| P2 | UX-013 | Medium | U | The landing page is long, dark and dense, and the main message is buried |  | To do |
-| P2 | UI-001 | Medium | U | Hard-coded glows and coloured gradients break the monochrome system |  | To do |
+| P0 | BUG-001 | High | B | Solve page keeps the previous problem's code and sends Run/Submit to it after in-app navigation |  | Done |
+| P0 | BUG-002 | High | B | A backend outage signs the user out of the UI |  | Done |
+| P0 | BUG-007 | High | B | Public profiles show the mock "Demo Learner" for every handle in real mode |  | Done |
+| P0 | UX-001 | High | U | Dry run shows an invented trace and calls it real |  | Done |
+| P0 | UX-002 | High | U | SQL practice always says "Result sets match" |  | Done |
+| P0 | UX-004 | High | U | Strict mode promises things the system does not do |  | In review |
+| P0 | UX-012 | High | U | The landing hero has no "start" button |  | Done |
+| P0 | UX-025 | High | U | Learning pages show hard-coded content that does not match the page |  | In review |
+| P0 | UX-027 | High | U | 9 of the 16 Library topics always say "being written", even when the topic has problems |  | Done |
+| P0 | A11Y-001 | High | U | Modals steal focus back while the user is working in them |  | Done |
+| P0 | ARCH-001 | High | M | Real mode still serves mock "preview" content with no label |  | In review |
+| P0 | BUG-008 | Medium | B | A guest's code is lost when Run or Submit sends them to sign in |  | Done |
+| P0 | BUG-012 | Medium | B | Lint fails |  | Done |
+| P0 | BUG-019 | Medium | B | The editor's starting language depends on which request finishes first |  | Done |
+| P0 | UX-003 | Medium | U | Reveal and Revise pages show fabricated personal stats |  | Done |
+| P0 | UX-008 | Medium | U | Run and Submit for guests redirect without warning |  | Done |
+| P0 | UX-017 | Medium | U | "Next problem" after a solve goes back to the full list |  | Done |
+| P0 | UX-018 | Medium | U | The Hints tab is always empty, and "Report a problem" doesn't exist |  | In review |
+| P0 | UX-019 | Medium | U | Leaving the page loses work without a warning |  | Done |
+| P0 | UX-024 | Medium | U | Guests see a full editor full of features they can't use |  | Done |
+| P1 | PERF-001 | High | P | Problem detail, profile and the problems list download the whole problem catalogue |  | In progress (title lookup added; progress counts still read the full list until the backend returns them) |
+| P1 | PERF-003 | High | P | The Solve page blocks the main thread for 3 s on a cold load |  | In progress (editor bundled locally; throttled blocking time not re-measured) |
+| P1 | UX-015 | High | U | There are two navigation systems, duplicate links, and no account menu |  | Done |
+| P1 | UX-016 | High | U | Too many overlapping learning sections, with duplicate entries |  | In progress (one navigation; merging sections is a product decision) |
+| P1 | BUG-003 | Medium | B | Checkout always crashes in real mode |  | Done |
+| P1 | BUG-004 | Medium | B | After choosing "My browser cannot go fullscreen", the first tab switch leaves strict mode stuck in "away" |  | Done |
+| P1 | BUG-005 | Medium | B | `disabled={false}` re-enables a loading Button, so the action can be submitted twice |  | Done |
+| P1 | BUG-006 | Medium | B | The theme skin is never synced from the server |  | Done |
+| P1 | BUG-009 | Medium | B | The strict solve page shows false status and has no error handling |  | In review |
+| P1 | BUG-010 | Medium | B | Setting levels races with other updates |  | In review |
+| P1 | BUG-020 | Medium | B | The assessment claims to auto-save, but answers and the timer live only in memory |  | Done |
+| P1 | SEC-002 | Medium | S | Monaco is loaded from cdn.jsdelivr.net at runtime without Subresource Integrity |  | Done |
+| P1 | PERF-002 | Medium | P | `me()` costs three requests, and `/daily-problem` is fetched twice |  | In review |
+| P1 | PERF-006 | Medium | P | The whole Solve page re-renders every second |  | In review |
+| P1 | UX-005 | Medium | U | The Ananya button covers the editor and console, and appears where it should not |  | Done |
+| P1 | UX-006 | Medium | U | Onboarding looks like the app and its progress indicator is wrong |  | Done |
+| P1 | UX-007 | Medium | U | Returning users land on Sign up, and there is no password reset |  | In progress (password reset needs a backend endpoint) |
+| P1 | UX-010 | Medium | U | At 1280×720 the editor shows about 12 lines once results are open |  | In progress (about 15 editor lines at 1280×720; target is 20) |
+| P1 | UX-014 | Medium | U | The sign-up form has avoidable friction and weak trust signals |  | In progress (real logos, one error per field; name is still required by the backend) |
+| P1 | UX-020 | Medium | U | Company tracks are a cloud of 40 coloured logo bubbles |  | Won't fix (owner wants real company logos in colour) |
+| P1 | UX-022 | Medium | U | The stat chips in the top bar are unexplained numbers |  | Done |
+| P1 | UX-028 | Medium | U | The Today page is overloaded, repeats the top bar, and mislabels its links |  | In review |
+| P1 | UX-029 | Medium | U | Prep plans are mostly "Not added yet", their counts disagree, and progress lives only in the browser |  | In progress (dialogs and wording done; progress sync needs the backend) |
+| P1 | UX-031 | Medium | U | The public profile jumps while loading (CLS 0.69) and mixes two layouts |  | Done |
+| P1 | UX-034 | Medium | U | Error states show raw technical messages to students |  | In review |
+| P1 | A11Y-002 | Medium | U | Secondary text and code comments fail contrast |  | Done |
+| P1 | A11Y-004 | Medium | U | Selected Easy, Medium and Hard pills fail contrast in the light theme |  | In review |
+| P1 | ARCH-002 | Medium | M | Attempts, drafts, notes and unlocks exist only in the browser |  | To do (backend) |
+| P2 | BUG-011 | Medium | B | Run crashes the solve page in mock mode, and a failed submit shows "0 of 0 tests passed" |  | Done |
+| P2 | SEC-001 | Medium | S | The bearer token is stored in localStorage |  | To do (backend) |
+| P2 | PERF-004 | Medium | P | The landing page is heavy for a first impression |  | Won't fix (owner wants the landing intro and animations kept) |
+| P2 | PERF-005 | Medium | P | The Store loads the fonts for every theme at once |  | Done |
+| P2 | PERF-007 | Medium | P | The Today page loads its data in a sequential waterfall |  | In review |
+| P2 | UX-013 | Medium | U | The landing page is long, dark and dense, and the main message is buried |  | Won't fix (owner wants the landing intro and animations kept) |
+| P2 | UI-001 | Medium | U | Hard-coded glows and coloured gradients break the monochrome system |  | In progress (share card and logo glows done) |
 | P2 | SEC-005 | Low | S | There is no Content Security Policy, and the current markup prevents a strict one |  | To do |
 | P2 | SEC-007 | Low | S | The mock API ships in the production bundle |  | To do |
-| P2 | UI-002 | Low | U | Everything is a glass card with a shadow and a pill |  | To do |
-| P2 | UI-003 | Low | U | Modal hides its scrollbar |  | To do |
+| P2 | UI-002 | Low | U | Everything is a glass card with a shadow and a pill |  | In progress (top bar reduced; cards unchanged) |
+| P2 | UI-003 | Low | U | Modal hides its scrollbar |  | In review |
 | P2 | ARCH-003 | Low | M | The mock and real API layers have no shared contract |  | To do |
-| P3 | BUG-013 | Low | B | The share card's "Download card" and "Make Instagram clip" buttons do nothing |  | To do |
-| P3 | BUG-014 | Low | B | "Reset code" has no confirmation |  | To do |
-| P3 | BUG-015 | Low | B | Every page load logs "No HydrateFallback element provided" |  | To do |
-| P3 | BUG-016 | Low | B | `Tabs` documents uncontrolled use that it does not support |  | To do |
-| P3 | BUG-017 | Low | B | The activity heatmap buckets days in UTC |  | To do |
-| P3 | BUG-018 | Low | B | Dead code and stray files |  | To do |
-| P3 | SEC-003 | Low | S | GitHub project links are rendered without URL sanitisation |  | To do |
-| P3 | SEC-004 | Low | S | The public handle is derived from the email's local part |  | To do |
-| P3 | SEC-006 | Low | S | Dependency advisories |  | To do |
-| P3 | PERF-008 | Low | P | Layout and render jank sources |  | To do |
-| P3 | UX-009 | Low | U | Light app after a dark landing |  | To do |
-| P3 | UX-011 | Low | U | The Privacy page promises a data export that does not exist |  | To do |
-| P3 | UX-021 | Low | U | Settings puts the destructive action first, and unsaved state is unclear |  | To do |
-| P3 | UX-023 | Low | U | Library has empty sections, cut-off text and blank cards |  | To do |
-| P3 | UX-026 | Low | U | The strict quick check and the assessment result use fixed content |  | To do |
-| P3 | UX-030 | Low | U | Stat modals end in actions that ignore the user's state |  | To do |
-| P3 | UX-032 | Low | U | The ATS resume check accepts only .txt files |  | To do |
-| P3 | UX-033 | Low | U | A result link only works in the browser where the problem was solved |  | To do |
-| P3 | UX-035 | Low | U | Global search finds only problems, has no suggestions, and disappears below 1280 px |  | To do |
-| P3 | UX-036 | Low | U | The company modal hides its main next step below the fold |  | To do |
-| P3 | UX-037 | Low | U | The profile page leads with an empty GitHub card, and badges don't say how to earn them |  | To do |
-| P3 | UI-004 | Low | U | No rule for when colour is used |  | To do |
-| P3 | UI-005 | Low | U | Missing space under headings and intro text, a wrapping toolbar and mismatched button heights |  | To do |
-| P3 | A11Y-003 | Low | U | Error toasts are announced politely |  | To do |
-
+| P3 | BUG-013 | Low | B | The share card's "Download card" and "Make Instagram clip" buttons do nothing |  | In review |
+| P3 | BUG-014 | Low | B | "Reset code" has no confirmation |  | In review |
+| P3 | BUG-015 | Low | B | Every page load logs "No HydrateFallback element provided" |  | In review |
+| P3 | BUG-016 | Low | B | `Tabs` documents uncontrolled use that it does not support |  | In review |
+| P3 | BUG-017 | Low | B | The activity heatmap buckets days in UTC |  | To do (backend: the server groups days in UTC) |
+| P3 | BUG-018 | Low | B | Dead code and stray files |  | Done |
+| P3 | SEC-003 | Low | S | GitHub project links are rendered without URL sanitisation |  | Done |
+| P3 | SEC-004 | Low | S | The public handle is derived from the email's local part |  | To do (backend) |
+| P3 | SEC-006 | Low | S | Dependency advisories |  | Done |
+| P3 | PERF-008 | Low | P | Layout and render jank sources |  | In review |
+| P3 | UX-009 | Low | U | Light app after a dark landing |  | To do (product decision on the default theme) |
+| P3 | UX-011 | Low | U | The Privacy page promises a data export that does not exist |  | In progress (data export needs a backend endpoint; text corrected) |
+| P3 | UX-021 | Low | U | Settings puts the destructive action first, and unsaved state is unclear |  | In review |
+| P3 | UX-023 | Low | U | Library has empty sections, cut-off text and blank cards |  | In review |
+| P3 | UX-026 | Low | U | The strict quick check and the assessment result use fixed content |  | In review |
+| P3 | UX-030 | Low | U | Stat modals end in actions that ignore the user's state |  | Done |
+| P3 | UX-032 | Low | U | The ATS resume check accepts only .txt files |  | Done |
+| P3 | UX-033 | Low | U | A result link only works in the browser where the problem was solved |  | In review |
+| P3 | UX-035 | Low | U | Global search finds only problems, has no suggestions, and disappears below 1280 px |  | Done |
+| P3 | UX-036 | Low | U | The company modal hides its main next step below the fold |  | Done |
+| P3 | UX-037 | Low | U | The profile page leads with an empty GitHub card, and badges don't say how to earn them |  | In review |
+| P3 | UI-004 | Low | U | No rule for when colour is used |  | Won't fix (owner wants real company logos in colour) |
+| P3 | UI-005 | Low | U | Missing space under headings and intro text, a wrapping toolbar and mismatched button heights |  | In review |
+| P3 | A11Y-003 | Low | U | Error toasts are announced politely |  | In review |
 **Totals:** 84 findings: P0 20, P1 28, P2 12, P3 24.

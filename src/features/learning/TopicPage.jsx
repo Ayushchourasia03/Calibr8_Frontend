@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ArrowLeft, ArrowRight, ChevronRight, Puzzle } from 'lucide-react';
-import { useCategories, useProblems } from '@/api/hooks';
+import { useAllProblems, useCategories } from '@/api/hooks';
 import { CODING_TOPICS, TOPIC_STAGES } from '@/config';
+import { problemsInTopic } from '@/lib/topics';
 import { cn } from '@/lib/utils';
+import { NotFoundPage } from '@/features/legal';
 import { DIFFS, DailyCard, ProblemRow, Ring, TableHead, problemHref } from '@/features/problems';
-import { Button, Icon, PageSkeleton } from '@/components/ui';
+import { Button, ErrorState, Icon, PageSkeleton } from '@/components/ui';
 
 /** One coding topic from the Library roadmap: where it sits, your progress, and its problems. */
 export function TopicPage() {
@@ -13,14 +15,15 @@ export function TopicPage() {
   const categories = useCategories();
   const known = CODING_TOPICS.find((t) => t.slug === slug);
   const cat = categories.data?.find((c) => c.slug === slug);
-  const name = known?.name ?? cat?.name ?? slug.replace(/-/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
-  const apiTopic = known ? known.api : cat?.name;
-  const problems = useProblems({ topic: apiTopic ?? `__none__${slug}` });
-  const all = useProblems({}).data?.items ?? [];
+  const problems = useAllProblems();
+  const all = useMemo(() => problems.data?.items ?? [], [problems.data]);
+  const list = useMemo(() => problemsInTopic(slug, all), [slug, all]);
+  const name = known?.name ?? cat?.name ?? list[0]?.topic ?? slug.replace(/-/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
   const [diff, setDiff] = useState('');
+  if (problems.isError) return <ErrorState error={problems.error} onRetry={problems.refetch} />;
   if (categories.isPending || problems.isPending) return <PageSkeleton />;
+  if (!known && !cat && !list.length) return <NotFoundPage />;
 
-  const list = problems.data?.items ?? [];
   const shown = diff ? list.filter((p) => p.difficulty === diff) : list;
   const solved = list.filter((p) => p.status === 'solved').length;
   const next = list.find((p) => p.status !== 'solved');

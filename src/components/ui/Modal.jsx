@@ -13,18 +13,24 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select,t
 export function Modal({ open, onClose, title, icon, children, footer, size = 'md', dismissable = true, role = 'dialog', className, center }) {
   const ref = useRef(null);
   const titleId = useId();
+  // kept in a ref so a parent re-render (a ticking timer, a new onClose) never re-runs the focus effect
+  const latest = useRef({ onClose, dismissable });
+  useEffect(() => {
+    latest.current = { onClose, dismissable };
+  });
   useEffect(() => {
     if (!open) return;
     const opener = document.activeElement;
     const el = ref.current;
-    const first = el?.querySelector(FOCUSABLE);
+    // a field marked data-autofocus goes first (a search box), otherwise the first control
+    const first = el?.querySelector('[data-autofocus]') ?? el?.querySelector(FOCUSABLE);
     (first ?? el)?.focus();
     const prevOverflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = 'hidden';
     const onKey = (e) => {
-      if (e.key === 'Escape' && dismissable) {
+      if (e.key === 'Escape' && latest.current.dismissable) {
         e.stopPropagation();
-        onClose?.();
+        latest.current.onClose?.();
       }
       if (e.key === 'Tab' && el) {
         const items = [...el.querySelectorAll(FOCUSABLE)];
@@ -40,7 +46,7 @@ export function Modal({ open, onClose, title, icon, children, footer, size = 'md
       document.documentElement.style.overflow = prevOverflow;
       opener?.focus?.();
     };
-  }, [open, dismissable, onClose]);
+  }, [open]);
 
   if (!open) return null;
   const widths = { sm: 'w-[min(440px,100%)]', md: 'w-[min(560px,100%)]', lg: 'w-[min(820px,100%)]', xl: 'w-[min(1000px,100%)]' };
@@ -54,7 +60,7 @@ export function Modal({ open, onClose, title, icon, children, footer, size = 'md
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
         className={cn(
-          'relative max-h-[calc(100vh-32px)] animate-pop overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-xl border border-line-strong bg-sheet p-6 shadow-pop focus:outline-none sm:p-8',
+          'relative max-h-[calc(100vh-32px)] animate-pop overflow-auto overscroll-contain [scrollbar-color:var(--line-strong)_transparent] [scrollbar-width:thin] rounded-xl border border-line-strong bg-sheet p-6 shadow-pop focus:outline-none sm:p-8',
           widths[size],
           center && 'text-center',
           className,

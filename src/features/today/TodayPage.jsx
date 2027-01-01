@@ -9,7 +9,7 @@ import { cn, fmt } from '@/lib/utils';
 import { Banner, Button, Card, CardHead, DiffTag, ErrorState, Eyebrow, HealthLegend, Icon, IconBox, List, PageHeader, PageSkeleton, SectionHead, Stat, Status, Tag, TierBadge, TierTrack } from '@/components/ui';
 import { WeekStrip } from '@/components/layout/WeekStrip';
 import { LevelPickerModal } from '@/components/modals/LevelPickerModal';
-import { DailyPractice } from './DailyPractice';
+import { DailyPractice, useDailyCs } from './DailyPractice';
 
 function greeting() {
   const h = new Date().getHours();
@@ -52,7 +52,7 @@ function DailyCard({ daily }) {
       <div className="mt-3 mb-5.5 flex flex-wrap items-center gap-4.5 text-sm text-muted">
         <span className="inline-flex items-center gap-1.5"><Layers size={15} aria-hidden="true" />{daily.topic}</span>
         <DiffTag difficulty={daily.difficulty} />
-        <span className="inline-flex items-center gap-1.5"><Star size={15} aria-hidden="true" />{daily.points} points</span>
+        <span className="inline-flex items-center gap-1.5"><Star size={15} aria-hidden="true" />{daily.points ? `${daily.points} points` : 'Full points on your first solve'}</span>
         {daily.done && r && <span className="inline-flex items-center gap-1.5"><Coins size={15} aria-hidden="true" />+{r.coins} coins</span>}
         {r?.verified && <span className="inline-flex items-center gap-1.5"><ShieldCheck size={15} aria-hidden="true" />Verified</span>}
       </div>
@@ -65,7 +65,7 @@ function DailyCard({ daily }) {
           </>
         ) : (
           <>
-            <div><b>Choose a mode and start</b><p className="m-0 text-[13px] text-muted">Relaxed for learning, strict to prove it. A new question arrives at midnight (India time).</p></div>
+            <div><b>Ready when you are</b><p className="m-0 text-[13px] text-muted">It opens in relaxed mode; switch to strict inside to prove it. A new question arrives at midnight (India time).</p></div>
             <Button to={`/problems/${daily.problemId}`}>Open question</Button>
           </>
         )}
@@ -107,6 +107,7 @@ export function TodayPage() {
   const topics = useTopics();
   const revision = useRevision({ enabled: USE_MOCKS });
   const [levelsOpen, setLevelsOpen] = useState(false);
+  useDailyCs(); // starts with the daily question instead of after it; DailyPractice reads the same query
   if (daily.isError) return <ErrorState error={daily.error} onRetry={daily.refetch} />;
   if (!me || daily.isPending) return <PageSkeleton />;
   const d = daily.data;
@@ -129,10 +130,12 @@ export function TodayPage() {
         <div className="flex min-w-0 flex-col gap-6">
           <DailyCard daily={d} />
 
+          <DailyPractice />
+
           <Card pad="sm" className="flex flex-wrap items-center gap-3">
             <b className="mr-auto text-[15px]">Keep learning</b>
             <Button size="sm" variant="soft" to="/study"><Video size={15} aria-hidden="true" /> CS fundamentals lessons</Button>
-            <Button size="sm" variant="ghost" to="/library">Problems by topic</Button>
+            <Button size="sm" variant="ghost" to="/library">Topics in order</Button>
           </Card>
 
           {d.history && (
@@ -149,8 +152,6 @@ export function TodayPage() {
               </div>
             </section>
           )}
-
-          <DailyPractice />
 
           {d.stretch?.length > 0 && <section aria-labelledby="st-t">
             <SectionHead id="st-t" title="Stretch chain"><span>Solve one and the next appears</span></SectionHead>
@@ -186,11 +187,10 @@ export function TodayPage() {
             <p className="mt-4 mb-0 flex items-center gap-1.5 text-[13px] text-muted">{me.freezes > 0 ? <><Snowflake size={14} aria-hidden="true" /> {me.freezes} streak freezes left.</> : <>Longest streak: <b className="text-fg">{me.longestStreak} days</b></>}</p>
           </Card>
           <Card>
-            <div className="grid grid-cols-2 gap-3">
-              <Stat label="Score" value={fmt(me.score)} delta={me.scoreWeek ? `+${me.scoreWeek} this week` : undefined} />
-              <Stat label="Rating" value={fmt(me.rating)} note={tp.rank.name} />
-              <Stat label="Coins" value={fmt(me.coins)} delta={me.coinsEarnedToday ? `+${me.coinsEarnedToday} today` : undefined} />
-              <Stat label="Streak" value={`${me.streak} days`} note={`Longest ${me.longestStreak}`} />
+            <div className="grid grid-cols-3 gap-3">
+              <Stat size="sm" label="Score" value={fmt(me.score)} delta={me.scoreWeek ? `+${me.scoreWeek} this week` : undefined} />
+              <Stat size="sm" label="Rating" value={fmt(me.rating)} note={tp.rank.name} />
+              <Stat size="sm" label="Coins" value={fmt(me.coins)} delta={me.coinsEarnedToday ? `+${me.coinsEarnedToday} today` : undefined} />
             </div>
           </Card>
           <Card>
@@ -214,7 +214,7 @@ export function TodayPage() {
           </Card>
           <JudgingCard />
           {weak.length > 0 && <Card>
-            <CardHead as="h3" title="Weak spots"><Link to="/revise?tab=weak" className="text-[13px]">Dashboard</Link></CardHead>
+            <CardHead as="h3" title="Weak spots"><Link to="/revise?tab=weak" className="text-[13px]">See all</Link></CardHead>
             <List>
               {weak.map((t) => (
                 <Fragment key={t.slug}>

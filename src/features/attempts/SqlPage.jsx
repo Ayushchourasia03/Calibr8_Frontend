@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
-import { CheckCircle2, Database, Lock, Play, Send } from 'lucide-react';
+import { Database, Eye, Info, Lock } from 'lucide-react';
 import { useSqlProblem } from '@/api/hooks';
 import { LEVEL_LABEL } from '@/config';
 import { fmt } from '@/lib/utils';
-import { Banner, Button, Card, PageHeader, Query, Table, Tag } from '@/components/ui';
+import { Banner, Button, Card, PageHeader, PreviewNote, Query, Table, Tag } from '@/components/ui';
 import { CodeEditor } from './CodeEditor';
 
 export function SqlPage() {
@@ -16,7 +16,8 @@ export function SqlPage() {
     <Query q={q}>
       {(p) => (
         <>
-          <PageHeader crumbs={[['Problems', '/problems'], ['SQL', '/library/sql'], [p.title]]} title={p.title} />
+          <PageHeader crumbs={[['Problems', '/problems'], [p.title]]} title={p.title} />
+          <PreviewNote title="The SQL judge is coming soon">Write your query here and compare it with the expected result. Running and scoring your own SQL arrives with the judge.</PreviewNote>
           <div className="mb-6 flex flex-wrap gap-1.5">
             <Tag tone={p.difficulty}>{LEVEL_LABEL[p.difficulty]}</Tag><Tag tone="accent"><Database size={13} aria-hidden="true" /> SQL · {p.dialect}</Tag>
             <Tag>{p.basePoints} points</Tag><Tag tone="accent"><Lock size={13} aria-hidden="true" /> Relaxed · 1.0×</Tag>
@@ -39,11 +40,11 @@ export function SqlPage() {
               <p>{p.expectedColumns.map((c, i) => <span key={c}>{i > 0 && ', '}<code>{c}</code></span>)}</p>
             </Card>
             <section className="flex flex-col overflow-hidden rounded-lg border border-line-strong bg-code shadow-glow" aria-label="SQL editor">
-              <div className="flex flex-wrap items-center gap-2 border-b border-line bg-fill p-2.5"><Tag><Database size={13} aria-hidden="true" /> SQL</Tag><Tag>Read-only role · 2 s timeout</Tag></div>
+              <div className="flex flex-wrap items-center gap-2 border-b border-line bg-fill p-2.5"><Tag><Database size={13} aria-hidden="true" /> SQL</Tag><Tag>Practice editor</Tag></div>
               <CodeEditor value={sql ?? p.starter} onChange={setSql} language="sql" height={300} label="SQL editor" />
               {ran && (
                 <div className="border-t border-line p-4">
-                  <Banner tone="success" icon={CheckCircle2} className="mb-3"><b>Result sets match</b> on the sample database ({p.result.rows.length} rows).</Banner>
+                  <Banner icon={Info} className="mb-3"><b>Expected result</b> on the sample database ({p.result.rows.length} rows). Your query was not run.</Banner>
                   <Table compact head={p.result.columns.map((c, i) => (i ? [c, 'right'] : c))}>
                     {p.result.rows.map((r) => <tr key={r[0]}>{r.map((v, i) => <td key={i} className={i ? 'text-right tabular-nums' : ''}>{typeof v === 'number' ? fmt(v) : v}</td>)}</tr>)}
                   </Table>
@@ -51,8 +52,7 @@ export function SqlPage() {
               )}
               <div className="flex flex-wrap items-center gap-2 border-t border-line bg-fill p-2.5">
                 <span className="grow" />
-                <Button variant="ghost" onClick={() => setRan(true)}><Play size={15} aria-hidden="true" /> Run query</Button>
-                <Button to={`/problems/${problemId}/result`}><Send size={15} aria-hidden="true" /> Submit</Button>
+                <Button onClick={() => setRan((v) => !v)} aria-expanded={ran}><Eye size={15} aria-hidden="true" /> {ran ? 'Hide the expected result' : 'Show the expected result'}</Button>
               </div>
             </section>
           </div>

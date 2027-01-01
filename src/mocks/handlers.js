@@ -16,7 +16,7 @@ const state = {
 };
 
 function session() {
-  return storage.get('mock-session', { signedIn: true, onboarded: true });
+  return storage.get('mock-session', null) ?? { signedIn: true, onboarded: true };
 }
 function setSession(s) {
   storage.set('mock-session', { ...session(), ...s });
@@ -24,6 +24,16 @@ function setSession(s) {
 function requireAuth() {
   if (!session().signedIn) throw new ApiError({ status: 401, code: 'unauthenticated', message: 'Please sign in.' });
 }
+
+const STUDY = {
+  subject: { id: 'sub1', slug: 'dbms', name: 'Database Management Systems', description: 'Relational data, SQL, transactions, storage, and internals.', icon: '🗄️', order: 1, _count: { chapters: 1 } },
+  chapter: { id: 'ch1', slug: 'transactions', name: 'Transactions', order: 1, _count: { topics: 1 } },
+  topic: {
+    id: 'st1', slug: 'acid', name: 'ACID properties',
+    content: '## Why transactions\n\nA transaction groups changes so they all happen, or none do.\n\n- **Atomicity**: all or nothing\n- **Consistency**: rules always hold\n- **Isolation**: no half-finished work is visible\n- **Durability**: once saved, it stays saved',
+    mcqs: [{ id: 'm1', question: 'Which property means “all or nothing”?', options: ['Atomicity', 'Consistency', 'Isolation', 'Durability'], correctIndex: 0, explanation: 'Atomicity: every change in the transaction happens, or none does.' }],
+  },
+};
 
 const routes = [
   ['GET', /^\/me$/, () => (session().signedIn ? { ...state.me, onboarded: session().onboarded } : null)],
@@ -52,6 +62,16 @@ const routes = [
   }],
   ['GET', /^\/daily$/, () => D.daily],
   ['GET', /^\/revision$/, () => D.revision],
+  ['GET', /^\/topics\/categories$/, () => [...new Set(D.problems.map((p) => p.topic))].map((name, i) => ({ id: `c${i}`, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, order: i, totalProblems: D.problems.filter((p) => p.topic === name).length }))],
+  // study material: one small subject, enough to walk through every study page
+  ['GET', /^\/study\/subjects$/, () => [STUDY.subject]],
+  ['GET', /^\/study\/subjects\/([\w-]+)$/, () => ({ ...STUDY.subject, chapters: [STUDY.chapter] })],
+  ['GET', /^\/study\/chapters\/([\w-]+)\/topics$/, () => [{ id: 'st1', slug: STUDY.topic.slug, name: STUDY.topic.name }]],
+  ['GET', /^\/study\/topics\/([\w-]+)$/, () => ({ ...STUDY.topic, chapter: { ...STUDY.chapter, subject: STUDY.subject }, mcqs: STUDY.topic.mcqs.map(({ id, question, options }) => ({ id, question, options })) })],
+  ['POST', /^\/study\/topics\/([\w-]+)\/submit$/, (_, { answers }) => {
+    const result = STUDY.topic.mcqs.filter((m) => answers?.[m.id] != null).map((m) => ({ mcqId: m.id, correctIndex: m.correctIndex, isCorrect: answers[m.id] === m.correctIndex, explanation: m.explanation }));
+    return { score: result.filter((r) => r.isCorrect).length, answered: result.length, result };
+  }],
   ['GET', /^\/problems$/, (_, __, q) => {
     const search = (q.get('q') ?? '').toLowerCase();
     const diff = q.get('difficulty');
@@ -68,15 +88,15 @@ const routes = [
     const sort = q.get('sort');
     if (sort === 'acceptance') items = [...items].sort((a, b) => b.acceptance - a.acceptance);
     if (sort === 'points') items = [...items].sort((a, b) => b.points - a.points);
-    return {
-      items,
-      total: items.length,
-    };
+    const limit = Number(q.get('limit')) || items.length || 1;
+    const page = Number(q.get('page')) || 1;
+    return { items: items.slice((page - 1) * limit, page * limit), total: items.length, page, limit, totalPages: Math.max(1, Math.ceil(items.length / limit)) };
   }],
   ['GET', /^\/problems\/([\w-]+)$/, ([id]) => {
     const base = D.problems.find((p) => p.id === id);
     if (!base) throw new ApiError({ status: 404, code: 'not_found', message: 'Problem not found.' });
     const detail = id === D.problemDetail.id ? D.problemDetail : { ...D.problemDetail, ...base, attempts: [], bestScore: 0, basePoints: base.points };
+    detail.samples ??= [{ input: '5 4\n4 8 5 1 7', output: '3' }, { input: '3 0\n2 2 2', output: '3' }];
     return session().signedIn ? detail : { ...detail, attempts: [], bestScore: 0 };
   }],
   ['GET', /^\/sql\/([\w-]+)$/, () => D.sqlProblem],
@@ -94,21 +114,28 @@ const routes = [
     return D.problemDetail.hints[level - 1];
   }],
   ['PATCH', /^\/attempts\/([\w-]+)\/draft$/, () => ({ savedAt: new Date().toISOString() })],
-  ['POST', /^\/attempts\/([\w-]+)\/run$/, () => ({ status: 'ok', output: '3', expected: '3', passed: true, timeMs: 18 })],
-  ['POST', /^\/submissions$/, ([], { attemptId }) => {
+  ['POST', /^\/attempts\/([\w-]+)\/run$/, () => ({ verdict: 'Accepted', passed: true, passedCount: 2, totalCount: 2, cases: [
+    { index: 0, input: '5 4\n4 8 5 1 7', expected: '3', actual: '3', passed: true, timeMs: 18 },
+    { index: 1, input: '3 0\n2 2 2', expected: '3', actual: '3', passed: true, timeMs: 12 },
+  ] })],
+  ['POST', /^\/submissions$/, (_, { attemptId }) => {
     const a = state.attempts[attemptId] ?? { mode: 'relaxed', hints: 0 };
     const tier = a.mode === 'strict' ? 3 : 2;
     return {
       id: `sub_${attemptId}`,
       verdict: tier === 3 ? 'accepted' : 'partial',
+      verdictLabel: tier === 3 ? 'Accepted' : 'Time limit exceeded',
       tier,
+      mode: a.mode,
+      passedCount: tier === 3 ? 30 : 22,
+      totalCount: 30,
       failure: tier < 3 ? { kind: 'Time limit exceeded', tier: tier + 1, test: 14, of: 30 } : null,
       firstFailingCase: a.mode === 'strict' || tier === 3 ? null : 'readings = [9, 1, 9, 1, …] (n = 100,000), k = 3',
       points: scoreFor({ difficulty: 'medium', tierReached: tier, mode: a.mode, hintsUsed: a.hints }),
       integrity: a.mode === 'strict' ? 'pending' : null,
     };
   }],
-  ['GET', /^\/submissions\/([\w-]+)$/, ([id]) => ({ id, verdict: 'accepted', tier: 3, points: 37.5, previousBest: 16, mode: 'strict', integrity: 'clear', timings: ['0.04 s', '0.31 s', '0.92 s'], tests: [12, 10, 8], coins: 15, ratingDelta: 14, verified: true })],
+  ['GET', /^\/submissions\/([\w-]+)$/, ([id]) => ({ id, verdict: 'accepted', verdictLabel: 'Accepted', passedCount: 30, totalCount: 30, tier: 3, points: 37.5, previousBest: 16, mode: 'strict', integrity: 'clear', timings: ['0.04 s', '0.31 s', '0.92 s'], tests: [12, 10, 8], coins: 15, ratingDelta: 14, verified: true })],
   ['POST', /^\/attempts\/([\w-]+)\/reflection$/, () => ({ ok: true, ideasLearned: state.me.ideasLearned + 1 })],
   ['POST', /^\/attempts\/([\w-]+)\/complexity$/, () => ({ bonus: 3 })],
   ['POST', /^\/attempts\/([\w-]+)\/unlock$/, () => {
@@ -118,12 +145,21 @@ const routes = [
   }],
   ['POST', /^\/attempts\/([\w-]+)\/quick-check$/, () => ({ passed: true, released: 12.5 })],
   ['POST', /^\/attempts\/([\w-]+)\/heartbeat$/, () => ({ ok: true, serverTime: Date.now() })],
-  ['POST', /^\/dry-runs$/, () => D.dryRunTrace],
+  ['POST', /^\/dry-runs$/, () => ({ ...D.dryRunTrace, code: D.problemDetail.starterCode.Python3 })],
   ['GET', /^\/practice$/, () => D.practiceSet],
   ['GET', /^\/library$/, () => ({ areas: D.areas, topics: state.topics, explorer: { done: 3, of: 12 } })],
   ['GET', /^\/algorithms$/, () => D.algorithms],
-  ['GET', /^\/algorithms\/([\w-]+)$/, () => D.algorithmDetail],
-  ['GET', /^\/videos\/([\w-]+)$/, () => D.video],
+  ['GET', /^\/algorithms\/([\w-]+)$/, ([slug]) => {
+    for (const [category, items] of Object.entries(D.algorithms)) {
+      const hit = items.find(([s]) => s === slug);
+      if (!hit) continue;
+      const topic = D.algorithmTopic[slug] ?? D.algorithmTopic[category];
+      // only the written lessons have content; the rest say so instead of showing another algorithm's
+      return slug === D.algorithmDetail.slug ? { ...D.algorithmDetail, topic } : { slug, name: hit[1], category, time: hit[2], topic, soon: true };
+    }
+    throw new ApiError({ status: 404, code: 'not_found', message: 'We do not have this algorithm yet.' });
+  }],
+  ['GET', /^\/videos\/([\w-]+)$/, ([topic]) => (topic === D.video.topic ? D.video : { topic, title: topic.replace(/-/g, ' ').replace(/^\w/, (c) => c.toUpperCase()), soon: true })],
   ['POST', /^\/videos\/([\w-]+)\/progress$/, (_, { segments }) => ({ segments })],
   ['POST', /^\/videos\/([\w-]+)\/check$/, (_, { answers }) => {
     const passed = D.video.check.every((q) => answers[q.id] === q.answer);
@@ -181,7 +217,7 @@ function heatmap() {
 }
 
 /** Reads anyone can make without an account (browsing pages). */
-const PUBLIC_GET = /^\/(topics|practice|sql\/[\w-]+|problems(\/[\w-]+)?|library|algorithms(\/[\w-]+)?|videos\/[\w-]+|tracks(\/[\w-]+)?|leaderboards|store|profiles\/(?!me$)[\w-]+)$/;
+const PUBLIC_GET = /^\/(topics|practice|sql\/[\w-]+|problems(\/[\w-]+)?|library|algorithms(\/[\w-]+)?|videos\/[\w-]+|tracks(\/[\w-]+)?|leaderboards|store|topics\/categories|study\/.+|profiles\/(?!me$)[\w-]+)$/;
 
 export async function handle(method, url, body = {}) {
   await sleep(120 + Math.random() * 180);

@@ -9,6 +9,13 @@ export default defineConfig({
     // The browser calls /api on the dev server; Vite forwards it to the Calibr8 backend.
     proxy: { '/api': { target: process.env.VITE_BACKEND_URL ?? 'http://localhost:3000', changeOrigin: true } },
   },
+  // the editor loads late; preparing it up front avoids a reload the first time it opens in development
+  optimizeDeps: {
+    include: [
+      '@monaco-editor/react', 'monaco-editor/editor/editor.api.js', 'monaco-editor/features/register.all.js',
+      ...['cpp', 'java', 'javascript', 'python', 'sql'].map((l) => `monaco-editor/languages/definitions/${l}/register.js`),
+    ],
+  },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

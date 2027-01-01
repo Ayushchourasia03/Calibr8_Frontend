@@ -2,7 +2,7 @@ import { createBrowserRouter, createMemoryRouter, isRouteErrorResponse, useRoute
 import { AppShell } from '@/components/layout/AppShell';
 import { SiteLayout } from '@/components/layout/SiteLayout';
 import { Button } from '@/components/ui';
-import { RedirectHomeIfAuthed, RedirectIfAuthed, RequireAuth, RequireOnboarded } from './guards';
+import { RedirectHomeIfAuthed, RedirectIfAuthed, RequireAuth, RequireOnboarded, Splash } from './guards';
 import { RootLayout } from './OAuthReturn';
 import { LogoMark } from '@/components/layout/Logo';
 
@@ -45,6 +45,7 @@ export const routes = [
   {
     element: <RootLayout />,
     errorElement: <RouteError />,
+    HydrateFallback: Splash, // shown while the first page's code loads
     children: [
       // public, no app chrome
       {
@@ -60,10 +61,10 @@ export const routes = [
         element: <SiteLayout footer={false} />,
         children: [
           { element: <RedirectIfAuthed />, children: [{ path: '/auth', lazy: page(auth, 'AuthPage') }] },
-          { element: <RequireAuth />, children: [{ path: '/onboarding', lazy: page(auth, 'OnboardingPage') }] },
         ],
       },
       // focus layouts (no rail): always need an account
+      { element: <RequireAuth />, children: [{ path: '/onboarding', lazy: page(auth, 'OnboardingPage') }] },
       {
         element: <RequireOnboarded />,
         children: [

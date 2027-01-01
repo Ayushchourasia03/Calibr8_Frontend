@@ -28,7 +28,7 @@ export function istDate(d = new Date()) {
 }
 
 // ---------- user ----------
-export function toMe({ user, stats }, daily) {
+export function toMe({ user, stats }) {
   const name = user.name ?? '';
   const handle = slugify(user.email?.split('@')[0] ?? name) || 'me';
   return {
@@ -55,7 +55,6 @@ export function toMe({ user, stats }, daily) {
     strictShare: (user.strictPercent ?? 0) / 100,
     preferredLanguage: LANG_LABEL[user.preferredLanguage] ?? 'C++',
     socialAccounts: user.socialAccounts ?? [],
-    dailyDone: !!daily?.completed,
     joinedAt: user.createdAt,
     // Not tracked by the API yet; kept so existing widgets render sensibly.
     freezes: 0,
@@ -103,6 +102,7 @@ export function toProblemRow(p) {
     title: p.title,
     topic: p.topic ?? p.tags?.[0] ?? 'Other',
     topicSlug: p.topicSlug ?? slugify(p.topic ?? p.tags?.[0] ?? 'other'),
+    tags: p.tags ?? [],
     difficulty: lower(p.difficulty),
     acceptance: p.acceptanceRate == null ? null : p.acceptanceRate / 100,
     status: p.isSolved ? 'solved' : 'todo',

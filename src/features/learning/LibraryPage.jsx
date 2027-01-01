@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, BookOpen, Brain, Calculator, ChevronRight, Puzzle, Search } from 'lucide-react';
-import { useProblems, useStudySubjects } from '@/api/hooks';
+import { useAllProblems, useStudySubjects } from '@/api/hooks';
 import { CODING_TOPICS, TOPIC_STAGES } from '@/config';
+import { problemsInTopic } from '@/lib/topics';
 import { cn } from '@/lib/utils';
 import { Button, Icon, Skeleton } from '@/components/ui';
 
@@ -80,8 +81,8 @@ function Roadmap({ q, stats }) {
         {stages.map(({ st, topics }) => {
           const si = TOPIC_STAGES.indexOf(st);
           const all = CODING_TOPICS.filter((t) => t.stage === st.id);
-          const total = all.reduce((n, t) => n + (stats.get(t.api)?.total ?? 0), 0);
-          const solved = all.reduce((n, t) => n + (stats.get(t.api)?.solved ?? 0), 0);
+          const total = all.reduce((n, t) => n + (stats.get(t.slug)?.total ?? 0), 0);
+          const solved = all.reduce((n, t) => n + (stats.get(t.slug)?.solved ?? 0), 0);
           return (
             <li key={st.id} className="relative flex flex-col rounded-xl border border-line bg-card shadow-card glass" style={{ '--stage': st.color }}>
               {si < TOPIC_STAGES.length - 1 && !q && <span aria-hidden="true" className="absolute top-[38px] -right-4 hidden h-px w-4 bg-line-strong xl:block" />}
@@ -94,7 +95,7 @@ function Roadmap({ q, stats }) {
                 {total > 0 && <span className="shrink-0 text-[12px] text-muted tabular-nums">{solved}/{total}</span>}
               </div>
               <ul className="m-0 flex list-none flex-col gap-0.5 p-1.5">
-                {topics.map((t) => <TopicRow key={t.slug} t={t} stats={stats.get(t.api)} />)}
+                {topics.map((t) => <TopicRow key={t.slug} t={t} stats={stats.get(t.slug)} />)}
               </ul>
             </li>
           );
@@ -110,9 +111,16 @@ function Fundamentals({ q }) {
   const subjects = useStudySubjects();
   const list = (subjects.data ?? []).filter((s) => has(q, s.name, s.description));
   if (q && !list.length) return null;
+  const empty = !subjects.isPending && !list.length;
   return (
     <section aria-labelledby="fundamentals" id="sec-fundamentals" className="scroll-mt-[150px]">
       <SectionTitle id="fundamentals" title="CS fundamentals" note="The theory interviews test: lessons organised into chapters." />
+      {empty && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-line-strong px-5 py-6 text-[14px] text-muted">
+          <span className="grow">{subjects.isError ? 'We could not load the lessons just now.' : 'Lessons are being written. They will appear here.'}</span>
+          {subjects.isError && <Button size="sm" variant="ghost" onClick={() => subjects.refetch()}>Try again</Button>}
+        </div>
+      )}
       <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {subjects.isPending && Array.from({ length: 5 }, (_, i) => <li key={i}><Skeleton className="h-[148px] rounded-xl" /></li>)}
         {list.map((s) => (
@@ -185,14 +193,12 @@ function Algorithms({ q }) {
 export function LibraryPage() {
   const [text, setText] = useState('');
   const q = text.trim().toLowerCase();
-  const all = useProblems({}).data?.items;
+  const all = useAllProblems().data?.items;
   const stats = useMemo(() => {
     const m = new Map();
-    for (const p of all ?? []) {
-      const s = m.get(p.topic) ?? { total: 0, solved: 0 };
-      s.total += 1;
-      if (p.status === 'solved') s.solved += 1;
-      m.set(p.topic, s);
+    for (const t of CODING_TOPICS) {
+      const rows = problemsInTopic(t.slug, all);
+      m.set(t.slug, { total: rows.length, solved: rows.filter((p) => p.status === 'solved').length });
     }
     return m;
   }, [all]);

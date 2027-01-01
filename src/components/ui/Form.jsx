@@ -63,7 +63,8 @@ export function Toggle({ label, checked, onChange, srOnlyLabel, className, ...re
   );
 }
 
-const levelOn = { easy: 'bg-easy text-[#04140c]', medium: 'bg-medium text-[#1d1300]', hard: 'bg-hard text-[#210207]' };
+// the level colours are bright in dark themes and deep in light ones, so the text flips with them
+const levelOn = { easy: 'bg-easy text-[#04140c] light:text-white', medium: 'bg-medium text-[#1d1300] light:text-white', hard: 'bg-hard text-[#210207] light:text-white' };
 /** Radio group shown as a segmented pill. options: [{value, label}] */
 export function Segmented({ label, value, onChange, options, name, tone, className, size = 'md' }) {
   const auto = useId();

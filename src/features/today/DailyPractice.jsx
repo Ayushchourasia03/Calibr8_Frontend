@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Brain, Check, Clock, Cpu, MessageSquareText, Sparkles, X } from 'lucide-react';
 import { endpoints } from '@/api/endpoints';
 import { cn, storage } from '@/lib/utils';
+import { useToast } from '@/components/ui';
 import { APTITUDE, CS_FALLBACK, VERBAL, istDay, pick } from './dailyBank';
 
 const fromBank = ([question, options, correct, explanation]) => ({ question, options, correct, explanation });
@@ -29,8 +30,25 @@ async function fetchDailyCs(n) {
   return { source: 'bank', ...fromBank(pick(CS_FALLBACK, n)), label: 'Fundamentals' };
 }
 
-/** Time left until the next set (midnight, India time). */
-function useCountdown() {
+/** Today's CS question, kept for the day so later visits show it at once. */
+export function useDailyCs() {
+  const { n, date } = istDay();
+  const key = `daily.cs-question.${date}`;
+  return useQuery({
+    queryKey: ['daily-cs', n],
+    queryFn: async () => {
+      const kept = storage.get(key, null);
+      if (kept) return kept;
+      const q = await fetchDailyCs(n);
+      if (q.source === 'api') storage.set(key, q);
+      return q;
+    },
+    staleTime: Infinity,
+  });
+}
+
+/** Time left until the next set (midnight, India time). Its own component, so only these digits re-render. */
+function Countdown() {
   const left = () => {
     const now = new Date();
     const ist = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
@@ -45,7 +63,7 @@ function useCountdown() {
   }, []);
   const s = Math.max(0, Math.floor(ms / 1000));
   const pad = (v) => String(v).padStart(2, '0');
-  return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+  return <b className="font-semibold text-fg tabular-nums">{`${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`}</b>;
 }
 
 const KINDS = [
@@ -74,7 +92,6 @@ function McqCard({ meta, q, saved, onAnswer, index }) {
       aria-label={title}
     >
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px]" style={{ background: `linear-gradient(90deg, ${color}, color-mix(in srgb, ${color} 30%, transparent))` }} />
-      <span aria-hidden="true" className="pointer-events-none absolute -top-16 -right-16 size-40 rounded-full opacity-[0.14] blur-2xl transition-opacity duration-500 group-hover/card:opacity-25" style={{ background: color }} />
 
       <header className="relative flex items-center gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-[12px] text-white shadow-[0_8px_18px_-8px_var(--c)]" style={{ background: `linear-gradient(140deg, color-mix(in srgb, ${color} 75%, #fff), ${color})` }}>
@@ -160,10 +177,10 @@ function McqCard({ meta, q, saved, onAnswer, index }) {
 /** Three short daily questions: aptitude, verbal and CS fundamentals. New set at midnight IST. */
 export function DailyPractice() {
   const { n, date } = istDay();
-  const countdown = useCountdown();
   const apt = fromBank(pick(APTITUDE, n));
   const verbal = fromBank(pick(VERBAL, n, 11));
-  const cs = useQuery({ queryKey: ['daily-cs', n], queryFn: () => fetchDailyCs(n), staleTime: Infinity });
+  const cs = useDailyCs();
+  const toast = useToast();
   const questions = { aptitude: apt, verbal, cs: cs.data };
 
   const keyOf = (kind) => `daily.${kind}.${date}`;
@@ -182,7 +199,10 @@ export function DailyPractice() {
   };
   const onAnswer = (kind) => async (i) => {
     const res = await check(kind, i);
-    if (!res) return;
+    if (!res) {
+      toast('We could not check that answer. Please try again.', { tone: 'danger' });
+      return;
+    }
     const next = { choice: i, ...res };
     storage.set(keyOf(kind), next);
     setSaved((s) => ({ ...s, [kind]: next }));
@@ -194,7 +214,7 @@ export function DailyPractice() {
         <div>
           <h2 id="dp-t" className="m-0 text-xl">Daily practice</h2>
           <p className="m-0 mt-0.5 inline-flex items-center gap-1.5 text-[13px] text-muted">
-            <Clock size={13} aria-hidden="true" /> New set in <b className="font-semibold text-fg tabular-nums">{countdown}</b>
+            <Clock size={13} aria-hidden="true" /> New set in <Countdown />
           </p>
         </div>
         <div className="flex items-center gap-3" aria-label={`${done} of 3 answered`}>

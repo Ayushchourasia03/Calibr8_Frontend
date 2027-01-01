@@ -26,6 +26,10 @@ async function mockRequest(method, path, body) {
   return mockModule.handle(method, path, body);
 }
 
+const OFFLINE = import.meta.env?.DEV
+  ? 'Cannot reach the Calibr8 server. Check that the backend is running.'
+  : 'We can’t reach Calibr8 right now. Check your connection and try again.';
+
 function friendlyMessage(status, code, message) {
   if (message) return message;
   if (status === 404) return 'Not found.';
@@ -60,7 +64,7 @@ export async function request(method, path, { body, query, signal, idempotent = 
     });
   } catch (err) {
     if (err?.name === 'AbortError') throw err;
-    throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: 'Cannot reach the Calibr8 server. Check that the backend is running.' });
+    throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: OFFLINE });
   }
 
   if (res.status === 204) return null;
@@ -73,7 +77,7 @@ export async function request(method, path, { body, query, signal, idempotent = 
   }
   if (!res.ok) {
     // An empty 5xx comes from the dev proxy (or a gateway) when the backend itself is not reachable.
-    if (res.status >= 500 && !text) throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: 'Cannot reach the Calibr8 server. Check that the backend is running.' });
+    if (res.status >= 500 && !text) throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: OFFLINE });
     const err = typeof data.error === 'string' ? { ...data, code: data.error } : data.error ?? data;
     if (res.status === 401 && token && SESSION_ENDED.has(err.code)) clearToken();
     const retry = Number(res.headers.get('retry-after')) || err.details?.retryAfterSeconds || (err.retryAfterMs ? Math.ceil(err.retryAfterMs / 1000) : 0);
@@ -107,9 +111,9 @@ export function beacon(path, payload) {
 }
 
 /**
- * Sliding session (like GitHub): the token lives 14 days, and whenever the app is opened or
- * the tab is shown with a token older than an hour, it is swapped for a fresh 14-day one.
- * Visiting at least once every 14 days keeps you signed in (up to SESSION_MAX_AGE_DAYS).
+ * Sliding session: a token lives one day, and whenever the app is opened or the tab is shown
+ * with a token older than an hour, it is swapped for a fresh one. Visiting daily keeps you
+ * signed in for up to 30 days; the backend (JWT_EXPIRES_IN, SESSION_MAX_AGE_DAYS) has the last word.
  * A lock shared by all tabs stops two tabs renewing at once (renewing cancels the old token).
  */
 const RENEW_AFTER_SECONDS = 3600;

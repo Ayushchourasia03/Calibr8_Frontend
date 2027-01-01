@@ -3,8 +3,11 @@ export function safeNext(next, fallback = '/today') {
   return typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : fallback;
 }
 
-/** /auth?next=<current page>, so signing in brings people straight back. */
-export function signInPath(loc) {
+/**
+ * /auth?next=<current page>, so signing in brings people straight back.
+ * Buttons that say "Sign in" open the log-in form; pass 'signup' for "Create account".
+ */
+export function signInPath(loc, mode = 'login') {
   const here = loc ? `${loc.pathname}${loc.search ?? ''}` : '/';
-  return `/auth?next=${encodeURIComponent(here)}`;
+  return `/auth?mode=${mode}&next=${encodeURIComponent(here)}`;
 }

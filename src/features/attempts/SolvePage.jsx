@@ -1,20 +1,24 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { ArrowLeft, BookOpen, Check, Clock, History, Keyboard, Lightbulb, Lock, Maximize, Maximize2, Minimize2, NotebookPen, Play, RefreshCw, Send, Shield, Sparkles, Video } from 'lucide-react';
-import { useMe, useOpenAttempt, useProblem, useRevealHint, useRunSample, useSubmit } from '@/api/hooks';
+import { ArrowLeft, BookOpen, Check, Clock, History, Keyboard, Lightbulb, Lock, LogIn, Maximize, Maximize2, Minimize2, NotebookPen, Play, RefreshCw, Send, Shield, Sparkles, Video } from 'lucide-react';
+import { useMe, useOpenAttempt, useProblem, useProblems, useRevealHint, useRunSample, useSubmit } from '@/api/hooks';
 import { endpoints } from '@/api/endpoints';
 import { LANGUAGES, LEVEL_LABEL } from '@/config';
 import { hintCost } from '@/lib/scoring';
 import { signInPath } from '@/lib/auth';
+import { pickLanguage } from '@/lib/language';
 import { duration } from '@/lib/utils';
 import { useElapsed, useHotkey, useSignInGate } from '@/hooks';
 import { drafts, notes } from '@/lib/localData';
 import { AskedAt, Statement } from '@/features/problems';
-import { Banner, Button, ErrorState, Field, IconButton, Kbd, List, Modal, PageSkeleton, Select, StateIcon, Tabs, Tag, TextArea } from '@/components/ui';
+import { Banner, Button, ErrorBoundary, ErrorState, Field, IconButton, Kbd, List, Modal, PageSkeleton, Select, StateIcon, Tabs, Tag, TextArea, useToast } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { CodeEditor } from './CodeEditor';
 import { ResultDrawer } from './ResultDrawer';
 import { useDragSize } from './useDragSize';
+
+const LAST_LANG = '__lang';
+const SIGN_IN_FOR = { run: 'Sign in to run your code', strict: 'Sign in for strict mode', dry: 'Sign in for a dry run' };
 
 /** Opens (or reuses) the attempt for this problem. Mode is fixed at open. */
 export function useAttempt(problemId, mode) {
@@ -26,7 +30,7 @@ export function useAttempt(problemId, mode) {
   useEffect(() => {
     if (attemptId || started.current || isPending || !me) return; // guests browse without an attempt
     started.current = true;
-    open.mutateAsync({ problemId, mode }).then((a) => setAttemptId(a.id));
+    open.mutateAsync({ problemId, mode }).then((a) => setAttemptId(a.id), () => {});
   }, [attemptId, problemId, mode, open, me, isPending]);
   return attemptId;
 }
@@ -42,7 +46,6 @@ function Hints({ attemptId, problem }) {
   };
   return (
     <>
-      {problem.hints.length === 0 && <p className="text-[13px] text-muted">There are no hints for this problem yet. Try the Notes tab to write down your idea, or run the sample tests to check your thinking.</p>}
       {problem.hints.length > 0 && <p className="text-[13px] text-muted">Each hint shows its cost before you open it. Costs come off this problem's score. Open them in order.</p>}
       <div className="grid gap-2">
         {problem.hints.map((h) => {
@@ -69,6 +72,41 @@ function Hints({ attemptId, problem }) {
   );
 }
 
+/** Shown until a problem has its own hint ladder: something useful to do now, and what is coming. */
+function HintsSoon({ problem }) {
+  return (
+    <div className="grid gap-3 text-[14px]">
+      <div>
+        <b>Hints for this problem are on the way</b>
+        <p className="m-0 mt-1 text-[13px] text-muted">You will open them one at a time: a nudge, the idea, then the approach. Until then, try this order.</p>
+      </div>
+      <ol className="m-0 grid list-decimal gap-2 pl-5 text-[13.5px] text-muted">
+        <li>Solve the first sample by hand and write each step down in <b className="text-fg">Notes</b>.</li>
+        <li>Write the brute force. Passing the small tests already clears Tier 1.</li>
+        <li>Find the repeated work, then look for a {problem.topic.name.toLowerCase()} idea that removes it.</li>
+      </ol>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="soft" to={`/library/${problem.topic.slug}`}><BookOpen size={14} aria-hidden="true" /> Easier {problem.topic.name} problems</Button>
+        <Button size="sm" variant="ghost" to="/algorithms">Learn the patterns</Button>
+      </div>
+    </div>
+  );
+}
+
+/** Ticks on its own, so a running clock never re-renders the editor. */
+function Elapsed() {
+  const seconds = useElapsed();
+  return <span className="inline-flex items-center gap-1.5 text-[13px] text-muted tabular-nums" role="timer" aria-label="Time on question"><Clock size={14} aria-hidden="true" />{duration(seconds)}</span>;
+}
+
+/** The next problem you have not solved: same topic first, then anything. */
+function useNextProblem(p, enabled) {
+  const same = useProblems({ topic: p?.topic.name, status: 'todo', page: 1, limit: 5 }, { enabled: enabled && !!p, placeholderData: undefined });
+  const any = useProblems({ status: 'todo', page: 1, limit: 5 }, { enabled, placeholderData: undefined });
+  const other = (q) => q.data?.items.find((x) => x.id !== p?.id && x.kind !== 'sql');
+  return other(same) ?? (same.isPending ? undefined : other(any));
+}
+
 function Notes({ problemId }) {
   const [text, setText] = useState(() => notes.get(problemId));
   const [saved, setSaved] = useState(true);
@@ -84,17 +122,24 @@ function Notes({ problemId }) {
   );
 }
 
+/** One workspace per problem: moving to another problem starts clean (code, result, timer, attempt). */
 export function SolvePage() {
   const { problemId } = useParams();
+  return <SolveWorkspace key={problemId} problemId={problemId} />;
+}
+
+function SolveWorkspace({ problemId }) {
   const navigate = useNavigate();
   const q = useProblem(problemId);
   const attemptId = useAttempt(problemId, 'relaxed');
-  const { data: me } = useMe();
-  const gate = useSignInGate();
+  const { data: me, isPending: mePending } = useMe();
+  const guest = me === null;
+  const [askSignIn, setAskSignIn] = useState(null); // what the guest was trying to do
+  const gate = useSignInGate({ onGuest: () => setAskSignIn((v) => v ?? 'run') });
+  const toast = useToast();
   const loc = useLocation();
   const run = useRunSample();
   const submit = useSubmit();
-  const elapsed = useElapsed();
   const [lang, setLangState] = useState(null);
   const [code, setCode] = useState(null);
   const [leftTab, setLeftTab] = useState('statement');
@@ -113,24 +158,57 @@ export function SolvePage() {
   const p = q.data;
   const languages = p?.languages ?? LANGUAGES;
   const starterFor = (l) => drafts.get(problemId, l) ?? p?.starterCode?.[l] ?? '';
-  // first language: your preferred one when this problem supports it
+  // First language, chosen once the problem and the account are both known: the one you last
+  // wrote this problem in, then your preferred one, then any that has starter code.
   useEffect(() => {
-    if (!p || lang) return;
-    const first = languages.includes(me?.preferredLanguage) ? me.preferredLanguage : languages[0];
+    if (!p || mePending || lang) return;
+    const offered = p.languages ?? LANGUAGES;
+    const last = drafts.get(problemId, LAST_LANG);
+    const first = offered.includes(last) ? last : pickLanguage(offered, me?.preferredLanguage, p.starterCode);
     setLangState(first);
-    setCode(starterFor(first));
-  }, [p, me?.preferredLanguage]); // eslint-disable-line react-hooks/exhaustive-deps
+    setCode(drafts.get(problemId, first) ?? p.starterCode?.[first] ?? '');
+  }, [p, mePending, lang, me?.preferredLanguage, problemId]);
+
+  // Drafts save on this device a moment after you stop typing, and again when the page goes away.
+  const unsaved = useRef(null);
+  const save = useCallback(() => {
+    if (!unsaved.current) return;
+    const { language, text } = unsaved.current;
+    unsaved.current = null;
+    drafts.set(problemId, language, text);
+    drafts.set(problemId, LAST_LANG, language);
+    if (attemptId) Promise.resolve(endpoints.saveDraft(attemptId, text, language)).catch(() => {});
+  }, [problemId, attemptId]);
+  const edit = (text) => {
+    setCode(text);
+    unsaved.current = { language: lang, text };
+  };
+  useEffect(() => {
+    const id = setTimeout(save, 800);
+    return () => clearTimeout(id);
+  }, [code, save]);
+  useEffect(() => {
+    window.addEventListener('pagehide', save);
+    return () => {
+      window.removeEventListener('pagehide', save);
+      save();
+    };
+  }, [save]);
+
   const setLang = (l) => {
-    if (code != null && lang) drafts.set(problemId, lang, code);
+    save();
     setLangState(l);
     setCode(starterFor(l));
+    drafts.set(problemId, LAST_LANG, l);
   };
-  // draft autosave
-  useEffect(() => {
-    if (!attemptId || code == null || !lang) return;
-    const id = setTimeout(() => endpoints.saveDraft(attemptId, code, lang), 3_000);
-    return () => clearTimeout(id);
-  }, [attemptId, code, lang]);
+  const resetCode = () => {
+    const before = code;
+    unsaved.current = null;
+    drafts.clear(problemId, lang);
+    setCode(p.starterCode?.[lang] ?? '');
+    toast('Back to the starter code', { tone: 'info', action: { label: 'Undo', onClick: () => { setCode(before); drafts.set(problemId, lang, before); } } });
+  };
+  const noSamples = !p?.samples?.length;
 
   const showResult = () => {
     setView('result');
@@ -138,7 +216,7 @@ export function SolvePage() {
     drawer.ensure(46);
   };
   const doRun = gate(() => {
-    if (!attemptId || run.isPending || submit.isPending) return;
+    if (!attemptId || noSamples || run.isPending || submit.isPending) return;
     showResult();
     submit.reset();
     setLastSubmit(null);
@@ -157,6 +235,7 @@ export function SolvePage() {
       /* shown in the result drawer */
     }
   });
+  const next = useNextProblem(p, lastSubmit?.verdict === 'accepted');
   useHotkey("mod+'", doRun, { allowInInputs: true });
   useHotkey('mod+enter', doSubmit, { allowInInputs: true });
   useHotkey('alt+h', () => { setLeftOpen(true); setLeftTab('hints'); }, { allowInInputs: true });
@@ -165,12 +244,14 @@ export function SolvePage() {
   if (q.isPending || !p || !lang) return <PageSkeleton />;
 
   const solved = lastSubmit?.verdict === 'accepted';
+  const waiting = mePending || (!!me && !attemptId); // the account or the attempt is still loading
+  const signInTo = (what) => () => setAskSignIn(what);
   const leftTabs = [
     { id: 'statement', label: 'Statement', icon: BookOpen, content: <><Statement blocks={p.statement} /><AskedAt key={problemId} problemId={problemId} className="mt-5" /><ProblemDetails p={p} signedIn={!!me} loc={loc} /></> },
-    { id: 'hints', label: 'Hints', icon: Lightbulb, content: attemptId ? <Hints attemptId={attemptId} problem={p} /> : !me ? <p className="text-[13px] text-muted"><Link to={signInPath(loc)}>Sign in</Link> to use the hint ladder on this problem.</p> : null },
+    { id: 'hints', label: 'Hints', icon: Lightbulb, content: !p.hints?.length ? <HintsSoon problem={p} /> : attemptId ? <Hints attemptId={attemptId} problem={p} /> : !me ? <p className="text-[13px] text-muted"><Link to={signInPath(loc)}>Sign in</Link> to use the hint ladder on this problem.</p> : null },
     ...(solved && p.explanation?.length ? [{ id: 'solution', label: 'Solution', icon: Sparkles, content: <Solution p={p} /> }] : []),
     { id: 'notes', label: 'Notes', icon: NotebookPen, content: <Notes problemId={problemId} /> },
-    {
+    ...(guest ? [] : [{
       id: 'subs', label: 'Submissions', icon: History, content: (
         p.attempts.length ? (
           <List>
@@ -182,7 +263,7 @@ export function SolvePage() {
           </List>
         ) : <p className="text-[13px] text-muted">No submissions from this device yet.</p>
       ),
-    },
+    }]),
   ];
 
   const toolBtn = 'grid size-8 cursor-pointer place-items-center rounded-[9px] text-muted transition-colors hover:bg-fill-2 hover:text-fg';
@@ -199,12 +280,19 @@ export function SolvePage() {
           <Tag title="Clear all 3 test tiers (brute force, better, optimal) for full points on your first solve" className="max-lg:hidden">{p.basePoints} pts</Tag>
         </div>
         <span className="grow" />
-        <span className="inline-flex items-center gap-1.5 text-[13px] text-muted tabular-nums" aria-label="Time on question"><Clock size={14} aria-hidden="true" />{duration(elapsed)}</span>
-        <ModeSwitch onStrict={goStrict} />
+        <Elapsed />
+        <ModeSwitch onStrict={guest ? signInTo('strict') : goStrict} />
         <span className="h-6 w-px bg-line max-sm:hidden" aria-hidden="true" />
-        <Button size="sm" variant="ghost" onClick={doRun} loading={run.isPending} title="Run sample tests (Ctrl + ')"><Play size={14} aria-hidden="true" /> Run</Button>
-        <Button size="sm" onClick={doSubmit} loading={submit.isPending} title="Submit (Ctrl + Enter)"><Send size={14} aria-hidden="true" /> Submit</Button>
+        <Button size="sm" variant="ghost" onClick={doRun} loading={run.isPending} disabled={waiting || noSamples || submit.isPending} title={noSamples ? 'This problem has no sample tests yet. Submit to be judged.' : "Run sample tests (Ctrl + ')"}><Play size={14} aria-hidden="true" /> Run</Button>
+        <Button size="sm" onClick={doSubmit} loading={submit.isPending} disabled={waiting || run.isPending} title="Submit (Ctrl + Enter)"><Send size={14} aria-hidden="true" /> Submit</Button>
       </header>
+
+      {guest && (
+        <p className="m-0 flex shrink-0 flex-wrap items-center gap-x-2 rounded-[12px] border border-line bg-fill px-3.5 py-2 text-[13px] text-muted">
+          <LogIn size={14} aria-hidden="true" /> You’re browsing as a guest. Write your code freely; it stays on this device.
+          <Link to={signInPath(loc)} className="font-semibold">Sign in to run it</Link>
+        </p>
+      )}
 
       {/* ---- workspace: problem | handle | editor + console ---- */}
       <div ref={splitRef} className="flex min-h-0 flex-1 gap-0 max-lg:flex-col max-lg:gap-2.5">
@@ -216,7 +304,7 @@ export function SolvePage() {
               aria-label="Problem"
             >
               <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 [&>div>[role=tablist]]:sticky [&>div>[role=tablist]]:top-0 [&>div>[role=tablist]]:z-10 [&>div>[role=tablist]]:bg-card [&>div>[role=tablist]]:flex-nowrap [&>div>[role=tablist]]:overflow-x-auto [&>div>[role=tablist]]:[scrollbar-width:none] [&_[role=tab]]:shrink-0 [&_[role=tab]]:whitespace-nowrap">
-                <Tabs variant="underline" label="Problem panels" value={leftTab} onChange={setLeftTab} tabs={leftTabs} />
+                <ErrorBoundary resetKey={leftTab}><Tabs variant="underline" label="Problem panels" value={leftTab} onChange={setLeftTab} tabs={leftTabs} /></ErrorBoundary>
               </div>
             </section>
             <div
@@ -235,20 +323,20 @@ export function SolvePage() {
             <Select id="lang" value={lang} onChange={(e) => setLang(e.target.value)} className="h-8 min-h-0 w-auto py-0 text-[13px]">
               {languages.map((l) => <option key={l}>{l}</option>)}
             </Select>
-            <span className="inline-flex items-center gap-1.5 px-1.5 text-[12px] text-subtle max-sm:hidden"><Check size={13} aria-hidden="true" />Draft autosaves</span>
+            <span className="inline-flex items-center gap-1.5 px-1.5 text-[12px] text-subtle max-sm:hidden"><Check size={13} aria-hidden="true" />{guest ? 'Saved on this device' : 'Draft autosaves'}</span>
             <span className="grow" />
-            <Link to={`/solve/${problemId}/dry-run`} state={{ attemptId }} className="inline-flex h-8 items-center gap-1.5 rounded-[9px] px-2.5 text-[12.5px] font-semibold text-muted no-underline hover:bg-fill-2 hover:text-fg"><Play size={13} aria-hidden="true" />Dry run</Link>
-            <button type="button" className={toolBtn} title="Reset to starter code" aria-label="Reset code" onClick={() => { drafts.set(problemId, lang, null); setCode(p.starterCode?.[lang] ?? ''); }}><RefreshCw size={15} aria-hidden="true" /></button>
+            <Link to={`/solve/${problemId}/dry-run`} state={{ attemptId }} onClick={guest ? (e) => { e.preventDefault(); setAskSignIn('dry'); } : undefined} className="inline-flex h-8 items-center gap-1.5 rounded-[9px] px-2.5 text-[12.5px] font-semibold text-muted no-underline hover:bg-fill-2 hover:text-fg"><Play size={13} aria-hidden="true" />Dry run</Link>
+            <button type="button" className={toolBtn} title="Reset to starter code" aria-label="Reset code" onClick={resetCode}><RefreshCw size={15} aria-hidden="true" /></button>
             <button type="button" className={toolBtn} title="Keyboard shortcuts" aria-label="Keyboard shortcuts" onClick={() => setShortcuts(true)}><Keyboard size={15} aria-hidden="true" /></button>
             <button type="button" className={cn(toolBtn, 'max-lg:hidden')} title={leftOpen ? 'Hide the problem (wider editor)' : 'Show the problem'} aria-label={leftOpen ? 'Hide problem panel' : 'Show problem panel'} aria-pressed={!leftOpen} onClick={() => setLeftOpen((v) => !v)}>
               {leftOpen ? <Maximize2 size={15} aria-hidden="true" /> : <Minimize2 size={15} aria-hidden="true" />}
             </button>
           </div>
           <div className="min-h-[300px] flex-1 lg:min-h-0">
-            <CodeEditor value={code ?? ''} onChange={setCode} language={lang} height="100%" />
+            <ErrorBoundary message="The editor ran into a problem. Your draft is saved on this device."><CodeEditor value={code ?? ''} onChange={edit} language={lang} height="100%" /></ErrorBoundary>
           </div>
           <div className="shrink-0 border-t border-line bg-card" style={drawerOpen ? { height: `${drawer.size}%` } : undefined}>
-            <ResultDrawer
+            <ErrorBoundary resetKey={view}><ResultDrawer
               p={p}
               problemId={problemId}
               view={view}
@@ -259,13 +347,15 @@ export function SolvePage() {
               submit={submit}
               lastSubmit={lastSubmit}
               signedIn={!!me}
+              next={solved ? next : undefined}
+              onSignIn={signInTo('run')}
               onSolution={() => { setLeftOpen(true); setLeftTab('solution'); }}
               handle={drawerOpen && (
                 <div {...drawer.handleProps} aria-label="Resize console" className="group relative -mt-1.5 h-3 shrink-0 cursor-row-resize outline-none">
                   <span className={cn('absolute top-1/2 left-1/2 h-[3px] w-10 -translate-1/2 rounded-full transition-colors', drawer.dragging ? 'bg-accent' : 'bg-line group-hover:bg-line-strong group-focus-visible:bg-accent')} />
                 </div>
               )}
-            />
+            /></ErrorBoundary>
           </div>
         </section>
       </div>
@@ -274,6 +364,15 @@ export function SolvePage() {
         footer={<><Button variant="ghost" onClick={() => setStrictAsk(false)}>Stay relaxed</Button><Button variant="danger" onClick={() => navigate(`/solve/${problemId}/strict`)}><Maximize size={16} aria-hidden="true" /> Open in strict · 1.5×</Button></>}>
         <p className="text-muted">Fullscreen, no hints, no dry run and no outside paste. You only see the verdict and the tier you reached. Clean solves are verified on your profile.</p>
         <Banner icon={Lock} className="mt-3"><span className="text-[13px]">Strict locks once the question opens in it, so it can't be picked only for questions you already know.</span></Banner>
+      </Modal>
+      <Modal
+        open={!!askSignIn}
+        onClose={() => setAskSignIn(null)}
+        title={SIGN_IN_FOR[askSignIn] ?? SIGN_IN_FOR.run}
+        size="sm"
+        footer={<><Button variant="ghost" to={signInPath(loc, 'signup')}>Create account</Button><Button to={signInPath(loc)}>Log in</Button></>}
+      >
+        <p className="m-0 text-muted">Your code is saved on this device. After you sign in you come straight back here and it will be waiting.</p>
       </Modal>
       <Modal open={shortcuts} onClose={() => setShortcuts(false)} title="Keyboard shortcuts" size="sm">
         <dl className="grid grid-cols-[max-content_1fr] gap-x-5 gap-y-2 text-sm">

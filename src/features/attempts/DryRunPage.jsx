@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router';
 import { ArrowLeft, Info, Pause, Play, RefreshCw, SkipBack, SkipForward, Terminal } from 'lucide-react';
-import { useDryRun, useMe, useProblem } from '@/api/hooks';
+import { useDryRun, useProblem } from '@/api/hooks';
 import { cn } from '@/lib/utils';
 import { useHotkey, useInterval } from '@/hooks';
-import { Banner, Button, Card, CardHead, CodeView, OptionCard, PageHeader, PickDot, Tag } from '@/components/ui';
+import { Banner, Button, Card, CardHead, CodeView, OptionCard, PageHeader, PickDot, PreviewNote, Tag } from '@/components/ui';
 
 const INPUTS = [
-  { id: 'sample', label: 'Sample input', cost: 20, note: 'readings = [4, 8, 5, 1, 7], k = 4' },
-  { id: 'custom', label: 'Custom input', cost: 20, note: 'Use the input from your console' },
-  { id: 'failing', label: 'First failing test', cost: 40, note: 'Reveals more, so it costs more' },
+  { id: 'sample', label: 'Sample input', note: 'The first example from the statement' },
+  { id: 'custom', label: 'Custom input', note: 'Use the input from your console' },
+  { id: 'failing', label: 'First failing test', note: 'The case your last submit tripped on' },
 ];
 
 /** Picks a drawing from the shape of a traced value. Arrays get cells; the active window is highlighted. */
@@ -69,8 +69,8 @@ function Viewer({ trace, code }) {
       </div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <Card pad="sm">
-          <div className="mb-2 flex items-center justify-between"><b>Your code</b><Tag>Line {s.line}</Tag></div>
-          <CodeView code={code} current={s.line} label="Your code, current line highlighted" />
+          <div className="mb-2 flex items-center justify-between"><b>Example code</b><Tag>Line {s.line}</Tag></div>
+          <CodeView code={code} current={s.line} label="Example code, current line highlighted" />
         </Card>
         <div className="flex flex-col gap-4">
           <ArrayDrawing name="readings" values={a} window={s.window} current={s.vars.r} maxIdx={s.deques.mx[0]} minIdx={s.deques.mn[0]} />
@@ -110,49 +110,45 @@ export function DryRunPage() {
   const { problemId } = useParams();
   const { state } = useLocation();
   const p = useProblem(problemId).data;
-  const me = useMe().data;
   const dry = useDryRun();
   const [input, setInput] = useState('sample');
   useEffect(() => { if (state?.autoRun) dry.mutate({ attemptId: state.attemptId, input }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const cost = INPUTS.find((x) => x.id === input).cost;
-  const free = (me?.freeDryRuns ?? 0) > 0 && input !== 'failing';
 
   return (
     <>
       <PageHeader
-        crumbs={[['Solve', `/solve/${problemId}`], ['Dry run']]}
+        crumbs={[['Problems', '/problems'], [p?.title ?? 'Problem', `/solve/${problemId}`], ['Dry run']]}
         title="Dry run"
-        lead="What your own code actually does, step by step. Built from a real execution trace, not a guess."
+        lead="See what code does step by step: each line, each variable, each change."
         actions={<Button variant="ghost" to={`/solve/${problemId}`} state={state}><ArrowLeft size={16} aria-hidden="true" /> Back to editor</Button>}
       />
+      <PreviewNote title="Coming soon for your own code">For now this plays one example, a sliding-window solution, so you can see how a dry run works. It is free and uses no coins.</PreviewNote>
       {!dry.data ? (
         <Card className="max-w-3xl">
-          <CardHead title="Choose an input" sub="Relaxed mode only. If the trace fails, the cost is refunded automatically." />
+          <CardHead title="Choose an input" sub="Relaxed mode only." />
           <fieldset className="grid gap-3 md:grid-cols-3">
             <legend className="sr-only">Input</legend>
             {INPUTS.map((x) => (
               <OptionCard key={x.id} name="dry-input" value={x.id} checked={input === x.id} onChange={setInput} className="p-4">
                 <span className="flex items-center justify-between"><b>{x.label}</b><PickDot on={input === x.id} /></span>
                 <span className="text-[13px] text-muted">{x.note}</span>
-                <Tag className="mt-1 w-fit">{x.cost} coins</Tag>
               </OptionCard>
             ))}
           </fieldset>
           {dry.isError && <Banner tone="danger" className="mt-4">{dry.error.message}</Banner>}
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[13px] text-muted">{free ? `Uses 1 of your ${me.freeDryRuns} free dry runs.` : `Costs ${cost} coins. Balance ${me?.coins ?? '…'}.`}</span>
-            <Button onClick={() => dry.mutate({ attemptId: state?.attemptId, input })} loading={dry.isPending}><Play size={16} aria-hidden="true" /> Run dry run</Button>
+            <span className="text-[13px] text-muted">Free while this is an example.</span>
+            <Button onClick={() => dry.mutate({ attemptId: state?.attemptId, input })} loading={dry.isPending}><Play size={16} aria-hidden="true" /> Play the example</Button>
           </div>
         </Card>
       ) : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <Tag tone="accent"><Terminal size={13} aria-hidden="true" /> {dry.data.language}</Tag>
-            <Tag>Input: {dry.data.input.text}</Tag>
-            <Tag tone="ok">Paid with a {dry.data.paidWith}</Tag>
-            <Button size="sm" variant="link" className="ml-auto" onClick={() => dry.reset()}>New dry run</Button>
+            <Tag>Example input: {dry.data.input.text}</Tag>
+            <Button size="sm" variant="link" className="ml-auto" onClick={() => dry.reset()}>Start again</Button>
           </div>
-          <Viewer trace={dry.data} code={p?.starterCode?.Python3 ?? ''} />
+          <Viewer trace={dry.data} code={dry.data.code ?? p?.starterCode?.Python3 ?? ''} />
         </>
       )}
     </>

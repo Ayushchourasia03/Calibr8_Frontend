@@ -1,43 +1,29 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
-import { BarChart3, BookOpen, CalendarCheck, Check, Code2, Coins, Flame, Gem, GraduationCap, List as ListIcon, Route, Search, ShoppingBag, Star, User } from 'lucide-react';
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { BarChart3, BookOpen, Building2, CalendarCheck, Check, Flame, GraduationCap, List as ListIcon, ShoppingBag } from 'lucide-react';
 import { useDaily, useMe } from '@/api/hooks';
-import { rankFor } from '@/lib/scoring';
-import { cn, fmt } from '@/lib/utils';
-import { useHotkey } from '@/hooks';
-import { Avatar, Button, IconButton, Kbd } from '@/components/ui';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui';
 import { signInPath } from '@/lib/auth';
 import { getToken } from '@/lib/session';
 import { StatDetailsModal } from '@/components/modals/StatDetailsModal';
+import { AccountMenu } from './AccountMenu';
+import { GlobalSearch } from './GlobalSearch';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
 
+/** The one place to move between sections. Account pages live in the avatar menu. */
 const RAIL = [
+  ['/today', 'Today', CalendarCheck],
   ['/problems', 'Problems', ListIcon],
-  ['/library', 'Library', BookOpen],
-  ['/prep', 'Prep Hub', GraduationCap],
-  ['/tracks', 'Tracks', Route],
+  ['/library', 'Learn', BookOpen],
+  ['/prep', 'Prepare', GraduationCap],
+  ['/tracks', 'Companies', Building2],
   ['/rankings', 'Rankings', BarChart3],
-  ['/profile', 'Profile', User],
   ['/store', 'Store', ShoppingBag],
 ];
-
-function TopNavLink({ to, icon: I, children }) {
-  return (
-    <NavLink
-      to={to}
-      className={({ isActive }) =>
-        cn(
-          'inline-flex h-[38px] items-center gap-2 rounded-pill px-3.5 text-sm font-medium whitespace-nowrap text-fg no-underline transition max-lg:px-2.5',
-          isActive ? 'bg-grad text-on-accent shadow-btn' : 'hover:bg-fill',
-        )
-      }
-    >
-      <I size={18} aria-hidden="true" />
-      <span className="max-lg:sr-only">{children}</span>
-    </NavLink>
-  );
-}
+/** Pages that belong to a section but live at another address, so the rail still shows where you are. */
+const SECTION_OF = [[/^\/(solve|sql)\//, '/problems'], [/^\/(study|algorithms|videos|practice)(\/|$)/, '/library'], [/^\/revise/, '/today']];
 
 function StatChip({ icon: I, label, value, onClick, className, iconClass }) {
   return (
@@ -45,40 +31,13 @@ function StatChip({ icon: I, label, value, onClick, className, iconClass }) {
       type="button"
       onClick={onClick}
       aria-label={`${label} ${value}, open details`}
+      title={`${label}: see details`}
       className={cn('inline-flex h-10 cursor-pointer items-center gap-2 rounded-pill border border-line bg-card-2 pr-3 pl-2.5 text-[13px] whitespace-nowrap transition hover:-translate-y-px hover:border-accent max-md:h-9 max-md:px-2.5', className)}
     >
       <I size={15} aria-hidden="true" className={cn('text-accent-text', iconClass)} />
-      <span className="text-muted max-2xl:hidden">{label}</span>
+      <span className="text-muted max-lg:hidden">{label}</span>
       <b className="tabular-nums">{value}</b>
     </button>
-  );
-}
-
-function SearchBox() {
-  const navigate = useNavigate();
-  const [q, setQ] = useState('');
-  useHotkey('/', () => document.getElementById('global-search')?.focus());
-  return (
-    <form
-      role="search"
-      className="relative ml-auto max-w-[340px] flex-[1_1_220px] max-xl:hidden"
-      onSubmit={(e) => {
-        e.preventDefault();
-        navigate(`/problems?q=${encodeURIComponent(q)}`);
-      }}
-    >
-      <Search size={15} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-subtle" />
-      <label htmlFor="global-search" className="sr-only">Search problems, topics and algorithms</label>
-      <input
-        id="global-search"
-        type="search"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="Search problems, topics…"
-        className="h-10 w-full rounded-pill border border-line bg-fill pr-12 pl-10 text-fg placeholder:text-subtle hover:border-accent focus:border-accent focus:ring-4 focus:ring-accent/20 focus:outline-none"
-      />
-      <span className="absolute top-1/2 right-2.5 -translate-y-1/2"><Kbd>/</Kbd></span>
-    </form>
   );
 }
 
@@ -94,10 +53,8 @@ export function useIsGuest() {
 export function TopBar() {
   const { data: me } = useMe();
   const { data: daily } = useDaily();
-  const dailyHref = daily?.problemId ? `/problems/${daily.problemId}` : '/problems';
   const loc = useLocation();
   const [stat, setStat] = useState(null);
-  const tier = me ? rankFor(me.rating).name : '—';
   // signed-out visitors get just the logo and one way in
   const guest = useIsGuest();
   return (
@@ -105,69 +62,60 @@ export function TopBar() {
       <Logo compact />
       {!guest && (
         <>
-        <nav aria-label="Primary" className="ml-2 flex gap-1 max-md:ml-0">
-          <TopNavLink to="/today" icon={CalendarCheck}>Today</TopNavLink>
-          <TopNavLink to={daily?.problemId ? `/solve/${daily.problemId}` : '/problems'} icon={Code2}>Solve</TopNavLink>
-        </nav>
         <Link
-          to={me?.dailyDone ? '/today' : dailyHref}
-          className="inline-flex h-[38px] items-center gap-2 rounded-pill border border-line-strong bg-fill px-3.5 text-sm font-medium whitespace-nowrap text-fg no-underline hover:border-accent max-lg:px-2.5 max-sm:hidden"
-          aria-label={me?.dailyDone ? 'Daily question done' : "Open today's daily question"}
+          to={!daily?.done && daily?.problemId ? `/solve/${daily.problemId}` : '/today'}
+          className="ml-3 inline-flex h-[38px] items-center gap-2 rounded-pill border border-line-strong bg-fill px-3.5 text-sm font-medium whitespace-nowrap text-fg no-underline hover:border-accent max-sm:hidden"
+          aria-label={daily?.done ? "Today's question is done. Open Today" : "Open today's question"}
         >
-          {me?.dailyDone ? (
+          {daily?.done ? (
             <span className="grid size-[18px] place-items-center rounded-full bg-success text-[#04120b]"><Check size={12} strokeWidth={3} aria-hidden="true" /></span>
           ) : (
             <span className="size-2 rounded-full bg-accent-2 shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent-2)_25%,transparent)]" />
           )}
-          <span className="max-lg:sr-only">{me?.dailyDone ? 'Daily done' : 'Daily'}</span>
+          <span>{daily?.done ? 'Done for today' : 'Today’s question'}</span>
         </Link>
-        <SearchBox />
-        <IconButton label="Search" to="/problems" className="ml-auto xl:hidden max-md:ml-0">
-          <Search size={18} aria-hidden="true" />
-        </IconButton>
-        {me && (
-          <div className="flex gap-1.5 max-md:ml-auto" role="group" aria-label="Your stats">
-            <StatChip icon={Star} label="Score" value={fmt(me.score)} onClick={() => setStat('score')} className="max-sm:hidden" />
-            <StatChip icon={Gem} label="Tier" value={me.calibrating ? 'Calibrating' : tier} onClick={() => setStat('tier')} className="max-md:hidden" />
-            <StatChip icon={Coins} label="Coins" value={fmt(me.coins)} onClick={() => setStat('coins')} className="max-md:hidden" />
-            <StatChip icon={Flame} label="Streak" value={me.streak} onClick={() => setStat('streak')} iconClass="text-[#ff8a3d] animate-flame origin-bottom" />
-          </div>
-        )}
+        <GlobalSearch />
+        {me && <StatChip icon={Flame} label="Streak" value={`${me.streak} day${me.streak === 1 ? '' : 's'}`} onClick={() => setStat('streak')} iconClass="text-[#ff8a3d] animate-flame origin-bottom" />}
         <ThemeToggle />
         </>
       )}
       {me ? (
-        <Link to="/profile" aria-label="Your profile" className="no-underline">
-          <Avatar initials={me.initials ?? '··'} />
-        </Link>
-      ) : (
-        <Button size="sm" to={signInPath(loc)} className={guest ? 'ml-auto' : 'max-md:ml-auto'}>Get started</Button>
-      )}
+        <AccountMenu me={me} onStat={setStat} />
+      ) : guest ? (
+        <div className="ml-auto flex items-center gap-2">
+          <ThemeToggle />
+          <Button size="sm" variant="ghost" to={signInPath(loc)}>Log in</Button>
+          <Button size="sm" to={signInPath(loc, 'signup')}>Get started</Button>
+        </div>
+      ) : null}
       <StatDetailsModal kind={stat} me={me} onClose={() => setStat(null)} />
     </header>
   );
 }
 
 export function LeftRail() {
+  const { pathname } = useLocation();
+  const guest = useIsGuest();
+  const section = SECTION_OF.find(([re]) => re.test(pathname))?.[1];
   return (
     <nav
       aria-label="Sections"
       className="sticky top-[94px] z-25 col-start-1 row-start-2 flex flex-col items-center gap-1.5 self-start px-2 pt-2 pb-6 max-md:fixed max-md:inset-x-2 max-md:top-auto max-md:bottom-2 max-md:flex-row max-md:justify-around max-md:rounded-[22px] max-md:border max-md:border-line max-md:bg-topbar max-md:p-1.5 max-md:shadow-glow max-md:glass"
     >
-      {RAIL.map(([to, label, I]) => (
+      {RAIL.filter(([to]) => !(guest && to === '/today')).map(([to, label, I]) => (
         <NavLink
           key={to}
           to={to}
           className={({ isActive }) =>
             cn(
               'group flex w-[72px] flex-col items-center gap-1.5 rounded-[18px] px-1 pt-2.5 pb-2 text-[11.5px] font-semibold whitespace-nowrap no-underline transition max-md:w-auto max-md:min-w-0 max-md:flex-1 max-md:px-0 max-md:py-1.5 max-md:text-[10px]',
-              isActive ? 'text-fg' : 'text-muted hover:text-fg',
+              isActive || section === to ? 'text-fg' : 'text-muted hover:text-fg',
             )
           }
         >
           {({ isActive }) => (
             <>
-              <span className={cn('grid h-[34px] w-[42px] place-items-center rounded-[12px] transition max-md:h-7 max-md:w-9', isActive ? 'bg-grad text-on-accent shadow-btn' : 'group-hover:bg-fill')}>
+              <span className={cn('grid h-[34px] w-[42px] place-items-center rounded-[12px] transition max-md:h-7 max-md:w-9', isActive || section === to ? 'bg-grad text-on-accent shadow-btn' : 'group-hover:bg-fill')}>
                 <I size={18} aria-hidden="true" />
               </span>
               {label}

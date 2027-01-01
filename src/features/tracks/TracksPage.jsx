@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ArrowRight, Building2, Check, ChevronRight, CircleAlert, Clock, ExternalLink, FileText, GraduationCap, IndianRupee, Lightbulb, MapPin, Play, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -6,6 +6,7 @@ import { useSignInGate } from '@/hooks';
 import { Banner, Button, Card, Field, Icon, Modal, Tag, TextArea } from '@/components/ui';
 import { COMPANIES, DEFAULT_JD, KINDS, ROLE_TYPES, roleProcess } from './companies';
 import { atsCheck } from './ats';
+import { readResume } from './resumeFile';
 import { CompanyCloud, Logo } from './CompanyCloud';
 import { factsFor } from './companyFacts';
 
@@ -101,12 +102,14 @@ function Fact({ label, children }) {
 /** Company panel over the cloud: who they are, how they hire, what they pay, then pick a role. */
 function CompanyModal({ company: c, onClose }) {
   const [text, setText] = useState('');
+  const [all, setAll] = useState(false);
   if (!c) return null;
   const f = factsFor(c);
   const roles = c.roles.filter((r) => !text.trim() || `${r.name} ${r.typeLabel}`.toLowerCase().includes(text.trim().toLowerCase()));
+  const shown = all || text.trim() ? roles : roles.slice(0, 6);
   return (
     <Modal open onClose={onClose} size="xl" className="p-0 sm:p-0">
-      <div className="relative overflow-hidden border-b border-line px-6 pt-7 pb-6 sm:px-8" style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${c.color} 26%, transparent), transparent 70%)` }}>
+      <div className="relative overflow-hidden border-b border-line px-6 pt-6 pb-5 sm:px-8" style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${c.color} 26%, transparent), transparent 70%)` }}>
         <div className="flex flex-wrap items-center gap-5 pr-12">
           <span aria-hidden="true" className="grid size-[72px] shrink-0 place-items-center rounded-[20px] text-white" style={{ background: `radial-gradient(circle at 30% 25%, color-mix(in srgb, ${c.color} 60%, #fff), ${c.color} 58%, color-mix(in srgb, ${c.color} 72%, #000))`, boxShadow: `0 14px 30px -14px ${c.color}` }}>
             <Logo c={c} d={84} />
@@ -123,13 +126,41 @@ function CompanyModal({ company: c, onClose }) {
         {f.about && <p className="m-0 mt-4 max-w-[760px] text-[14.5px] leading-relaxed text-muted">{f.about}</p>}
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 px-6 py-6 sm:px-8">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 px-6 py-5 sm:px-8">
         <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4">
           <Fact label="Founded">{f.founded ?? '—'}</Fact>
           <Fact label="People">{f.people ?? '—'}</Fact>
           <Fact label="Rounds">{c.steps.length} stages</Fact>
           <Fact label="Difficulty"><span className="inline-flex items-center gap-2"><span className="flex gap-0.5" aria-hidden="true">{[1, 2, 3].map((i) => <span key={i} className={cn('h-2 w-2.5 rounded-full sm:w-3.5', i <= f.difficulty ? 'bg-accent' : 'bg-fill-2')} />)}</span>{DIFF_LABEL[f.difficulty]}</span></Fact>
         </div>
+
+        <section aria-labelledby="roles-t">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h3 id="roles-t" className="m-0 text-[16px]">Pick your role <span className="font-normal text-subtle">· {c.roles.length}</span></h3>
+            {c.roles.length > 6 && (
+              <label className="relative w-full sm:w-[240px]">
+                <span className="sr-only">Search roles at {c.name}</span>
+                <Search size={14} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-subtle" />
+                <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search roles" className="h-9 w-full rounded-pill border border-line bg-fill pr-3 pl-9 text-[13px] placeholder:text-subtle focus:border-accent focus:outline-none" />
+              </label>
+            )}
+          </div>
+          {roles.length === 0 ? (
+            <p className="m-0 text-[13.5px] text-muted">No role matches “{text}”. Try engineer, analyst or test.</p>
+          ) : (
+            <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2">
+              {shown.map((r) => (
+                <li key={r.slug}>
+                  <Link to={`/tracks?company=${c.slug}&role=${r.slug}`} className="group flex items-center gap-3 rounded-md border border-line bg-card px-3.5 py-2.5 text-fg no-underline transition-colors hover:border-accent">
+                    <span className="min-w-0 grow"><b className="block truncate text-[14px]">{r.name}</b><span className="text-[12.5px] text-muted">{r.typeLabel}</span></span>
+                    <ChevronRight size={17} aria-hidden="true" className="text-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-accent-text" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {roles.length > shown.length && <Button size="sm" variant="link" className="mt-2" onClick={() => setAll(true)}>Show all {roles.length} roles</Button>}
+        </section>
 
         <section aria-labelledby="hire-t">
           <h3 id="hire-t" className="m-0 mb-1.5 text-[16px]">How they hire freshers</h3>
@@ -170,32 +201,6 @@ function CompanyModal({ company: c, onClose }) {
           </section>
         </div>
 
-        <section aria-labelledby="roles-t">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <h3 id="roles-t" className="m-0 text-[16px]">Pick your role <span className="font-normal text-subtle">· {c.roles.length}</span></h3>
-            {c.roles.length > 6 && (
-              <label className="relative w-full sm:w-[240px]">
-                <span className="sr-only">Search roles at {c.name}</span>
-                <Search size={14} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-subtle" />
-                <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search roles" className="h-9 w-full rounded-pill border border-line bg-fill pr-3 pl-9 text-[13px] placeholder:text-subtle focus:border-accent focus:outline-none" />
-              </label>
-            )}
-          </div>
-          {roles.length === 0 ? (
-            <p className="m-0 text-[13.5px] text-muted">No role matches “{text}”. Try engineer, analyst or test.</p>
-          ) : (
-            <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2">
-              {roles.map((r) => (
-                <li key={r.slug}>
-                  <Link to={`/tracks?company=${c.slug}&role=${r.slug}`} className="group flex items-center gap-3 rounded-md border border-line bg-card px-3.5 py-2.5 text-fg no-underline transition-colors hover:border-accent">
-                    <span className="min-w-0 grow"><b className="block truncate text-[14px]">{r.name}</b><span className="text-[12.5px] text-muted">{r.typeLabel}</span></span>
-                    <ChevronRight size={17} aria-hidden="true" className="text-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-accent-text" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
         <p className="m-0 text-[12px] text-subtle">Facts are public company information, rounded. Pay and eligibility are what candidates commonly report and can change. Calibr8 is not affiliated with {c.name}.</p>
       </div>
     </Modal>
@@ -314,9 +319,23 @@ function AtsChecker({ company, role }) {
   const [result, setResult] = useState(null);
   const defaultJd = ROLE_TYPES[role.type].jd ?? DEFAULT_JD[company.kind];
   const effectiveJd = jd.trim() || defaultJd;
+  const fileInput = useRef(null);
+  const [reading, setReading] = useState(false);
+  const [fileError, setFileError] = useState(null);
   const loadFile = async (e) => {
     const f = e.target.files?.[0];
-    if (f) setResume(await f.text());
+    e.target.value = ''; // picking the same file again should work
+    if (!f) return;
+    setFileError(null);
+    setReading(true);
+    try {
+      setResume(await readResume(f));
+      setResult(null);
+    } catch (err) {
+      setFileError(err.message);
+    } finally {
+      setReading(false);
+    }
   };
   return (
     <section aria-labelledby="ats-t" className="mt-5 rounded-lg border border-accent/40 bg-grad-soft p-5">
@@ -325,8 +344,8 @@ function AtsChecker({ company, role }) {
         <Tag>Runs in your browser · nothing is uploaded</Tag>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Field label="Your resume" hint={<>Paste the text of your resume, or <label className="cursor-pointer font-semibold text-accent-text underline">load a .txt file<input type="file" accept=".txt,.md,text/plain" className="sr-only" onChange={loadFile} /></label>.</>}>
-          {(a) => <TextArea {...a} rows={9} value={resume} onChange={(e) => { setResume(e.target.value); setResult(null); }} placeholder="Copy everything from your resume PDF and paste it here." />}
+        <Field label="Your resume" error={fileError} hint={reading ? 'Reading your file…' : 'Paste the text, or load a PDF or text file below. Word files: save as PDF first.'}>
+          {(a) => <TextArea {...a} rows={9} value={resume} onChange={(e) => { setResume(e.target.value); setResult(null); }} placeholder="Your resume text. Loading a PDF fills this in, so you can check it before running the match." />}
         </Field>
         <Field label="Job description" hint={`Optional. Leave empty to check against a typical ${role.name} description.`}>
           {(a) => <TextArea {...a} rows={9} value={jd} onChange={(e) => { setJd(e.target.value); setResult(null); }} placeholder={defaultJd} />}
@@ -334,6 +353,8 @@ function AtsChecker({ company, role }) {
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <Button disabled={resume.trim().length < 80} onClick={() => setResult(atsCheck(resume, effectiveJd))}>Check my resume</Button>
+        <input ref={fileInput} type="file" accept=".pdf,.txt,.md,application/pdf,text/plain" aria-label="Resume file" className="hidden" onChange={loadFile} />
+        <Button variant="ghost" loading={reading} onClick={() => fileInput.current?.click()}><FileText size={16} aria-hidden="true" /> Load a PDF</Button>
         {resume.trim().length > 0 && resume.trim().length < 80 && <span className="text-[13px] text-muted">Paste a little more of your resume first.</span>}
       </div>
 

@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { useLocation } from 'react-router';
 import { Sparkles } from 'lucide-react';
 import { endpoints as E } from '@/api/endpoints';
 import { useMe } from '@/api/hooks';
 import { Button, Modal, Tag } from '@/components/ui';
 import { cn } from '@/lib/utils';
+
+const QUIET = /^\/(auth|onboarding|reveal|u\/|privacy|terms)|^\/$|\/strict\/?$|\/assessment\/?$/;
 
 export function AnanyaWidget() {
   const { data: me } = useMe();
@@ -13,7 +15,10 @@ export function AnanyaWidget() {
   const [result, setResult] = useState(null);
   const loading = state === 'loading';
 
-  if (!me) return null;
+  const { pathname } = useLocation();
+  // never during a strict attempt, an assessment or the first steps; beside the rail on the workspace, clear of Run and results
+  if (!me || QUIET.test(pathname)) return null;
+  const workspace = /^\/(problems|solve|sql)\/[^/]+\/?$/.test(pathname);
 
   const findRecommendation = async () => {
     setState('loading');
@@ -46,7 +51,8 @@ export function AnanyaWidget() {
           setOpen(true);
         }}
         className={cn(
-          'fixed right-5 bottom-5 z-40 grid size-14 place-items-center rounded-full border border-line-strong bg-grad text-on-accent shadow-pop transition hover:-translate-y-0.5 hover:brightness-110 disabled:pointer-events-none disabled:opacity-60 max-md:right-4 max-md:bottom-20',
+          'fixed z-40 grid place-items-center rounded-full border border-line-strong bg-grad text-on-accent shadow-pop transition hover:-translate-y-0.5 hover:brightness-110 disabled:pointer-events-none disabled:opacity-60',
+          workspace ? 'bottom-4 left-6 size-11 max-md:hidden [@media(max-height:800px)]:hidden' : 'right-5 bottom-5 size-14 max-md:right-4 max-md:bottom-20',
         )}
       >
         <Sparkles size={23} aria-hidden="true" />

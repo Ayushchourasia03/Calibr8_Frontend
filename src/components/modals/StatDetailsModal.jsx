@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { Flame, Gift, Shield, Snowflake } from 'lucide-react';
 import { TIERS } from '@/config';
 import { USE_MOCKS } from '@/api/client';
-import { useStore } from '@/api/hooks';
+import { useDaily, useStore } from '@/api/hooks';
 import { tierProgress } from '@/lib/scoring';
 import { fmt } from '@/lib/utils';
 import { Banner, Button, Card, Coin, List, Modal, Stat, Table, Tag, TierBadge, TierTrack } from '@/components/ui';
@@ -10,6 +10,7 @@ import { WeekStrip } from '@/components/layout/WeekStrip';
 
 /** Details for the four top-bar stat chips. kind: score | tier | coins | streak */
 export function StatDetailsModal({ kind, me, onClose }) {
+  const { data: daily } = useDaily();
   if (!kind || !me) return null;
   const tp = tierProgress(me.rating);
   const content = {
@@ -45,7 +46,7 @@ export function StatDetailsModal({ kind, me, onClose }) {
           )}
         </>
       ),
-      footer: <><Button variant="ghost" to="/rankings" onClick={onClose}>See rankings</Button><Button to="/profile" onClick={onClose}>Score history</Button></>,
+      footer: <><Button variant="ghost" to="/rankings" onClick={onClose}>See rankings</Button><Button to="/profile" onClick={onClose}>{USE_MOCKS ? 'Rating chart' : 'Your profile'}</Button></>,
     },
     tier: {
       title: 'Tier',
@@ -64,7 +65,7 @@ export function StatDetailsModal({ kind, me, onClose }) {
             ))}
           </List>
           {me.demotionShieldDays > 0 && (
-            <Banner icon={Shield} className="mt-4"><strong>Demotion shield active for {me.demotionShieldDays} more days.</strong> One bad week will not drop you back. Every rank-up also gives <b>3 free dry runs</b>.</Banner>
+            <Banner icon={Shield} className="mt-4"><strong>Demotion shield active for {me.demotionShieldDays} more days.</strong> One bad week will not drop you back. Every rank-up also gives <b>3 free dry runs</b>{USE_MOCKS ? '' : ' once dry runs go live'}.</Banner>
           )}
         </>
       ),
@@ -94,7 +95,7 @@ export function StatDetailsModal({ kind, me, onClose }) {
           </div>
         </>
       ),
-      footer: <Button to="/today" onClick={onClose}>Do today's question</Button>,
+      footer: daily?.done ? <Button to="/problems" onClick={onClose}>Take a stretch question</Button> : <Button to="/today" onClick={onClose}>Do today’s question</Button>,
     },
   }[kind];
   return <Modal open title={content.title} onClose={onClose} footer={content.footer}>{content.body}</Modal>;
