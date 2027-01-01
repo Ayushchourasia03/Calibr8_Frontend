@@ -32,12 +32,24 @@ const OFFLINE = import.meta.env?.DEV
   ? 'Cannot reach the Calibr8 server. Check that the backend is running.'
   : 'We can’t reach Calibr8 right now. Check your connection and try again.';
 
-function friendlyMessage(status, code, message) {
+/** Server answers of 500 and up that have a useful explanation. Any other one gets the general message. */
+const SERVER_MESSAGES = {
+  EXECUTION_UNAVAILABLE: 'The code judge is unavailable right now.',
+  JUDGE_BUSY: 'The judge is busy right now. Please try again in a few seconds.',
+  AUTH_BUSY: 'Sign-in is busy right now. Please try again in a moment.',
+  OAUTH_NOT_CONFIGURED: 'This provider is not set up on Calibr8 yet.',
+  GITHUB_PROFILE_NOT_CONFIGURED: 'GitHub profiles are not set up on Calibr8 yet.',
+  GITHUB_UNAVAILABLE: 'GitHub is not answering right now. Please try again in a moment.',
+  RATE_LIMITED: 'GitHub is limiting requests right now. Please try again later.',
+  NO_ELIGIBLE_PROBLEMS: 'There is no daily question right now. Please check back soon.',
+};
+
+export function friendlyMessage(status, code, message) {
   // server faults and unknown routes carry internal wording; it stays out of the page
   if (message && status < 500 && !/^Cannot [A-Z]+ /.test(message)) return message;
   if (status === 404) return 'Not found.';
   if (status === 429) return 'Too many requests. Please wait a moment and try again.';
-  if (status >= 500) return code === 'EXECUTION_UNAVAILABLE' ? 'The code judge is unavailable right now.' : 'The server had a problem. Please try again.';
+  if (status >= 500) return SERVER_MESSAGES[code] ?? 'The server had a problem. Please try again.';
   return 'Something went wrong';
 }
 

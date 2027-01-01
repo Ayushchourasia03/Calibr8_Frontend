@@ -39,9 +39,18 @@ function DeleteAccount({ open, onClose, mayLackPassword }) {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const ready = confirm === 'DELETE' && (mayLackPassword || password);
+  // awaited, not a mutate() callback: signing out unmounts this page, and callbacks of an unmounted page never run
+  const remove = async () => {
+    try {
+      await del.mutateAsync({ password });
+    } catch {
+      return; // the banner shows the reason
+    }
+    navigate('/', { replace: true });
+  };
   return (
     <Modal open={open} onClose={onClose} title="Delete your account?"
-      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="danger" disabled={!ready} loading={del.isPending} onClick={() => del.mutate({ password }, { onSuccess: () => navigate('/', { replace: true }) })}>Delete forever</Button></>}>
+      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="danger" disabled={!ready} loading={del.isPending} onClick={remove}>Delete forever</Button></>}>
       <p className="mb-4 text-muted">This removes your submissions, score, coins, themes and streak. It cannot be undone.</p>
       <Field label="Your password" hint={mayLackPassword ? 'Leave empty if you signed up with Google or GitHub. Then you must have signed in within the last 15 minutes.' : undefined}>{(a) => <Input {...a} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}</Field>
       <Field label='Type "DELETE" to confirm'>{(a) => <Input {...a} value={confirm} onChange={(e) => setConfirm(e.target.value)} />}</Field>
@@ -173,7 +182,7 @@ export function SettingsPage() {
             <CardHead title="Your account" />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Button variant="soft" loading={logout.isPending} onClick={async () => { await logout.mutateAsync().catch(() => {}); navigate('/', { replace: true }); }}><LogOut size={16} aria-hidden="true" /> Log out</Button>
-              <Button variant="ghost" className="mr-auto" loading={logoutAll.isPending} onClick={async () => { await logoutAll.mutateAsync().catch(() => {}); navigate('/auth?mode=login', { replace: true }); }}><ShieldCheck size={16} aria-hidden="true" /> Sign out of all devices</Button>
+              <Button variant="ghost" className="mr-auto" loading={logoutAll.isPending} onClick={async () => { await logoutAll.mutateAsync().catch(() => toast('You are signed out here, but other devices may still be signed in. Log in and try again.', { tone: 'danger' })); navigate('/auth?mode=login', { replace: true }); }}><ShieldCheck size={16} aria-hidden="true" /> Sign out of all devices</Button>
               <button type="button" onClick={() => setDeleting(true)} className="cursor-pointer rounded-sm text-[13px] font-semibold text-danger hover:underline">Delete account…</button>
             </div>
           </Card>

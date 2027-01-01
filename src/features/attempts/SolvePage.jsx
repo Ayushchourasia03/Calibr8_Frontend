@@ -199,25 +199,27 @@ function SolveWorkspace({ problemId }) {
     setCode(starterFor(l));
     drafts.set(problemId, LAST_LANG, l);
   };
+  /** Puts code in the editor together with its language, and saves it as the draft. */
+  const put = (l, text) => {
+    setLangState(l);
+    setCode(text);
+    drafts.set(problemId, l, text);
+    drafts.set(problemId, LAST_LANG, l);
+  };
+  // Undo can come after more typing or a language change, so both undos save first and restore the language too.
   const resetCode = () => {
     const before = code;
     unsaved.current = null;
     drafts.clear(problemId, lang);
     setCode(p.starterCode?.[lang] ?? '');
-    toast('Back to the starter code', { tone: 'info', action: { label: 'Undo', onClick: () => { setCode(before); drafts.set(problemId, lang, before); } } });
+    toast('Back to the starter code', { tone: 'info', action: { label: 'Undo', onClick: () => { save(); put(lang, before); } } });
   };
   const loadPast = (a) => {
     save();
     const before = { lang, code };
-    const put = (l, text) => {
-      setLangState(l);
-      setCode(text);
-      drafts.set(problemId, l, text);
-      drafts.set(problemId, LAST_LANG, l);
-    };
     const replaced = drafts.get(problemId, a.language);
     put(a.language, a.code);
-    toast('Loaded into the editor', { tone: 'info', action: { label: 'Undo', onClick: () => { if (replaced != null) drafts.set(problemId, a.language, replaced); else drafts.clear(problemId, a.language); put(before.lang, before.code); } } });
+    toast('Loaded into the editor', { tone: 'info', action: { label: 'Undo', onClick: () => { save(); if (replaced != null) drafts.set(problemId, a.language, replaced); else drafts.clear(problemId, a.language); put(before.lang, before.code); } } });
   };
   const noSamples = !p?.samples?.length;
 

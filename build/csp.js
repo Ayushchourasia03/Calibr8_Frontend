@@ -4,7 +4,8 @@ const INLINE_SCRIPT = /<script>([\s\S]*?)<\/script>/g;
 
 /** The policy for a built page: everything from our own origin, plus the API when it lives elsewhere. */
 export function contentSecurityPolicy(html, apiBase = '/api') {
-  const hashes = [...html.matchAll(INLINE_SCRIPT)].map(([, code]) => `'sha256-${createHash('sha256').update(code).digest('base64')}'`);
+  // browsers turn CRLF into LF before they hash a script, so a build from a Windows checkout must do the same
+  const hashes = [...html.replace(/\r\n?/g, '\n').matchAll(INLINE_SCRIPT)].map(([, code]) => `'sha256-${createHash('sha256').update(code).digest('base64')}'`);
   const api = /^https?:\/\//.test(apiBase) ? [new URL(apiBase).origin] : [];
   return Object.entries({
     'default-src': ["'self'"],
