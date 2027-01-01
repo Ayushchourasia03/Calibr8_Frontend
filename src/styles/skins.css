@@ -1071,6 +1071,103 @@ html[data-theme='dark'][data-skin='storybook'] {
   to { background-position: 40px -280px, -60px -430px; }
 }
 
+/* ==========================================================================
+   GOLDEN HOUR — sunset oranges and pink over deep plum. Soft, rounded, warm.
+   ========================================================================== */
+html[data-skin='golden'] {
+  --heading-weight: 650;
+  --heading-tracking: -0.025em;
+  --r-s: 10px;
+  --r-m: 14px;
+  --r-l: 20px;
+  --r-xl: 28px;
+  --glass-blur: 20px;
+}
+html[data-theme='dark'][data-skin='golden'] {
+  --bg: #160d1f;
+  --bg-glow-1: rgba(255, 138, 61, 0.2);
+  --bg-glow-2: rgba(255, 77, 141, 0.16);
+  --panel: rgba(34, 16, 44, 0.72);
+  --panel-edge: rgba(255, 176, 122, 0.45);
+  --topbar: rgba(34, 16, 44, 0.74);
+  --card: rgba(255, 190, 150, 0.05);
+  --card-2: rgba(255, 190, 150, 0.09);
+  --card-solid: #26122f;
+  --sheet: linear-gradient(160deg, #3a1a45, #1a0b26);
+  --fg: #fff4e8;
+  --muted: #d8bfb8;
+  --subtle: #a78e98;
+  --accent: #ff8a3d;
+  --accent-2: #ff4d8d;
+  --accent-3: #ffd166;
+  --accent-text: #ffb07a;
+  --on-accent: #2a1236;
+  --line: rgba(255, 176, 122, 0.16);
+  --line-strong: rgba(255, 176, 122, 0.3);
+  --fill: rgba(255, 138, 61, 0.08);
+  --fill-2: rgba(255, 138, 61, 0.15);
+  --code: #1b0d24;
+  --code-fg: #ffeedd;
+  --code-gutter: #7d6475;
+  --code-line: rgba(255, 138, 61, 0.08);
+  --sx-kw: #ff7ab0;
+  --sx-fn: #ffb07a;
+  --sx-str: #a7e9a0;
+  --sx-num: #ffd166;
+  --sx-com: #8c7081;
+  --sx-op: #ffc7a0;
+  --grad: linear-gradient(120deg, #ff8a3d, #ff6b6b 55%, #ff4d8d);
+  --grad-soft: linear-gradient(135deg, rgba(255, 138, 61, 0.16), rgba(255, 77, 141, 0.1));
+  --heading-grad: linear-gradient(95deg, #fff4e8, #ffb07a 55%, #ff8fb8);
+  --shadow-btn-v: 0 0 24px -8px rgba(255, 138, 61, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  --shadow-glow-v: 0 0 60px -28px rgba(255, 138, 61, 0.6);
+  --heat-1: rgba(255, 138, 61, 0.28);
+  --heat-2: rgba(255, 138, 61, 0.5);
+  --heat-3: rgba(255, 107, 107, 0.78);
+  --heat-4: #ff4d8d;
+}
+html[data-theme='light'][data-skin='golden'] {
+  --bg: #fff3e6;
+  --bg-glow-1: rgba(255, 150, 70, 0.26);
+  --bg-glow-2: rgba(255, 100, 150, 0.16);
+  --panel: rgba(255, 255, 255, 0.78);
+  --panel-edge: rgba(214, 90, 20, 0.35);
+  --topbar: rgba(255, 252, 247, 0.84);
+  --card: rgba(255, 255, 255, 0.84);
+  --card-2: #fff0e0;
+  --card-solid: #ffffff;
+  --fg: #2a1236;
+  --muted: #6b4a5c;
+  --subtle: #82606f;
+  --accent: #d9560f;
+  --accent-2: #c2255c;
+  --accent-3: #b7791f;
+  --accent-text: #b4400a;
+  --on-accent: #ffffff;
+  --line: rgba(194, 80, 20, 0.15);
+  --line-strong: rgba(194, 80, 20, 0.3);
+  --fill: rgba(217, 86, 15, 0.07);
+  --fill-2: rgba(217, 86, 15, 0.13);
+  --code: #fff9f2;
+  --code-fg: #3a1a2e;
+  --code-gutter: #a88896;
+  --code-line: rgba(217, 86, 15, 0.07);
+  --sx-kw: #c2255c;
+  --sx-fn: #b4400a;
+  --sx-str: #2f7d32;
+  --sx-num: #9a6700;
+  --sx-com: #94788a;
+  --sx-op: #d9560f;
+  --grad: linear-gradient(120deg, #e8590c, #d9480f 55%, #c2255c);
+  --grad-soft: linear-gradient(135deg, rgba(232, 89, 12, 0.1), rgba(194, 37, 92, 0.08));
+  --heading-grad: linear-gradient(95deg, #2a1236, #b4400a 60%, #c2255c);
+  --shadow-btn-v: 0 8px 20px -10px rgba(217, 86, 15, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  --heat-1: rgba(217, 86, 15, 0.22);
+  --heat-2: rgba(217, 86, 15, 0.45);
+  --heat-3: rgba(217, 86, 15, 0.7);
+  --heat-4: #d9560f;
+}
+
 /* Calm settings: effects stay, motion stops. */
 @media (prefers-reduced-motion: reduce) {
   body::after { animation: none !important; }

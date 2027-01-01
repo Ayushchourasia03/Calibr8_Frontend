@@ -73,6 +73,12 @@ export const THEMES = [
     fonts: true,
     preview: ['radial-gradient(80% 80% at 50% 40%,#fbf3dd,#e8d7ae)', 'linear-gradient(90deg,#2f6b4f,#1f4d3a)', '#fbf5e6', 10, 'Cinzel', '0 0 0 1px #c9922e'],
   },
+  {
+    id: 'golden',
+    name: 'Golden Hour',
+    note: 'Sunset oranges over deep plum, with a warm glow behind every page.',
+    preview: ['linear-gradient(160deg,#2a1236,#5a1f48 60%,#e2602f)', 'linear-gradient(90deg,#ff8a3d,#ff4d8d)', 'rgba(255,176,122,.14)', 14, 'Inter'],
+  },
 ];
 
 export const THEME_IDS = THEMES.map((t) => t.id);

@@ -35,7 +35,7 @@ const GUEST_THEMES = [
   ['default', 'Default', 0, '#2F7BFF'], ['mono', 'Monochrome', 350, '#161616'], ['pearl', 'Pearl', 350, '#ECECEE'],
   ['frost', 'Frost', 400, '#EEF0FA'], ['editorial', 'Editorial', 400, '#F7F4EE'], ['orbit', 'Orbit', 450, '#35E6FF'],
   ['anime', 'Sakura Manga', 700, '#FF4F8B'], ['comic', 'Hero Comic', 700, '#E5232B'], ['storybook', 'Storybook Kingdom', 700, '#C9922E'],
-  ['arcade', 'Arcade', 800, '#FF2E97'], ['racer', 'Racer', 800, '#FF1E1E'],
+  ['arcade', 'Arcade', 800, '#FF2E97'], ['racer', 'Racer', 800, '#FF1E1E'], ['golden', 'Golden Hour', 700, '#FF8A3D'],
 ].map(([slug, name, price, previewColor]) => ({ slug, name, price, previewColor, isDefault: slug === 'default', owned: slug === 'default', applied: slug === 'default' }));
 
 const toStoreTheme = (t) => ({
@@ -296,7 +296,13 @@ const real = {
     const catalogue = { ...empty, themes: GUEST_THEMES.map(toStoreTheme), coins: 0, ledger: [], guest: true };
     if (!hasSession()) return catalogue;
     try {
-      const [themes, history] = await Promise.all([api.get('/themes'), api.get('/coins/history', { query: { limit: 50 } }).catch(() => ({ transactions: [] }))]);
+      // the first request after a server restart can be slow or fail once; try the catalogue again before giving up
+      const load = () => Promise.all([api.get('/themes'), api.get('/coins/history', { query: { limit: 50 } }).catch(() => ({ transactions: [] }))]);
+      const [themes, history] = await load().catch(async (err) => {
+        if (err?.name === 'AbortError' || (err?.status >= 400 && err?.status < 500 && err?.status !== 429)) throw err;
+        await new Promise((r) => setTimeout(r, 1200));
+        return load();
+      });
       return { ...empty, themes: themes.themes.map(toStoreTheme), coins: themes.coins, ledger: history.transactions.map(A.toLedgerRow), ledgerHasMore: !!history.hasMore };
     } catch (err) {
       if (err?.name === 'AbortError') throw err;
