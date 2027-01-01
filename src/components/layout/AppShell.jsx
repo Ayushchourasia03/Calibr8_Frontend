@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
-import { BarChart3, BookOpen, Building2, CalendarCheck, Check, Flame, GraduationCap, List as ListIcon } from 'lucide-react';
+import { BarChart3, BookOpen, Building2, CalendarCheck, Check, Flame, GraduationCap, List as ListIcon, ShoppingBag } from 'lucide-react';
 import { useDaily, useMe } from '@/api/hooks';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui';
@@ -15,7 +15,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
 
-/** The one place to move between sections. Account pages and the Store live in the avatar menu. */
+/** The one place to move between sections. Account pages live in the avatar menu. */
 const RAIL = [
   ['/today', 'Today', CalendarCheck],
   ['/problems', 'Problems', ListIcon],
@@ -23,6 +23,7 @@ const RAIL = [
   ['/prep', 'Prepare', GraduationCap],
   ['/tracks', 'Companies', Building2],
   ['/rankings', 'Rankings', BarChart3],
+  ['/store', 'Store', ShoppingBag],
 ];
 /** Pages that belong to a section but live at another address, so the rail still shows where you are. */
 const SECTION_OF = [[/^\/(solve|sql)\//, '/problems'], [/^\/(study|algorithms|videos|practice)(\/|$)/, '/library'], [/^\/revise/, '/today']];
