@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
-import { BarChart3, BookOpen, Building2, CalendarCheck, Check, Flame, GraduationCap, List as ListIcon, ShoppingBag } from 'lucide-react';
+import { BarChart3, BookOpen, Building2, CalendarCheck, Check, Coins, Flame, GraduationCap, List as ListIcon, ShoppingBag, Star } from 'lucide-react';
 import { useDaily, useMe } from '@/api/hooks';
-import { cn } from '@/lib/utils';
+import { cn, fmt } from '@/lib/utils';
 import { Button } from '@/components/ui';
 import { signInPath } from '@/lib/auth';
 import { hasSession } from '@/lib/session';
@@ -78,6 +78,8 @@ export function TopBar({ slim }) {
           <span>{daily?.done ? 'Done for today' : 'Today’s question'}</span>
         </Link>
         <GlobalSearch />
+        {me && <StatChip icon={Star} label="Points" value={fmt(me.score)} onClick={() => setStat('score')} />}
+        {me && <StatChip icon={Coins} label="Coins" value={fmt(me.coins)} onClick={() => setStat('coins')} />}
         {me && <StatChip icon={Flame} label="Streak" value={`${me.streak} day${me.streak === 1 ? '' : 's'}`} onClick={() => setStat('streak')} iconClass="text-streak animate-flame origin-bottom" />}
         <ThemeToggle />
         </>
