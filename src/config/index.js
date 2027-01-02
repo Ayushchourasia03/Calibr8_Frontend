@@ -89,6 +89,9 @@ export const STRICT = {
   largeInsertionChars: 30,
   unlockCoins: 250,
   graceFirstReturn: true, // Spec open decision 4: one grace event per session if back quickly
+  // TESTING ONLY: VITE_STRICT_ALLOW_PASTE=true lets any text be pasted (and the
+  // right-click menu open) in strict mode. Pastes are still counted. Never set it in production.
+  allowOutsidePaste: import.meta.env.VITE_STRICT_ALLOW_PASTE === 'true',
 };
 
 export const VIDEO = {
