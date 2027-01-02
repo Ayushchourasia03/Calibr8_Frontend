@@ -1105,7 +1105,8 @@ html[data-theme='dark'][data-skin='storybook'],
 /* ==========================================================================
    GOLDEN HOUR — sunset oranges and pink over deep plum. Soft, rounded, warm.
    ========================================================================== */
-html[data-skin='golden'] {
+html[data-skin='golden'],
+.skin-box[data-skin='golden'] {
   --heading-weight: 650;
   --heading-tracking: -0.025em;
   --r-s: 10px;
@@ -1114,7 +1115,8 @@ html[data-skin='golden'] {
   --r-xl: 28px;
   --glass-blur: 20px;
 }
-html[data-theme='dark'][data-skin='golden'] {
+html[data-theme='dark'][data-skin='golden'],
+.skin-box[data-theme='dark'][data-skin='golden'] {
   --bg: #160d1f;
   --bg-glow-1: rgba(255, 138, 61, 0.2);
   --bg-glow-2: rgba(255, 77, 141, 0.16);
@@ -1157,7 +1159,8 @@ html[data-theme='dark'][data-skin='golden'] {
   --heat-3: rgba(255, 107, 107, 0.78);
   --heat-4: #ff4d8d;
 }
-html[data-theme='light'][data-skin='golden'] {
+html[data-theme='light'][data-skin='golden'],
+.skin-box[data-theme='light'][data-skin='golden'] {
   --bg: #fff3e6;
   --bg-glow-1: rgba(255, 150, 70, 0.26);
   --bg-glow-2: rgba(255, 100, 150, 0.16);
