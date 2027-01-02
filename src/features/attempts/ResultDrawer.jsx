@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { AlertTriangle, BookOpen, Check, ChevronDown, ChevronUp, Clock, Coins, Cpu, FlaskConical, Flame, Gem, MemoryStick, Share2, Sparkles, Terminal, X, Zap } from 'lucide-react';
+import { AlertTriangle, BookOpen, Check, ChevronDown, ChevronUp, Clock, Coins, Cpu, FlaskConical, Flame, Gem, MemoryStick, PenLine, Share2, Sparkles, Terminal, X, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /*
@@ -162,7 +162,7 @@ function FailedSubmit({ sub }) {
   );
 }
 
-function AcceptedSubmit({ sub, problemId, hasSolution, onSolution, next }) {
+function AcceptedSubmit({ sub, problemId, hasSolution, onSolution, onApproach, next }) {
   const chips = [
     [Sparkles, sub.points ? `+${sub.points} points` : sub.alreadySolved ? 'Solved again' : '+0 points', true],
     sub.coins > 0 && [Coins, `+${sub.coins} coins`],
@@ -213,6 +213,7 @@ function AcceptedSubmit({ sub, problemId, hasSolution, onSolution, next }) {
       <div className="relative mt-4 flex flex-wrap gap-2">
         <Link to={next ? `/solve/${next.id}` : '/problems'} className="inline-flex h-9 max-w-full items-center gap-1.5 rounded-pill bg-grad px-4 text-[13px] font-semibold text-on-accent no-underline shadow-btn"><Zap size={15} className="shrink-0" aria-hidden="true" /><span className="truncate">{next ? `Next: ${next.title}` : 'Pick another problem'}</span></Link>
         {next && <Link to="/problems" className="inline-flex h-9 items-center rounded-pill border border-line-strong bg-card-2 px-4 text-[13px] font-semibold text-fg no-underline hover:border-accent">All problems</Link>}
+        <button type="button" onClick={onApproach} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-pill border border-line-strong bg-card-2 px-4 text-[13px] font-semibold text-fg hover:border-accent"><PenLine size={15} aria-hidden="true" />Explain your approach</button>
         {hasSolution && (
           <button type="button" onClick={onSolution} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-pill border border-line-strong bg-card-2 px-4 text-[13px] font-semibold text-fg hover:border-accent"><BookOpen size={15} aria-hidden="true" />Read the solution</button>
         )}
@@ -239,7 +240,7 @@ function Judging({ submitting }) {
 /**
  * view: 'tests' | 'result'. The drawer body scrolls; the header stays put.
  */
-export function ResultDrawer({ p, problemId, view, setView, open, onToggle, run, submit, lastSubmit, onSolution, signedIn, onSignIn, next, handle }) {
+export function ResultDrawer({ p, problemId, view, setView, open, onToggle, run, submit, lastSubmit, onSolution, onApproach, signedIn, onSignIn, next, handle }) {
   const busy = run.isPending || submit.isPending;
   const error = run.error ?? submit.error;
   const status = busy ? 'busy' : error ? 'bad' : lastSubmit ? (lastSubmit.verdict === 'accepted' ? 'ok' : 'bad') : run.data ? (run.data.passed ? 'ok' : 'bad') : null;
@@ -284,7 +285,7 @@ export function ResultDrawer({ p, problemId, view, setView, open, onToggle, run,
             </div>
           ) : lastSubmit ? (
             lastSubmit.verdict === 'accepted' ? (
-              <AcceptedSubmit sub={lastSubmit} problemId={problemId} hasSolution={p.explanation?.length > 0} onSolution={onSolution} next={next} />
+              <AcceptedSubmit sub={lastSubmit} problemId={problemId} hasSolution={p.explanation?.length > 0} onSolution={onSolution} onApproach={onApproach} next={next} />
             ) : (
               <FailedSubmit sub={lastSubmit} />
             )

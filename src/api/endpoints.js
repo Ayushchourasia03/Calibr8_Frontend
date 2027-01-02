@@ -219,6 +219,9 @@ const real = {
     return sub;
   },
   submission: async (id) => A.toSubmission((await api.get(`/execution/submissions/${encodeURIComponent(id)}`)).submission),
+  /** The AI review: how well the approach is explained and, in strict mode, how likely the code is AI-written. */
+  review: async (id) => (await api.get(`/execution/submissions/${encodeURIComponent(id)}/review`)).review,
+  requestReview: async (id, approach) => (await api.post(`/execution/submissions/${encodeURIComponent(id)}/review`, { approach })).review,
   reflection: async (attemptId, text) => (notes.set(`idea.${attemptOf(attemptId).problemId}`, text), { ok: true }),
   complexityQuiz: async () => ({ bonus: 0 }),
   unlockAttempt: async () => ({ unlocked: true }),
@@ -364,6 +367,8 @@ const mock = {
   runSample: (attemptId, code, language, input) => api.post(`/attempts/${attemptId}/run`, { code, language, input }),
   submit: (attemptId, code, language) => api.post('/submissions', { attemptId, code, language }),
   submission: (id) => api.get(`/submissions/${id}`),
+  review: (id) => api.get(`/submissions/${id}/review`),
+  requestReview: (id, approach) => api.post(`/submissions/${id}/review`, { approach }),
   reflection: (attemptId, text) => api.post(`/attempts/${attemptId}/reflection`, { text }),
   complexityQuiz: (attemptId, answers) => api.post(`/attempts/${attemptId}/complexity`, answers),
   unlockAttempt: (attemptId) => api.post(`/attempts/${attemptId}/unlock`),

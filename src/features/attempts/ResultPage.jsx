@@ -1,12 +1,26 @@
 import { useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
-import { Check, Clock, Coins, Flame, Gem, Share2, X, Zap } from 'lucide-react';
-import { useProblem, useProblems, useReflection, useSubmission } from '@/api/hooks';
+import { Check, Clock, Coins, Flame, Gem, Share2, ShieldCheck, X, Zap } from 'lucide-react';
+import { useProblem, useProblems, useReflection, useReview, useSubmission } from '@/api/hooks';
 import { attemptLog } from '@/lib/localData';
+import { ApproachPanel } from './Approach';
+import { useApproachDraft } from './useApproachDraft';
 import { QuickCheck } from './QuickCheck';
 import { useNextProblem } from './useNextProblem';
 import { cn } from '@/lib/utils';
 import { Accordion, Banner, Button, Card, CardHead, DiffTag, ErrorState, Input, List, PageHeader, PageSkeleton, Ring, Tag, TierLadder, useToast } from '@/components/ui';
+
+/** The explanation and the AI review of this submission. */
+function ApproachCard({ problemId, sub, review, draftId }) {
+  const strict = sub.mode === 'strict';
+  const [text, setText] = useApproachDraft(draftId);
+  return (
+    <Card id="approach">
+      <CardHead title={strict ? 'Your approach and the AI code check' : 'Explain your approach'} sub={strict ? 'How well you explained your solution, and how likely the code is to be written by an AI.' : 'Companies now ask for this during the test. Write it in your own words and the AI scores it.'} />
+      <ApproachPanel key={problemId} submissionId={sub.id} review={review} text={text} onText={setText} strict={strict} note="An AI service reads your code, this text and the question. Your name and email are not sent." />
+    </Card>
+  );
+}
 
 /** One graded multiple-choice question with instant feedback. */
 export function GradedQuestion({ name, prompt, options, answer, right, wrong, onAnswer, children }) {
@@ -53,6 +67,8 @@ export function ResultPage() {
   const latestId = params.get('s') || state?.submission?.id || attemptLog.list(problemId)[0]?.id;
   const subQ = useSubmission(latestId, state?.submission?.id === latestId ? state?.submission : undefined);
   const sub = subQ.data;
+  const draftId = sub?.mode === 'strict' ? `strict.${problemId}` : problemId;
+  const review = useReview(sub?.id, draftId);
   const similar = useProblems({ topic: p?.topic.name, page: 1, limit: 4 }, { enabled: !!p }).data?.items?.filter((x) => x.id !== problemId).slice(0, 3) ?? [];
   const reflection = useReflection();
   const toast = useToast();
@@ -83,7 +99,7 @@ export function ResultPage() {
         <div className="flex flex-wrap items-center gap-4">
           <Ring value={sub.tier / 3} size={110}>{Math.round((sub.tier / 3) * 100)}%<small className="block text-[10px] font-semibold text-muted">Tier {sub.tier}</small></Ring>
           <div className="min-w-[220px] grow">
-            <Tag tone={accepted ? 'ok' : 'warn'}>{accepted ? <><Check size={13} aria-hidden="true" /> Accepted</> : sub.verdictLabel}</Tag>
+            <span className="flex flex-wrap gap-1.5"><Tag tone={accepted ? 'ok' : 'warn'}>{accepted ? <><Check size={13} aria-hidden="true" /> Accepted</> : sub.verdictLabel}</Tag>{review.data?.verified && <Tag tone="ok"><ShieldCheck size={13} aria-hidden="true" /> Verified strict solve</Tag>}</span>
             <p className="mt-1 mb-0 font-display text-[34px] font-bold tracking-tight">
               {sub.points ? `+${sub.points} points` : accepted && sub.alreadySolved ? 'Solved again' : '+0 points'}
             </p>
@@ -128,6 +144,8 @@ export function ResultPage() {
               </div>
             </Card>
           )}
+
+          <ApproachCard key={`${sub.id}.${draftId}`} problemId={problemId} sub={sub} review={review} draftId={draftId} />
 
           <Card aria-labelledby="rf-t">
             <CardHead title="What was the key idea?" sub="One line. It is saved with your notes for this problem." />

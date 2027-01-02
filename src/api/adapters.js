@@ -211,7 +211,7 @@ export function toSubmission(s, { mode = 'relaxed', language } = {}) {
     verdictLabel: verdictLabel(s.verdict),
     rawVerdict: s.verdict,
     tier,
-    mode,
+    mode: s.mode ?? mode,
     language,
     passedCount: s.passedCount,
     totalCount: s.totalCount,

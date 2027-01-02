@@ -6,6 +6,7 @@
 import * as D from './data';
 import { routes as previewRoutes } from '@/preview';
 import { ApiError } from '@/api/client';
+import { APPROACH_PARTS } from '@/lib/approach';
 import { scoreFor } from '@/lib/scoring';
 import { sleep, storage } from '@/lib/utils';
 
@@ -13,6 +14,7 @@ const state = {
   me: structuredClone(D.me),
   topics: structuredClone(D.topics),
   attempts: {},
+  reviews: {},
   nextAttempt: 1,
 };
 
@@ -132,10 +134,24 @@ const routes = [
       failure: tier < 3 ? { kind: 'Time limit exceeded', tier: tier + 1, test: 14, of: 30 } : null,
       firstFailingCase: a.mode === 'strict' || tier === 3 ? null : 'readings = [9, 1, 9, 1, …] (n = 100,000), k = 3',
       points: scoreFor({ difficulty: 'medium', tierReached: tier, mode: a.mode, hintsUsed: a.hints }),
-      integrity: a.mode === 'strict' ? 'pending' : null,
+      integrity: a.mode === 'strict' ? 'clear' : null,
     };
   }],
   ['GET', /^\/submissions\/([\w-]+)$/, ([id]) => ({ id, verdict: 'accepted', verdictLabel: 'Accepted', passedCount: 30, totalCount: 30, tier: 3, points: 37.5, previousBest: 16, mode: 'strict', integrity: 'clear', timings: ['0.04 s', '0.31 s', '0.92 s'], tests: [12, 10, 8], coins: 15, ratingDelta: 14, verified: true })],
+  ['GET', /^\/submissions\/([\w-]+)\/review$/, ([id]) => state.reviews[id] ?? null],
+  // stands in for the AI: the score follows what the explanation mentions; an id with "held" plays likely AI code
+  ['POST', /^\/submissions\/([\w-]+)\/review$/, async ([id], { approach }) => {
+    await sleep(1600);
+    const strict = id.includes('held') || Object.values(state.attempts).some((a) => `sub_${a.id}` === id && a.mode === 'strict');
+    const parts = Object.fromEntries(APPROACH_PARTS.map((p) => [p.id, p.found(approach) ? 21 : 6]));
+    const missing = APPROACH_PARTS.filter((p) => !p.found(approach)).map((p) => p.ask);
+    const score = Object.values(parts).reduce((a, b) => a + b, 0);
+    const ai = strict ? (id.includes('held') ? { score: 86, level: 'likely', reasons: ['Every line has a comment that repeats the code.', 'Helper functions that are never used.'] } : { score: 14, level: 'own', reasons: ['Short names and a leftover test print.'] }) : null;
+    const tries = (state.reviews[id]?.tries ?? 0) + 1;
+    const held = !!ai && ai.score >= 70 && score < 60;
+    state.reviews[id] = { status: 'done', approach: { score, parts, matchesCode: true, feedback: missing.length ? 'The idea is there. Cover the points below to make it complete.' : 'Clear idea, the steps are in order, and the complexity has a reason.', missing }, ai, explanation: approach, held, verified: strict && !held, triesLeft: held ? Math.max(0, 3 - tries) : 0, tries };
+    return state.reviews[id];
+  }],
   ['POST', /^\/attempts\/([\w-]+)\/reflection$/, () => ({ ok: true, ideasLearned: state.me.ideasLearned + 1 })],
   ['POST', /^\/attempts\/([\w-]+)\/complexity$/, () => ({ bonus: 3 })],
   ['POST', /^\/attempts\/([\w-]+)\/unlock$/, () => {
@@ -204,7 +220,7 @@ export async function handle(method, url, body = {}) {
     const match = m === method && path.match(re);
     if (match) {
       if (!/^\/(auth|me)/.test(path) && !(method === 'GET' && PUBLIC_GET.test(path))) requireAuth();
-      return structuredClone(fn(match.slice(1), body ?? {}, q) ?? null);
+      return structuredClone((await fn(match.slice(1), body ?? {}, q)) ?? null);
     }
   }
   throw new ApiError({ status: 404, code: 'not_found', message: `No mock for ${method} ${path}` });

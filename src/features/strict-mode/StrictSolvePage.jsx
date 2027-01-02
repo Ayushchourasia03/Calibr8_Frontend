@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { AccessibilityIcon, AlertTriangle, ArrowLeft, Check, Clock, Copy, Eye, EyeOff, Info, Lock, Maximize, MonitorPlay, Send, Shield, ShieldCheck, Unlock, X } from 'lucide-react';
-import { useMe, useProblem, useSubmit, useUnlockAttempt, useUpdateMe } from '@/api/hooks';
+import { AccessibilityIcon, AlertTriangle, ArrowLeft, Check, ChevronDown, ChevronUp, Clock, Copy, Eye, EyeOff, Info, Lock, Maximize, MonitorPlay, PenLine, ScanSearch, Send, Shield, Unlock, X } from 'lucide-react';
+import { useMe, useProblem, useReview, useSubmit, useUnlockAttempt, useUpdateMe } from '@/api/hooks';
 import { USE_MOCKS } from '@/api/client';
 import { LANGUAGES, STRICT } from '@/config';
+import { approachReady } from '@/lib/approach';
 import { pickLanguage } from '@/lib/language';
 import { drafts } from '@/lib/localData';
 import { cn, duration, fmt } from '@/lib/utils';
 import { useElapsed, useInterval, useLocalDataChange, usePageTitle } from '@/hooks';
 import { ProblemTitle, Statement } from '@/features/problems';
-import { CodeEditor, QuickCheck, useAttempt, useDragSize } from '@/features/attempts';
+import { ApproachField, ApproachPanel, CodeEditor, QuickCheck, useApproachDraft, useAttempt, useDragSize } from '@/features/attempts';
 import { Accordion, Banner, Button, Coin, ErrorState, LeaveGuard, Modal, PageSkeleton, Select, StateIcon, Tag } from '@/components/ui';
 import { FocusLayout } from '@/components/layout/SiteLayout';
 import { Logo } from '@/components/layout/Logo';
@@ -29,7 +30,7 @@ function ConsentDialog({ onAgree, onRelaxed }) {
         <div>
           <h3 className="text-base">The rules</h3>
           <ul className="m-0 space-y-2 p-0 text-sm">
-            {['Fullscreen from a button press', 'Paste only text copied inside the editor', 'No hints, code visualizer or notes', `A glance away under ${STRICT.awaySeconds} s is only logged`, `Over ${STRICT.awaySeconds} s twice locks the question${USE_MOCKS ? ` (unlock costs ${STRICT.unlockCoins} coins)` : ''}`, 'Clicking onto another monitor also counts as leaving'].map((t) => (
+            {['Fullscreen from a button press', 'Paste only text copied inside the editor', 'No hints, code visualizer or notes', 'Explain your approach in your own words before you submit', `A glance away under ${STRICT.awaySeconds} s is only logged`, `Over ${STRICT.awaySeconds} s twice locks the question${USE_MOCKS ? ` (unlock costs ${STRICT.unlockCoins} coins)` : ''}`, 'Clicking onto another monitor also counts as leaving'].map((t) => (
               <li key={t} className="flex gap-2.5"><Check size={16} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />{t}</li>
             ))}
           </ul>
@@ -37,10 +38,10 @@ function ConsentDialog({ onAgree, onRelaxed }) {
         <div>
           <h3 className="text-base">What we record</h3>
           <ul className="m-0 space-y-2 p-0 text-sm">
-            {['Paste attempts and large insertions (counts and sizes)', 'Tab and fullscreen leaves (durations)', 'Typing timing summaries, compared only with your own baseline'].map((t) => (
+            {['Paste attempts and large insertions (counts and sizes)', 'Tab and fullscreen leaves (durations)', 'Typing timing summaries, compared only with your own baseline', 'After you submit, an AI service reads your code, your explanation and the question. It scores the explanation and how likely the code is AI-written'].map((t) => (
               <li key={t} className="flex gap-2.5"><Check size={16} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />{t}</li>
             ))}
-            <li className="flex gap-2.5"><X size={16} className="mt-0.5 shrink-0 text-danger" aria-hidden="true" />Never your code as telemetry or which keys you pressed</li>
+            <li className="flex gap-2.5"><X size={16} className="mt-0.5 shrink-0 text-danger" aria-hidden="true" />Never which keys you pressed. The AI service does not get your name or email</li>
           </ul>
         </div>
       </div>
@@ -87,11 +88,17 @@ function StrictWorkspace({ problemId }) {
   const [code, setCode] = useState(null);
   const [result, setResult] = useState(null);
   const [checkOpen, setCheckOpen] = useState(false);
+  const [approachOpen, setApproachOpen] = useState(false);
+  const [approachMissing, setApproachMissing] = useState(false);
+  const approachRef = useRef(null);
 
   const p = q.data;
   usePageTitle(p?.title);
   // strict keeps its own drafts: code written in relaxed mode never leaks in
   const draftId = `strict.${problemId}`;
+  const [approach, setApproach] = useApproachDraft(draftId);
+  const review = useReview(result?.id, draftId);
+  useEffect(() => { if (approachMissing && approachOpen) approachRef.current?.focus(); }, [approachMissing, approachOpen]);
   const ready = !!p && !!me;
   const preferred = me?.preferredLanguage;
   useEffect(() => {
@@ -119,11 +126,18 @@ function StrictWorkspace({ problemId }) {
   };
   if (q.isError) return <div className="p-6"><ErrorState error={q.error} onRetry={q.refetch} /></div>;
   if (!ready || !lang) return <PageSkeleton />;
-  const needsConsent = !me.strictConsentAt && !consented;
+  const needsConsent = !(me.strictConsentAt >= STRICT.consentFrom) && !consented;
   const value = code ?? p.starterCode?.[lang] ?? '';
   const away = awayFor(state, now);
 
+  const explained = approachReady(approach);
   const doSubmit = async () => {
+    if (!explained) {
+      setApproachOpen(true);
+      setApproachMissing(true);
+      approachRef.current?.focus();
+      return;
+    }
     let res;
     try {
       res = await submit.mutateAsync({ attemptId, code: value, language: lang });
@@ -133,6 +147,7 @@ function StrictWorkspace({ problemId }) {
     drafts.clear(draftId, lang);
     dispatch({ type: 'SUBMIT' });
     setResult(res);
+    review.send(res.id, approach);
     document.fullscreenElement && document.exitFullscreen?.();
   };
 
@@ -164,6 +179,8 @@ function StrictWorkspace({ problemId }) {
         <span className="inline-flex items-center gap-1.5"><Copy size={14} aria-hidden="true" /> Paste blocked</span>
         <span className="inline-flex items-center gap-1.5"><EyeOff size={14} aria-hidden="true" /> No hints</span>
         <span className="inline-flex items-center gap-1.5"><MonitorPlay size={14} aria-hidden="true" /> No visualizer</span>
+        <span className="inline-flex items-center gap-1.5"><PenLine size={14} aria-hidden="true" /> Explain your approach</span>
+        <span className="inline-flex items-center gap-1.5"><ScanSearch size={14} aria-hidden="true" /> AI code check</span>
         <span className="inline-flex items-center gap-1.5"><Maximize size={14} aria-hidden="true" /> Fullscreen required</span>
         <span className="inline-flex items-center gap-1.5"><Clock size={14} aria-hidden="true" /> Away &gt; {STRICT.awaySeconds} s twice locks the question</span>
       </div>
@@ -189,7 +206,21 @@ function StrictWorkspace({ problemId }) {
           <div className="h-[420px] lg:h-auto lg:min-h-0 lg:flex-1">
             <CodeEditor height="100%" value={value} onChange={edit} language={lang} strict onMount={onEditorMount} readOnly={state.phase === PHASE.LOCKED || state.phase === PHASE.SUBMITTED} />
           </div>
-          {submit.isError && <Banner tone="danger" className="m-2.5">{submit.error.message} Your code is still here.</Banner>}
+          <div className="shrink-0 border-t border-line bg-card">
+            <button type="button" aria-expanded={approachOpen} aria-controls="approach-s-panel" onClick={() => setApproachOpen((v) => !v)} className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-[13px] font-semibold hover:bg-fill">
+              <PenLine size={15} aria-hidden="true" /> Explain your approach
+              <span className={cn('inline-flex items-center gap-1 text-[12.5px]', explained ? 'text-success' : 'font-normal text-muted')}>{explained ? <><Check size={13} strokeWidth={3} aria-hidden="true" /> Ready</> : <span>Needed<span className="max-sm:hidden"> before you submit</span></span>}</span>
+              <span className="grow" />
+              {approachOpen ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronUp size={16} aria-hidden="true" />}
+            </button>
+            {approachOpen && (
+              <div id="approach-s-panel" className="px-3 pt-1 pb-3">
+                <ApproachField id="approach-s" ref={approachRef} rows={5} value={approach} onChange={setApproach} readOnly={state.phase === PHASE.LOCKED || state.phase === PHASE.SUBMITTED}
+                  error={approachMissing && !explained ? 'Write at least two sentences, then submit.' : undefined} />
+              </div>
+            )}
+          </div>
+          {submit.isError && <Banner tone="danger" className="m-2.5">{submit.error.message} Your code and explanation are still here.</Banner>}
           <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line bg-fill px-3 py-1.5">
             <span className="text-[13px] font-semibold">{result ? `${result.verdictLabel ?? result.verdict} · Tier ${result.tier} reached` : 'Not submitted yet'}</span>
             <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted" title="Copy and paste inside this editor is fine."><Info size={14} aria-hidden="true" /> Strict shows the verdict and tier only.</span>
@@ -205,6 +236,7 @@ function StrictWorkspace({ problemId }) {
             <Button size="sm" variant="ghost" onClick={() => dispatch({ type: 'PASTE', text: 'outside text' })}>Paste blocked</Button>
             <Button size="sm" variant="ghost" onClick={() => { const t = Date.now(); dispatch({ type: 'LEAVE', reason: 'hidden', at: t - 21000 }); dispatch({ type: 'RETURN', at: t }); }}>Long absence</Button>
             <Button size="sm" variant="ghost" onClick={() => setResult({ verdict: 'Accepted', tier: 3, integrity: 'pending', points: 25 })}>Bonus pending</Button>
+            <Button size="sm" variant="ghost" onClick={() => { const id = `sub_held_${Date.now()}`; setResult({ id, verdict: 'accepted', verdictLabel: 'Accepted', tier: 3, integrity: 'clear' }); review.send(id, 'I used a window and moved it over the list, and it gave me the right answer on all the samples I tried.'); }}>AI check: explain again</Button>
           </div>
         </Accordion>
       )}
@@ -254,9 +286,10 @@ function StrictWorkspace({ problemId }) {
       )}
 
       {result && result.integrity !== 'pending' && (
-        <StateDialog icon={ShieldCheck} title={`${result.verdictLabel ?? result.verdict} · Tier ${result.tier}`} actions={<Button to={resultPath} state={{ submission: result }}>See result</Button>}>
-          <p className="text-muted">Strict mode shows the verdict and tier only. Full details are on the result page.</p>
-        </StateDialog>
+        <Modal open dismissable={false} size="lg" title={`${result.verdictLabel ?? result.verdict} · Tier ${result.tier}`} footer={<Button to={resultPath} state={{ submission: result }}>See result</Button>}>
+          <p className="mb-4 text-muted">Strict mode shows the verdict and tier only. Full details are on the result page.</p>
+          <ApproachPanel strict submissionId={result.id} review={review} text={approach} onText={setApproach} />
+        </Modal>
       )}
     </FocusLayout>
   );

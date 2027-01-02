@@ -11,7 +11,7 @@ export function PrivacyPage() {
       <PageHeader title="Privacy" lead="What we store, why, and what you can do about it." />
       <Banner tone="warn" className="mb-6">Calibr8 will obtain qualified legal advice on India's data protection law and on users who are minors before launch.</Banner>
       <div className="flex flex-col gap-4">
-        <Card><h2 className="text-xl">What we collect</h2><ul className="m-0 space-y-1 pl-5"><li>Account: name, email, optional college email for verification.</li><li>Practice: submissions, results, ratings, notes, unfinished code and study progress.</li><li>Voice notes stay in your browser and are never sent to us. If you choose to write speech as text, your browser may send the audio to its own speech service, such as Google's in Chrome.</li><li>Payments are handled by the payment gateway. We never store card numbers.</li></ul></Card>
+        <Card><h2 className="text-xl">What we collect</h2><ul className="m-0 space-y-1 pl-5"><li>Account: name, email, optional college email for verification.</li><li>Practice: submissions, results, ratings, notes, unfinished code and study progress.</li><li>AI review: when you submit in strict mode, or ask for feedback on your approach, an AI service reads the question, your code and your explanation, and we keep its answer with the submission. It never gets your name or email.</li><li>Voice notes stay in your browser and are never sent to us. If you choose to write speech as text, your browser may send the audio to its own speech service, such as Google's in Chrome.</li><li>Payments are handled by the payment gateway. We never store card numbers.</li></ul></Card>
         <Card id="strict">
           <h2 className="text-xl">Strict-mode data</h2>
           <p>When the integrity system goes live, strict mode will collect these behavioural signals, only for fairness checks and rating. Today they are used in your browser to run the strict rules and are not sent to us:</p>
@@ -32,7 +32,7 @@ export function TermsPage() {
     <Wrap>
       <PageHeader title="Terms" lead="The short version of how Calibr8 works." />
       <div className="flex flex-col gap-4">
-        <Card><h2 className="text-xl">Fair play</h2><p className="m-0">Solve questions yourself. Strict-mode results are checked automatically; a held bonus can be released by passing a quick check.</p></Card>
+        <Card><h2 className="text-xl">Fair play</h2><p className="m-0">Solve questions yourself. Strict-mode results are checked automatically; a held bonus can be released by passing a quick check. An AI also estimates how likely your code is to be AI-written. That estimate can be wrong: it never takes points away, and explaining your code well releases a held verified mark.</p></Card>
         <Card><h2 className="text-xl">Money and coins</h2><p className="m-0">Money can buy coins and cosmetics only. It never buys score or rating. Coins have no cash value.</p></Card>
         <Card><h2 className="text-xl">Content</h2><p className="m-0">All problems, videos and themes are original. Company tracks are labelled “style of” and imply no affiliation.</p></Card>
       </div>

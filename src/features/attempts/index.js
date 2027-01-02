@@ -1,4 +1,6 @@
 export { QuickCheck } from './QuickCheck';
+export { ApproachField, ApproachPanel } from './Approach';
+export { useApproachDraft } from './useApproachDraft';
 export { SolvePage, useAttempt } from './SolvePage';
 export { ResultPage, GradedQuestion } from './ResultPage';
 export { DryRunPage } from './DryRunPage';

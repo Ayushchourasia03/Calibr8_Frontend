@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { ArrowLeft, BookOpen, Check, Clock, Code2, Columns2, History, Keyboard, Lightbulb, Lock, LogIn, Maximize, MonitorPlay, NotebookPen, Play, RefreshCw, Send, Shield, Sparkles, Video } from 'lucide-react';
-import { useMe, useOpenAttempt, useProblem, useRevealHint, useRunSample, useSubmit } from '@/api/hooks';
+import { ArrowLeft, BookOpen, Check, Clock, Code2, Columns2, History, Keyboard, Lightbulb, Lock, LogIn, Maximize, MonitorPlay, NotebookPen, PenLine, Play, RefreshCw, Send, Shield, Sparkles, Video } from 'lucide-react';
+import { useMe, useOpenAttempt, useProblem, useRevealHint, useReview, useRunSample, useSubmit } from '@/api/hooks';
 import { endpoints } from '@/api/endpoints';
 import { LANGUAGES, LEVEL_LABEL } from '@/config';
 import { hintCost } from '@/lib/scoring';
@@ -17,6 +17,8 @@ import { Logo } from '@/components/layout/Logo';
 import { SectionMenu } from '@/components/layout/SectionMenu';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { cn } from '@/lib/utils';
+import { ApproachPanel } from './Approach';
+import { useApproachDraft } from './useApproachDraft';
 import { CodeEditor } from './CodeEditor';
 import { ResultDrawer } from './ResultDrawer';
 import { PatternHints } from './HintPanel';
@@ -136,6 +138,23 @@ function Notes({ problemId, title }) {
     </Field>
     <VoiceNotes problemId={problemId} title={title} onText={addSpoken} />
     </>
+  );
+}
+
+/** Practice for tests that ask you to explain the solution in words: write it beside your code, then get it scored. */
+function Approach({ problemId, submissionId, guest }) {
+  const { state, pathname, search, hash } = useLocation();
+  const [text, setText] = useApproachDraft(problemId);
+  const review = useReview(submissionId, problemId);
+  return (
+    <div className="grid gap-3">
+      <div>
+        <h2 className="m-0 text-[17px]">Explain your approach</h2>
+        <p className="m-0 mt-1 text-[13px] text-muted">Many companies now ask for this during the online test, next to the code. Practise it here and the AI scores it.</p>
+      </div>
+      <ApproachPanel submissionId={submissionId} review={review} text={text} onText={setText}
+        note={guest ? <><Link to={signInPath({ state, pathname, search, hash })}>Sign in</Link> to get feedback.</> : submissionId ? 'An AI service reads your latest submission, this text and the question. Your name and email are not sent.' : 'Write it now if you like. Submit your code once to get feedback.'} />
+    </div>
   );
 }
 
@@ -295,6 +314,7 @@ function SolveWorkspace({ problemId }) {
     { id: 'statement', label: 'Statement', icon: BookOpen, content: <><ProblemTitle p={p} /><Statement blocks={p.statement} /><AskedAt key={problemId} problemId={problemId} className="mt-5" /><ProblemDetails p={p} signedIn={!!me} loc={loc} /></> },
     { id: 'hints', label: 'Hints', icon: Lightbulb, content: !p.hints?.length ? <PatternHints problemId={problemId} fallback={<HintsSoon problem={p} />} /> : attemptId ? <Hints attemptId={attemptId} problem={p} /> : !me ? <p className="text-[13px] text-muted"><Link to={signInPath(loc)}>Sign in</Link> to use the hint ladder on this problem.</p> : null },
     ...(solved && p.explanation?.length ? [{ id: 'solution', label: 'Solution', icon: Sparkles, content: <Solution p={p} /> }] : []),
+    { id: 'approach', label: 'Approach', icon: PenLine, content: <Approach problemId={problemId} guest={guest} submissionId={guest ? undefined : lastSubmit?.id ?? p.attempts.find((a) => a.mode !== 'strict')?.id} /> },
     { id: 'notes', label: 'Notes', icon: NotebookPen, content: <Notes problemId={problemId} title={p.title} /> },
     ...(guest ? [] : [{
       id: 'subs', label: 'Submissions', icon: History, content: (
@@ -389,6 +409,7 @@ function SolveWorkspace({ problemId }) {
               next={solved ? next : undefined}
               onSignIn={signInTo('run')}
               onSolution={() => showPanel('solution')}
+              onApproach={() => showPanel('approach')}
               handle={drawerOpen && (
                 <div {...drawer.handleProps} aria-label="Resize console" className="group relative -mt-1.5 h-3 shrink-0 cursor-row-resize outline-none">
                   <span className={cn('absolute top-1/2 left-1/2 h-[3px] w-10 -translate-1/2 rounded-full transition-colors', drawer.dragging ? 'bg-accent' : 'bg-line group-hover:bg-line-strong group-focus-visible:bg-accent')} />

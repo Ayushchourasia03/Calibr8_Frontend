@@ -36,7 +36,7 @@ export const me = {
   publicProfile: true,
   showOnBoards: true,
   accommodation: false,
-  strictConsentAt: '2026-11-03',
+  strictConsentAt: '2027-01-02',
   preferredLanguage: 'Python3',
 };
 

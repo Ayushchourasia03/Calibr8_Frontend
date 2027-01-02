@@ -1,5 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { endpoints as E } from './endpoints';
+import { drafts } from '@/lib/localData';
+import { APPROACH_DRAFT } from '@/lib/approach';
 
 /** Query keys in one place so invalidation stays consistent. */
 export const qk = {
@@ -271,6 +273,31 @@ export const useRunSample = () => useMutation({ mutationFn: ({ attemptId, code, 
 export function useSubmit() {
   const inv = useInvalidate();
   return useMutation({ mutationFn: ({ attemptId, code, language }) => E.submit(attemptId, code, language), onSuccess: () => { void inv(qk.me, qk.daily, ['problems'], ['problem'], qk.store, qk.revision); } }); // the verdict never waits for these
+}
+/**
+ * The AI review of one submission: reads a saved one, and asks for one with send(id, explanation).
+ * `draftId` is where the explanation was being written; a finished strict review clears it.
+ */
+export function useReview(id, draftId) {
+  const qc = useQueryClient();
+  const saved = useQuery({ queryKey: ['review', id], queryFn: () => E.review(id), enabled: !!id, retry: false, refetchInterval: (q) => (q.state.data?.status === 'running' ? 2500 : false) });
+  const ask = useMutation({
+    mutationFn: ({ id: submission, approach }) => E.requestReview(submission, approach),
+    onSuccess: async (review, sent) => {
+      await qc.cancelQueries({ queryKey: ['review', sent.id] }); // an older answer must not replace this one
+      qc.setQueryData(['review', sent.id], review);
+      if (review.ai && !review.held) drafts.clear(draftId, APPROACH_DRAFT);
+    },
+    onError: (_, sent) => qc.invalidateQueries({ queryKey: ['review', sent.id] }), // after a lost connection the server may still finish it
+  });
+  const mine = !!id && ask.variables?.id === id;
+  return {
+    data: saved.data ?? null,
+    loading: !!id && saved.isPending,
+    busy: (mine && ask.isPending) || saved.data?.status === 'running',
+    error: mine ? ask.error : null,
+    send: (submission, approach) => ask.mutate({ id: submission, approach }),
+  };
 }
 export const useReflection = () => useMutation({ mutationFn: ({ attemptId, text }) => E.reflection(attemptId, text) });
 export const usePatternHints = (id, enabled) => useQuery({ queryKey: ['pattern-hints', id], queryFn: () => E.patternHints(id), enabled, staleTime: Infinity, retry: false });

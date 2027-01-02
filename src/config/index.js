@@ -88,6 +88,7 @@ export const STRICT = {
   draftSaveMs: 10000,
   largeInsertionChars: 30,
   unlockCoins: 250,
+  consentFrom: '2027-01-02', // agreed before this day: asked again, because code and explanations now go to an AI service
   graceFirstReturn: true, // Spec open decision 4: one grace event per session if back quickly
 };
 
