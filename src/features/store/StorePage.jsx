@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { Check, Code2, Coins, Eye, History, MousePointerClick, Play, Shield, Sparkles, Star, User } from 'lucide-react';
-import { useApplyTheme, useMe, useOlderCoinHistory, usePurchase, useStore } from '@/api/hooks';
+import { useMe, useOlderCoinHistory, usePurchase, useStore } from '@/api/hooks';
 import { USE_MOCKS } from '@/api/client';
 import { useTheme } from '@/theme/ThemeProvider';
 import { cn, fmt } from '@/lib/utils';
@@ -9,6 +9,7 @@ import { Avatar, Banner, Button, Card, Coin, IconBox, Modal, PageHeader, Query, 
 import { useSignInGate } from '@/hooks';
 import { signInPath } from '@/lib/auth';
 import { BuyDialog } from './BuyDialog';
+import { useEquipTheme } from './useEquipTheme';
 import { THEME_IDS, loadThemeFonts, themeById } from '@/theme/skins';
 
 /** Recorded from the real app with sample data: public/themes/<id>.webm, with a still of the same name. */
@@ -88,9 +89,9 @@ function Ledger({ first, hasMore }) {
 export function StorePage() {
   const q = useStore();
   const purchase = usePurchase();
-  const apply = useApplyTheme();
+  const equip = useEquipTheme();
   const toast = useToast();
-  const { skin, setSkin, previewSkin, setPreviewSkin, motion } = useTheme();
+  const { skin, previewSkin, setPreviewSkin, motion } = useTheme();
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') ?? 'themes';
   const [buying, setBuying] = useState(null);
@@ -111,16 +112,7 @@ export function StorePage() {
     const item = buying;
     setBuying(null);
     toast(`Bought ${item.name}`);
-    if (item.kind === 'theme' && THEME_IDS.includes(item.id)) await equip(item);
-  };
-  const equip = async (t) => {
-    try {
-      if (!USE_MOCKS) await apply.mutateAsync(t.id);
-      setSkin(t.id);
-      toast(`${t.name} applied`);
-    } catch (e) {
-      toast(`Could not apply ${t.name}. ${e.message}`, { tone: 'danger' });
-    }
+    if (item.kind === 'theme' && THEME_IDS.includes(item.id)) equip(item);
   };
 
   return (
@@ -165,7 +157,7 @@ export function StorePage() {
                             <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
                               {!t.owned && <span className="mr-auto"><Price coins={t.coins} inr={t.inr} /></span>}
                               {!equipped && <Button size="sm" variant="ghost" onClick={() => setWatching(t)}><Eye size={14} aria-hidden="true" /> Preview</Button>}
-                              {equipped ? <Tag tone="accent">Equipped</Tag> : t.owned ? <Button size="sm" loading={apply.isPending && apply.variables === t.id} onClick={gate(() => equip(t))}>Equip</Button> : (
+                              {equipped ? <Tag tone="accent">Equipped</Tag> : t.owned ? <Button size="sm" onClick={gate(() => equip(t))}>Equip</Button> : (
                                 <Button size="sm" onClick={gate(() => setBuying({ ...t, kind: 'theme' }))}>Buy</Button>
                               )}
                             </div>

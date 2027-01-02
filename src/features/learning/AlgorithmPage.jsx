@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { BookOpen, Code2, Info, Video, X } from 'lucide-react';
-import { useAlgorithm, useAllProblems } from '@/api/hooks';
+import { useAlgorithm, useAlgorithms, useAllProblems } from '@/api/hooks';
 import { problemsInTopic } from '@/lib/topics';
 import { cn } from '@/lib/utils';
 import { problemHref } from '@/features/problems';
+import { Reader } from '@/components/layout/Reader';
 import { Accordion, Banner, Button, Card, CardHead, DiffTag, List, PageHeader, Query, RichText, Table, Tag } from '@/components/ui';
 
 function Walkthrough({ walk }) {
@@ -59,7 +60,7 @@ function PracticeCard({ practice, topic }) {
 /** An algorithm whose lesson is not written yet: say so, and offer what does exist. */
 function LessonSoon({ a, practice }) {
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="grid items-start gap-4 @min-[860px]:grid-cols-[minmax(0,1fr)_300px]">
       <Card>
         <CardHead title="This lesson is being written" />
         <p className="text-muted">It will have a plain explanation, a step-by-step visual, the thought process, trade-offs and common mistakes, like the one for binary search.</p>
@@ -75,35 +76,41 @@ export function AlgorithmPage() {
   const { slug } = useParams();
   const q = useAlgorithm(slug);
   const practice = usePractice(q.data?.topic);
+  const list = useAlgorithms().data;
+  const groups = useMemo(() => Object.entries(list ?? {}).map(([title, items]) => ({
+    id: title, title, items: items.map(([s, label, , ready]) => ({ slug: s, to: `/algorithms/${s}`, label, note: ready ? 'Ready' : undefined })),
+  })), [list]);
   return (
-    <Query q={q}>
-      {(a) => (
-        <>
-          <PageHeader crumbs={[['Library', '/library'], ['Algorithms', '/algorithms'], [a.name]]} title={a.name} lead={a.summary} actions={practice.total > 0 && <Button to={`/library/${a.topic}`}><Code2 size={16} aria-hidden="true" /> Practise ({practice.total})</Button>} />
-          <div className="mb-6 flex flex-wrap gap-1.5"><Tag tone="accent">{a.category}</Tag><Tag className="font-mono">{a.time} time</Tag>{a.space && <Tag className="font-mono">{a.space} space</Tag>}</div>
-          {a.soon ? <LessonSoon a={a} practice={practice} /> : <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="flex flex-col gap-4">
-              <Card><CardHead title="Plain explanation" /><p className="m-0 text-muted">{a.explanation}</p></Card>
-              <Card><CardHead title="Visual walk-through"><span className="text-[13px] text-muted">Find {a.walk.target}</span></CardHead><Walkthrough walk={a.walk} /></Card>
-              <Card><CardHead title="Thought process" />{a.thinking.map((t, i) => <Accordion key={t.title} defaultOpen={i === 0} summary={t.title}>{t.text}</Accordion>)}</Card>
-              <Card>
-                <CardHead title="Complexity and trade-offs" />
-                <Table compact head={['Approach', 'Time', 'Space', 'Use when']}>
-                  {a.tradeoffs.map(([n, t, s, u]) => <tr key={n}><td>{n}</td><td className="font-mono">{t}</td><td className="font-mono">{s}</td><td>{u}</td></tr>)}
-                </Table>
-              </Card>
-              <Card>
-                <CardHead title="Common mistakes" />
-                <ul className="m-0 space-y-2.5 p-0">{a.mistakes.map((m) => <li key={m} className="flex gap-2.5"><X size={16} className="mt-0.5 shrink-0 text-danger" aria-hidden="true" /><span><RichText text={m} /></span></li>)}</ul>
-              </Card>
-            </div>
-            <aside className="flex flex-col gap-4 lg:sticky lg:top-[94px]">
-              <PracticeCard practice={practice} topic={a.topic} />
-              <Card variant="feature"><CardHead as="h3" title="Concept video" sub="Why halving works, in about 6 minutes." /><Tag><Video size={13} aria-hidden="true" /> Coming soon</Tag></Card>
-            </aside>
-          </div>}
-        </>
-      )}
-    </Query>
+    <Reader title="Algorithms" groups={groups} current={slug} end={{ to: '/library', label: 'Back to the library' }}>
+      <Query q={q}>
+        {(a) => (
+          <>
+            <PageHeader crumbs={[['Library', '/library'], ['Algorithms', '/algorithms'], [a.name]]} title={a.name} lead={a.summary} actions={practice.total > 0 && <Button to={`/library/${a.topic}?view=practice`}><Code2 size={16} aria-hidden="true" /> Practise ({practice.total})</Button>} />
+            <div className="mb-6 flex flex-wrap gap-1.5"><Tag tone="accent">{a.category}</Tag><Tag className="font-mono">{a.time} time</Tag>{a.space && <Tag className="font-mono">{a.space} space</Tag>}</div>
+            {a.soon ? <LessonSoon a={a} practice={practice} /> : <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @min-[860px]:grid-cols-[minmax(0,1fr)_300px]">
+              <div className="flex flex-col gap-4">
+                <Card><CardHead title="Plain explanation" /><p className="m-0 text-muted">{a.explanation}</p></Card>
+                <Card><CardHead title="Visual walk-through"><span className="text-[13px] text-muted">Find {a.walk.target}</span></CardHead><Walkthrough walk={a.walk} /></Card>
+                <Card><CardHead title="Thought process" />{a.thinking.map((t, i) => <Accordion key={t.title} defaultOpen={i === 0} summary={t.title}>{t.text}</Accordion>)}</Card>
+                <Card>
+                  <CardHead title="Complexity and trade-offs" />
+                  <Table compact head={['Approach', 'Time', 'Space', 'Use when']}>
+                    {a.tradeoffs.map(([n, t, s, u]) => <tr key={n}><td>{n}</td><td className="font-mono">{t}</td><td className="font-mono">{s}</td><td>{u}</td></tr>)}
+                  </Table>
+                </Card>
+                <Card>
+                  <CardHead title="Common mistakes" />
+                  <ul className="m-0 space-y-2.5 p-0">{a.mistakes.map((m) => <li key={m} className="flex gap-2.5"><X size={16} className="mt-0.5 shrink-0 text-danger" aria-hidden="true" /><span><RichText text={m} /></span></li>)}</ul>
+                </Card>
+              </div>
+              <aside className="flex flex-col gap-4 lg:sticky lg:top-[94px]">
+                <PracticeCard practice={practice} topic={a.topic} />
+                <Card variant="feature"><CardHead as="h3" title="Concept video" sub="Why halving works, in about 6 minutes." /><Tag><Video size={13} aria-hidden="true" /> Coming soon</Tag></Card>
+              </aside>
+            </div>}
+          </>
+        )}
+      </Query>
+    </Reader>
   );
 }

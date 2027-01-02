@@ -1,1 +1,1 @@
-export { StudyHomePage, StudySubjectPage, StudyTopicPage, SubjectCard } from './StudyPages';
+export { StudyHomePage, StudySubjectPage, StudyTopicPage, SubjectCard, SubjectPicker } from './StudyPages';

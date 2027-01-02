@@ -1,281 +1,187 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { ArrowUpDown, ChevronDown, ChevronRight, Search, Shuffle, X } from 'lucide-react';
-import { useCategories, useProblemCounts, useProblemList, useUpNext } from '@/api/hooks';
+import { ArrowLeft, Building2, Shuffle } from 'lucide-react';
+import { PROBLEMS_PER_PAGE, randomProblem, useAskedCompanies, useCategories, useProblemCounts, useProblemPage } from '@/api/hooks';
+import { pageFrom } from '@/lib/pages';
 import { cn } from '@/lib/utils';
-import { ErrorState, Skeleton } from '@/components/ui';
-import { DIFFS, DailyCard, ProblemRow, Ring, StatusIcon, TableHead, hasAcceptance, problemHref } from './parts';
-import { useFollowScroll } from '@/hooks';
-import { COMPANIES, CompanyTile } from '@/features/tracks';
+import { ErrorState, Pager, Skeleton, SlideRow } from '@/components/ui';
+import { DIFFS, DailyCard, ProblemRow, Ring, hasAcceptance, problemHref } from './parts';
+import { usePageTitle, useFollowScroll } from '@/hooks';
+import { askedCompany } from '@/features/tracks';
+import { CompanyPanel } from './CompanyPanel';
+import { CompanyDialog, CompanySidebar } from './CompanyPicker';
+import { FilterChip, FilterMenu, SearchField, SortMenu } from './Toolbar';
 
-const STATUS_OPTIONS = [['', 'Any status'], ['todo', 'Not solved'], ['solved', 'Solved']];
-const SORT_OPTIONS = [['', 'Default order'], ['acceptance', 'Acceptance'], ['points', 'Points']];
+const STATUSES = [['todo', 'Not solved'], ['solved', 'Solved']];
+const SORTS = [['acceptance', 'Acceptance'], ['points', 'Hardest first']];
 
-/* ---------------- header progress ---------------- */
+/** What the page knows about the chosen company, even before its questions have arrived. */
+function useCompany(slug, answer) {
+  const all = useAskedCompanies().data;
+  if (!slug) return null;
+  const known = answer?.slug === slug ? answer : all?.find((c) => c.slug === slug);
+  const name = known?.name ?? slug.replace(/-/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
+  return { ...askedCompany({ slug, name }), count: known ? known.problemCount ?? known.count : undefined, topics: known?.topics };
+}
 
-function ProgressStrip({ counts }) {
-  if (!counts) return <div className="h-[84px] w-full max-w-[520px] animate-pulse rounded-lg bg-fill" />;
+/** "45/401 solved", with the split by difficulty on hover. */
+function SolvedCount({ counts }) {
+  if (!counts) return null;
   const sum = (k) => DIFFS.reduce((n, [d]) => n + counts[d][k], 0);
   const [total, solved] = [sum('total'), sum('solved')];
-  const share = total ? solved / total : 0;
   return (
-    <section aria-label="Your progress" className="flex w-full max-w-[560px] items-stretch overflow-hidden rounded-lg border border-line bg-card shadow-card card-glass">
-      <div className="flex items-center gap-3 px-4 py-3">
-        <div className="relative">
-          <Ring value={share} />
-          <span className="absolute inset-0 grid place-items-center text-[12px] font-bold tabular-nums">{Math.round(share * 100)}%</span>
-        </div>
-        <div>
-          <b className="block font-display text-[20px] leading-none tabular-nums">{solved}<span className="text-[14px] font-semibold text-subtle">/{total}</span></b>
-          <span className="text-[12px] text-muted">solved</span>
-        </div>
-      </div>
-      <div className="grid min-w-0 grow grid-cols-3 border-l border-line">
-        {DIFFS.map(([k, label]) => {
-          const { total: size, solved: done } = counts[k];
-          return (
-            <div key={k} className="flex min-w-0 flex-col justify-center gap-1.5 border-l border-line px-3.5 first:border-l-0 max-sm:px-2.5">
-              <span className="flex items-baseline justify-between gap-2 text-[12px] max-sm:flex-col max-sm:gap-0"><b style={{ color: `var(--${k})` }}>{label}</b><span className="text-muted tabular-nums">{done}/{size}</span></span>
-              <span className="h-1.5 overflow-hidden rounded-pill bg-fill-2"><span className="block h-full rounded-pill" style={{ width: `${size ? (done / size) * 100 : 0}%`, background: `var(--${k})` }} /></span>
-            </div>
-          );
-        })}
-      </div>
-    </section>
+    <span title={DIFFS.map(([d, l]) => `${l} ${counts[d].solved}/${counts[d].total}`).join(', ')} className="ml-auto inline-flex items-center gap-2 pr-1 text-[13.5px] whitespace-nowrap text-muted tabular-nums max-sm:order-2">
+      <Ring value={total ? solved / total : 0} size={20} stroke={3} />
+      <span><b className="font-semibold text-fg">{solved}</b>/{total} solved</span>
+    </span>
   );
 }
 
-/* ---------------- toolbar ---------------- */
-
-/** Compact dropdown that reads like a pill; native select underneath for keyboard and screen readers. */
-function FilterSelect({ label, value, onChange, options, icon: I }) {
-  const current = options.find(([v]) => v === value) ?? options[0];
+/** Topics as one quiet, slidable line. */
+function Topics({ topics, all, value, onPick }) {
   return (
-    <label className={cn('relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill border px-3.5 text-[13px] transition-colors', value ? 'border-line-strong bg-fill-2 font-semibold text-fg' : 'border-line bg-card text-muted hover:text-fg')}>
-      <span className="sr-only">{label}</span>
-      {I && <I size={14} aria-hidden="true" />}
-      <span aria-hidden="true">{current[1]}</span>
-      <ChevronDown size={14} aria-hidden="true" />
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0">
-        {options.map(([v, l]) => <option key={v || 'any'} value={v}>{l}</option>)}
-      </select>
-    </label>
+    <SlideRow label="Topic" active={value} className="mb-4">
+      {[['', 'All topics', all], ...topics.map((c) => [c.name, c.name, c.n])].map(([v, l, n]) => (
+        <button key={v || 'all'} type="button" aria-pressed={value === v} onClick={() => onPick(v)} className={cn('h-8 shrink-0 cursor-pointer rounded-pill px-3 text-[13.5px] whitespace-nowrap transition-colors', value === v ? 'bg-grad font-semibold text-on-accent' : 'text-muted hover:bg-fill hover:text-fg')}>
+          {l}<span className="ml-1.5 text-[12px] opacity-60 tabular-nums">{n}</span>
+        </button>
+      ))}
+    </SlideRow>
   );
 }
 
-/* ---------------- list ---------------- */
-
-/** Sits under the last row and asks for the next batch well before the reader gets there. */
-function LoadMore({ q }) {
-  const ref = useRef(null);
-  const { hasNextPage, isFetching, isFetchNextPageError, fetchNextPage } = q;
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || isFetching || isFetchNextPageError) return undefined;
-    const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) fetchNextPage(); }, { rootMargin: '0px 0px 1600px' });
-    seen.observe(el);
-    return () => seen.disconnect();
-  }, [hasNextPage, isFetching, isFetchNextPageError, fetchNextPage]);
-  if (!hasNextPage) return null;
-  if (isFetchNextPageError) return (
-    <div role="alert" className="flex items-center justify-center gap-3 border-t border-line px-5 py-4 text-[13.5px] text-muted">
-      The next problems did not load.
-      <button type="button" onClick={() => fetchNextPage()} className="cursor-pointer font-semibold text-accent-text underline underline-offset-4">Try again</button>
-    </div>
-  );
-  return <div ref={ref} aria-hidden="true" className="space-y-px border-t border-line">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-[52px] rounded-none" />)}</div>;
-}
-
-/* ---------------- page ---------------- */
-
+/** The problem list. With ?company=<slug> it is that company's questions, the ones it asks most first. */
 export function ProblemsPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [text, setText] = useState(params.get('q') ?? '');
+  const get = (k) => params.get(k) ?? '';
   const set = (k, v) => {
     const n = new URLSearchParams(params);
     if (v) n.set(k, v); else n.delete(k);
-    setParams(n, { replace: true });
+    n.delete('page'); // another list starts at its first page
+    setParams(n, { replace: true, preventScrollReset: true });
   };
   // debounce the search box into the URL
   useEffect(() => {
-    const id = setTimeout(() => { if ((params.get('q') ?? '') !== text) set('q', text); }, 300);
+    const id = setTimeout(() => { if (get('q') !== text) set('q', text); }, 300);
     return () => clearTimeout(id);
   });
 
-  const { page: _old, ...query } = Object.fromEntries(params); // links from when the list had pages
-  const q = useProblemList(query);
-  const counts = useProblemCounts().data;
+  const { page: pageText, ...filters } = Object.fromEntries(params);
+  const page = pageFrom(pageText);
+  const q = useProblemPage(filters, page);
   const categories = useCategories();
-  const items = useMemo(() => q.data?.pages.flatMap((p) => p.items) ?? [], [q.data]);
-  const hideAcc = items.length > 0 && !hasAcceptance(items); // no column of dashes
+  const items = q.data?.items ?? [];
+  const slug = get('company');
+  const company = useCompany(slug, q.data?.company);
+  const counts = useProblemCounts(slug || undefined).data;
+  const [browsing, setBrowsing] = useState(false);
+  usePageTitle(company ? `${company.name} questions` : 'Problems');
+  const total = q.data?.total ?? 0;
   const side = useFollowScroll();
-  const topics = (categories.data ?? []).filter((c) => c.totalProblems > 0);
-  const difficulty = params.get('difficulty') ?? '';
+  const topics = (categories.data ?? [])
+    .map((c) => ({ name: c.name, n: !company ? c.totalProblems : company.topics ? company.topics[c.name] ?? 0 : undefined }))
+    .filter((c) => c.n !== 0 || c.name === get('topic'));
+  const allTopics = company ? company.count : counts && DIFFS.reduce((n, [d]) => n + counts[d].total, 0);
 
-  const total = q.data?.pages[0].total ?? items.length;
-
-  const random = () => {
-    const pool = items.filter((p) => p.status !== 'solved');
-    const from = pool.length ? pool : items;
-    if (from.length) navigate(problemHref(from[Math.floor(Math.random() * from.length)]));
+  const pageLink = (n) => {
+    const next = new URLSearchParams(params);
+    if (n > 1) next.set('page', n); else next.delete('page');
+    return { search: next.toString() };
   };
-  const clear = () => { setText(''); setParams({}, { replace: true }); };
-  const filtered = ['q', 'difficulty', 'status', 'topic', 'sort'].some((k) => params.get(k));
+  const top = useRef(null);
+  const list = useRef(null);
+  const toTop = () => {
+    if (top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: 'start', behavior: 'instant' });
+    list.current.focus({ preventScroll: true });
+  };
+  // A link to a page that no longer exists opens the last one
+  const past = !q.isPlaceholderData && total > 0 && page > q.pages;
+  useEffect(() => {
+    if (past) setParams((p) => { const n = new URLSearchParams(p); n.set('page', q.pages); return n; }, { replace: true, preventScrollReset: true });
+  }, [past, q.pages, setParams]);
+  const first = (page - 1) * PROBLEMS_PER_PAGE;
 
-  return (
-    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="min-w-0">
-        <header className="page-head mb-5 flex flex-wrap items-end justify-between gap-5">
-          <div className="min-w-0">
-            <h1 className="m-0 text-[clamp(28px,3vw,38px)] tracking-[-0.035em]">Problems</h1>
-            <p className="m-0 mt-1 max-w-[520px] text-[14.5px] text-muted">Every problem is judged on three tiers of tests: brute force, better and optimal. Points count on your first solve.</p>
-          </div>
-          <ProgressStrip counts={counts} />
-        </header>
+  const [picking, setPicking] = useState(false);
+  const random = async () => {
+    setPicking(true);
+    const p = await randomProblem(filters).catch(() => items[Math.floor(Math.random() * items.length)]);
+    setPicking(false);
+    if (p) navigate(problemHref(p));
+  };
+  const clear = () => { setText(''); setParams(slug ? { company: slug } : {}, { replace: true }); };
+  const filtered = ['q', 'difficulty', 'status', 'topic', 'sort'].some(get);
+  const groups = [
+    { key: 'difficulty', label: 'Difficulty', value: get('difficulty'), options: [['', 'Any'], ...DIFFS] },
+    { key: 'status', label: 'Status', value: get('status'), options: [['', 'Any'], ...STATUSES] },
+  ];
 
-        {categories.isPending && <div className="mb-3 h-9 animate-pulse rounded-pill bg-fill" />}
-        {topics.length > 0 && (
-          <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]" role="group" aria-label="Topic">
-            {[['', 'All topics', counts && DIFFS.reduce((n, [d]) => n + counts[d].total, 0)], ...topics.map((c) => [c.name, c.name, c.totalProblems])].map(([v, l, n]) => {
-              const on = (params.get('topic') ?? '') === v;
-              return (
-                <button key={v || 'all'} type="button" aria-pressed={on} onClick={() => set('topic', v)} className={cn('h-8 shrink-0 cursor-pointer rounded-pill border px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors', on ? 'border-transparent bg-grad text-on-accent shadow-btn' : 'border-line bg-card text-muted hover:text-fg')}>
-                  {l}<span className="ml-1.5 opacity-60 tabular-nums">{n}</span>
-                </button>
-              );
-            })}
+  const main = (
+    <div className="min-w-0">
+      {!company && <h1 className="m-0 mb-4 text-[clamp(26px,2.6vw,34px)] leading-tight tracking-[-0.035em]">Problems</h1>}
+      {categories.isPending && <Skeleton className="mb-4 h-8 rounded-pill" />}
+      {topics.length > 0 && <Topics topics={topics} all={allTopics} value={get('topic')} onPick={(v) => set('topic', v)} />}
+
+      <form ref={top} role="search" aria-label="Filter problems" onSubmit={(e) => e.preventDefault()} className="mb-3 flex scroll-mt-24 flex-wrap items-center gap-2">
+        <SearchField value={text} onChange={setText} />
+        <SortMenu value={get('sort')} onChange={(v) => set('sort', v)} idle={company ? 'Most asked' : 'Sort'} options={[['', company ? 'Most asked' : 'Default order'], ...SORTS]} />
+        <FilterMenu groups={groups} onPick={set} />
+        {!company && <button type="button" onClick={() => setBrowsing(true)} className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-pill bg-fill px-3 text-[13.5px] text-muted hover:bg-fill-2 hover:text-fg max-sm:order-1 xl:hidden"><Building2 size={15} aria-hidden="true" />Companies</button>}
+        {groups.map((g) => g.value && <FilterChip key={g.key} label={g.options.find(([v]) => v === g.value)?.[1] ?? g.value} onRemove={() => set(g.key, '')} />)}
+        {filtered && <button type="button" onClick={clear} className="h-9 cursor-pointer px-1.5 text-[13px] text-muted hover:text-fg hover:underline max-sm:order-1">Clear</button>}
+        {!company && <SolvedCount counts={counts} />}
+        <button type="button" onClick={random} disabled={!items.length || picking} aria-label="Open a random problem" title="Open a random problem" className={cn('grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-fill text-muted transition-colors hover:bg-fill-2 hover:text-fg disabled:cursor-default disabled:opacity-50', company && 'sm:ml-auto')}><Shuffle size={16} aria-hidden="true" /></button>
+      </form>
+
+      <p role="status" className="sr-only">{q.isPending || q.isPlaceholderData ? 'Loading problems' : `${total} problem${total === 1 ? '' : 's'}, page ${page} of ${Math.max(1, q.pages)}`}</p>
+      <div ref={list} tabIndex={-1} aria-busy={q.isPlaceholderData} className={cn('@container rounded-xl border border-line bg-card p-1.5 shadow-card transition-opacity duration-150 card-glass focus:outline-none', q.isPlaceholderData && 'opacity-55')}>
+        {q.isError && !items.length ? (
+          <div className="p-3"><ErrorState error={q.error} onRetry={q.refetch} /></div>
+        ) : q.isPending || past ? (
+          <div>{Array.from({ length: 12 }, (_, i) => <div key={i} className="flex h-12 items-center rounded-lg px-4 even:bg-fill"><Skeleton className="h-3.5 w-2/5 rounded-pill" /></div>)}</div>
+        ) : items.length === 0 ? (
+          <div className="px-6 py-14 text-center">
+            <p className="m-0 font-semibold">{company && !filtered ? `Nobody has reported a question from ${company.name} yet.` : 'No problems match these filters.'}</p>
+            {company && !filtered
+              ? <button type="button" onClick={() => setBrowsing(true)} className="mt-2 cursor-pointer text-sm font-semibold text-accent-text">Pick another company</button>
+              : <button type="button" onClick={clear} className="mt-2 cursor-pointer text-sm font-semibold text-accent-text">Clear filters</button>}
           </div>
+        ) : (
+          <ol className="m-0 list-none p-0" aria-label="Problems">
+            {items.map((p, i) => <ProblemRow key={p.id} p={p} i={first + i} acceptance={hasAcceptance(items)} company={slug} />)}
+          </ol>
         )}
-
-        <div className="overflow-hidden rounded-xl border border-line bg-card shadow-card card-glass">
-          <form role="search" aria-label="Filter problems" onSubmit={(e) => e.preventDefault()} className="flex flex-wrap items-center gap-2 border-b border-line p-3 sm:px-4">
-            <label className="relative min-w-[130px] flex-1 sm:max-w-[300px]">
-              <span className="sr-only">Search problems</span>
-              <Search size={15} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-subtle" />
-              <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search" className="h-9 w-full rounded-pill border border-line bg-fill pr-3 pl-10 text-[13.5px] text-fg placeholder:text-subtle focus:border-accent focus:outline-none" />
-            </label>
-            <div role="group" aria-label="Difficulty" className="flex shrink-0 gap-0.5 rounded-pill border border-line bg-fill p-0.5">
-              {[['', 'All'], ...DIFFS].map(([v, l]) => (
-                <button key={v || 'all'} type="button" aria-pressed={difficulty === v} onClick={() => set('difficulty', v)} className={cn('h-8 cursor-pointer rounded-pill px-3 text-[13px] font-semibold transition-colors', difficulty === v ? 'bg-card-solid shadow-card' : 'text-muted hover:text-fg')} style={difficulty === v && v ? { color: `var(--${v})` } : undefined}>
-                  {l}
-                </button>
-              ))}
-            </div>
-            <FilterSelect label="Status" value={params.get('status') ?? ''} onChange={(v) => set('status', v)} options={STATUS_OPTIONS} />
-            <FilterSelect label="Sort" value={params.get('sort') ?? ''} onChange={(v) => set('sort', v)} options={SORT_OPTIONS} icon={ArrowUpDown} />
-            <div className="ml-auto flex items-center gap-3">
-              {filtered && <button type="button" onClick={clear} className="inline-flex cursor-pointer items-center gap-1 text-[13px] text-muted hover:text-fg"><X size={14} aria-hidden="true" />Clear</button>}
-              <button type="button" onClick={random} disabled={!items.length} title="Open a random problem" className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-pill bg-grad px-4 text-[13px] font-semibold text-on-accent shadow-btn transition hover:opacity-90 disabled:cursor-default disabled:opacity-50">
-                <Shuffle size={14} aria-hidden="true" /> <span className="xl:max-[1400px]:sr-only">Surprise me</span>
-              </button>
-            </div>
-          </form>
-
-          <TableHead hideAcc={hideAcc} />
-
-          <div aria-live="polite" aria-busy={q.isFetching}>
-            {q.isError && !items.length ? (
-              <div className="p-4"><ErrorState error={q.error} onRetry={q.refetch} /></div>
-            ) : q.isPending ? (
-              <div className="space-y-px">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-[52px] rounded-none" />)}</div>
-            ) : items.length === 0 ? (
-              <div className="px-6 py-14 text-center">
-                <p className="m-0 font-semibold">No problems match these filters.</p>
-                <button type="button" onClick={clear} className="mt-2 cursor-pointer text-sm font-semibold text-accent-text">Clear filters</button>
-              </div>
-            ) : (
-              <ol className="m-0 list-none divide-y divide-line p-0" aria-label="Problems">
-                {items.map((p, i) => <ProblemRow key={p.id} p={p} i={i} hideAcc={hideAcc} />)}
-              </ol>
-            )}
-          </div>
-          <LoadMore q={q} />
-          {items.length > 0 && (
-            <p className="m-0 border-t border-line px-5 py-2.5 text-[12.5px] text-subtle">
-              {total} problem{total === 1 ? '' : 's'}{filtered ? ' · filtered' : ''}.
-              <span className="ml-3 inline-flex items-center gap-3 max-sm:hidden" aria-hidden="true">
-                {[['solved', 'Solved'], ...(items.some((p) => p.status === 'tried') ? [['tried', 'Attempted']] : []), ['todo', 'Not solved']].map(([s, l]) => <span key={s} className="inline-flex items-center gap-1.5"><StatusIcon status={s} />{l}</span>)}
-              </span>
-            </p>
-          )}
-        </div>
       </div>
-
-      <aside ref={side} className="flex flex-col gap-4 xl:sticky">
-        <DailyCard />
-        <UpNext />
-        <CompanySidebar />
-      </aside>
+      {items.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-1 text-[13px] text-muted">
+          <p className="m-0 tabular-nums max-sm:w-full max-sm:text-center">{q.pages > 1 && `${first + 1}–${Math.min(first + PROBLEMS_PER_PAGE, total)} of `}{total} problem{total === 1 ? '' : 's'}</p>
+          <Pager page={page} pages={q.pages} to={pageLink} onGo={toTop} onAim={q.warm} label="Pages of problems" className="max-sm:mx-auto" />
+        </div>
+      )}
     </div>
   );
-}
 
-/* ---------------- side column ---------------- */
-
-/** The next few unsolved problems, easiest first. */
-function UpNext() {
-  const list = useUpNext().data;
-  if (!list?.length) return null;
   return (
-    <section aria-labelledby="un-t" className="rounded-xl border border-line bg-card p-4 shadow-card card-glass">
-      <h2 id="un-t" className="m-0 mb-2 text-[15px]">Up next</h2>
-      <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-        {list.map((p) => (
-          <li key={p.id}>
-            <Link to={problemHref(p)} className="group -mx-2 flex items-center gap-2.5 rounded-md px-2 py-2 text-fg no-underline hover:bg-fill">
-              <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: `var(--${p.difficulty})` }} />
-              <span className="min-w-0 grow truncate text-[13.5px] font-medium">{p.title}</span>
-              <span className="shrink-0 text-[12px] text-subtle tabular-nums">+{p.points}</span>
-              <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-subtle group-hover:text-accent-text" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-const COMPANY_PREVIEW = 8;
-
-/** Companies beside the list: the biggest recruiters show, the rest open on demand. */
-function CompanySidebar() {
-  const [q, setQ] = useState('');
-  const [all, setAll] = useState(false);
-  const list = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    return [...COMPANIES]
-      .filter((c) => !t || c.name.toLowerCase().includes(t))
-      .sort((a, b) => b.size - a.size || a.name.localeCompare(b.name));
-  }, [q]);
-  const visible = all || q.trim() ? list : list.slice(0, COMPANY_PREVIEW);
-  return (
-    <section aria-labelledby="co-t" className="rounded-xl border border-line bg-card p-4 shadow-card card-glass">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 id="co-t" className="m-0 text-[15px]">Prepare by company</h2>
-        <Link to="/tracks" className="text-[12.5px] font-semibold no-underline">All tracks</Link>
-      </div>
-      <label className="relative mb-3 block">
-        <span className="sr-only">Search companies</span>
-        <Search size={14} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-subtle" />
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a company" className="h-9 w-full rounded-pill border border-line bg-fill pr-3 pl-8 text-[13px] text-fg placeholder:text-subtle focus:border-accent focus:outline-none" />
-      </label>
-      <ul className="m-0 grid list-none grid-cols-2 gap-1.5 p-0">
-        {visible.map((c) => (
-          <li key={c.slug}>
-            <Link to={`/tracks?company=${c.slug}`} title={`${c.name}: ${c.roles.length} roles`} className="flex items-center gap-2 rounded-md border border-line bg-card-2 px-2 py-1.5 text-fg no-underline transition-colors hover:border-accent">
-              <CompanyTile c={c} size={24} wide />
-              <span className="truncate text-[12.5px] font-semibold">{c.name}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {list.length === 0 && <p className="m-0 py-3 text-center text-[13px] text-muted">No company matches “{q}”.</p>}
-      {!q.trim() && list.length > COMPANY_PREVIEW && (
-        <button type="button" onClick={() => setAll((v) => !v)} className="mt-2 w-full cursor-pointer rounded-md py-1.5 text-[13px] font-semibold text-accent-text hover:bg-fill">
-          {all ? 'Show fewer' : `Show all ${list.length} companies`}
-        </button>
+    <>
+      {company ? (
+        <>
+          <Link to="/problems" className="mb-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-muted no-underline hover:text-fg"><ArrowLeft size={15} aria-hidden="true" />All problems</Link>
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+            <aside aria-label={company.name} className="lg:sticky lg:top-[94px]"><CompanyPanel c={company} counts={counts} onChange={() => setBrowsing(true)} /></aside>
+            {main}
+          </div>
+        </>
+      ) : (
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+          {main}
+          <aside ref={side} className="flex flex-col gap-4 xl:sticky">
+            <DailyCard />
+            <CompanySidebar onBrowse={() => setBrowsing(true)} className="max-xl:hidden" />
+          </aside>
+        </div>
       )}
-    </section>
+      <CompanyDialog open={browsing} onClose={() => setBrowsing(false)} current={slug} />
+    </>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { CalendarCheck, Check, ChevronRight, Coins, Info, Layers, List as ListIcon, Lock, Play, RefreshCw, Settings, ShieldCheck, Snowflake, Star, Video, Zap } from 'lucide-react';
+import { CalendarCheck, Check, ChevronRight, Coins, Info, Layers, List as ListIcon, Lock, Play, RefreshCw, ShieldCheck, Snowflake, Star, Video, Zap } from 'lucide-react';
 import { useDaily, useMe, useRevision, useTopics } from '@/api/hooks';
 import { LEVEL_LABEL } from '@/config';
 import { tierProgress } from '@/lib/scoring';
@@ -135,7 +135,7 @@ export function TodayPage() {
         eyebrow={dateLabel}
         title={`${greeting()}, ${me.firstName}`}
         lead={d.done ? 'Your daily question is done. Keep going while you are warm.' : 'Your daily question is ready. Solve it today to keep your streak.'}
-        actions={<><Button variant="ghost" onClick={() => setLevelsOpen(true)}><Settings size={16} aria-hidden="true" /> Your levels</Button><Button to="/problems"><ListIcon size={16} aria-hidden="true" /> Browse problems</Button></>}
+        actions={<Button to="/problems"><ListIcon size={16} aria-hidden="true" /> Browse problems</Button>}
       />
       {me.calibrating && (
         <Banner className="mb-4">Calibrating: day {me.calibrationDay} of about 15. Your tier is revealed once your score passes the threshold. <Link to="/reveal">Preview the reveal</Link></Banner>
@@ -201,7 +201,7 @@ export function TodayPage() {
                 <li key={t.slug} className="flex items-center gap-3 rounded-lg border border-line bg-card p-3.5">
                   <IconBox size="sm"><Icon name={t.icon} size={15} /></IconBox>
                   <div className="min-w-0 grow"><b className="block truncate">{t.name}</b><div className="flex items-center gap-1.5 text-[13px] whitespace-nowrap text-muted"><Status health={t.health} /><span className="tabular-nums" title="Topic rating">· {fmt(t.rating)}</span></div></div>
-                  <Button size="sm" variant="soft" to={`/library/${t.slug}`}>Practise</Button>
+                  <Button size="sm" variant="soft" to={`/library/${t.slug}?view=practice`}>Practise</Button>
                 </li>
               ))}
             </ul>

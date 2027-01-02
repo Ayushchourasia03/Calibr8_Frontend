@@ -88,6 +88,9 @@ export const problems = [
   P('calm-window-ii', 'Calm Window II', 'Sliding window', 'hard', 0.31, 'todo'),
 ];
 
+/** Companies shown on the sample questions. Which one "asks" what is made up. */
+export const askingCompanies = [['google', 'Google'], ['amazon', 'Amazon'], ['tcs', 'TCS'], ['bloomberg', 'Bloomberg'], ['infosys', 'Infosys'], ['microsoft', 'Microsoft'], ['zoho', 'Zoho'], ['walmart-labs', 'Walmart Labs'], ['accenture', 'Accenture'], ['tiktok', 'TikTok'], ['goldman-sachs', 'Goldman Sachs']];
+
 export const PROBLEM_TOTAL = 5000;
 
 export const problemDetail = {

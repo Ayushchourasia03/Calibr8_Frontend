@@ -28,15 +28,45 @@ function requireAuth() {
   if (!session().signedIn) throw new ApiError({ status: 401, code: 'unauthenticated', message: 'Please sign in.' });
 }
 
+/** Sample company marks: the same every time; the last question has none and every sixth is only a similar one. */
+function companyMark(id) {
+  const i = D.problems.findIndex((p) => p.id === id);
+  const n = i < 0 || i === D.problems.length - 1 ? 0 : 1 + ((i * 7 + 4) % 5);
+  const companies = Array.from({ length: n }, (_, k) => D.askingCompanies[(i * 3 + k * 2) % D.askingCompanies.length]).map(([slug, name]) => ({ slug, name }));
+  return { companies, companyCount: n, companyMatch: n ? (i % 6 === 5 ? 'variant' : 'same') : null };
+}
+/** { google: { slug, name, problems: [id], topics: { Array: 2 } }, … } */
+function askedBy() {
+  const by = {};
+  for (const p of D.problems) for (const c of companyMark(p.id).companies) {
+    const co = (by[c.slug] ??= { ...c, problems: [], topics: {} });
+    co.problems.push(p.id);
+    co.topics[p.topic] = (co.topics[p.topic] ?? 0) + 1;
+  }
+  return by;
+}
+
+/** A short demo lesson with sections, as the real ones have. */
+const lesson = (id, slug, name, about, points) => ({
+  id, slug, name,
+  content: `# ${name}\n\n## 1. What it is\n\n${about}\n\n## 2. What to remember\n\n${points.map((p) => `- ${p}`).join('\n')}\n\n## 3. In an interview\n\nSay what it is in one sentence, then give an example from a project you built.`,
+  mcqs: [{ id: `${id}-m1`, question: `Which statement is about ${name}?`, options: [points[0].replaceAll('*', ''), 'None of these'], correctIndex: 0, explanation: about }],
+});
 const STUDY = {
-  subject: { id: 'sub1', slug: 'dbms', name: 'Database Management Systems', description: 'Relational data, SQL, transactions, storage, and internals.', icon: '🗄️', order: 1, _count: { chapters: 1 } },
-  chapter: { id: 'ch1', slug: 'transactions', name: 'Transactions', order: 1, _count: { topics: 1 } },
+  subject: { id: 'sub1', slug: 'dbms', name: 'Database Management Systems', description: 'Relational data, SQL, transactions, storage, and internals.', icon: '🗄️', order: 1, _count: { chapters: 4 } },
   topic: {
     id: 'st1', slug: 'acid', name: 'ACID properties',
     content: '## Why transactions\n\nA transaction groups changes so they all happen, or none do.\n\n- **Atomicity**: all or nothing\n- **Consistency**: rules always hold\n- **Isolation**: no half-finished work is visible\n- **Durability**: once saved, it stays saved',
     mcqs: [{ id: 'm1', question: 'Which property means “all or nothing”?', options: ['Atomicity', 'Consistency', 'Isolation', 'Durability'], correctIndex: 0, explanation: 'Atomicity: every change in the transaction happens, or none does.' }],
   },
 };
+STUDY.chapters = [
+  ['ch0', 'Relational Model', [lesson('st0', 'relational-model', 'Tables, keys and relations', 'Data lives in tables, and keys connect them.', ['A primary key names one row', 'A foreign key points to a row in another table'])]],
+  ['ch1', 'Transactions', [STUDY.topic, lesson('st2', 'isolation-levels', 'Isolation levels', 'They decide what one transaction may see of another.', ['**Read committed** hides unfinished work', '**Serializable** behaves as if they ran one by one'])]],
+  ['ch2', 'Indexes', [lesson('st3', 'b-tree-indexes', 'B-tree indexes', 'A sorted tree that finds a row without reading the table.', ['Fast reads, slightly slower writes', 'Put the most used column first'])]],
+  ['ch3', 'Joins', [lesson('st4', 'joins', 'Inner and outer joins', 'They combine rows of two tables.', ['An inner join keeps matches only', 'A left join keeps every row on the left'])]],
+].map(([id, name, topics], i) => ({ id, name, slug: id, order: i + 1, topics, _count: { topics: topics.length } }));
+const studyTopic = (slug) => STUDY.chapters.flatMap((c) => c.topics).find((t) => t.slug === slug);
 
 const routes = [
   ['GET', /^\/me$/, () => (session().signedIn ? { ...state.me, onboarded: session().onboarded } : null)],
@@ -68,12 +98,21 @@ const routes = [
   ['GET', /^\/topics\/categories$/, () => [...new Set(D.problems.map((p) => p.topic))].map((name, i) => ({ id: `c${i}`, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, order: i, totalProblems: D.problems.filter((p) => p.topic === name).length }))],
   // study material: one small subject, enough to walk through every study page
   ['GET', /^\/study\/subjects$/, () => [STUDY.subject]],
-  ['GET', /^\/study\/subjects\/([\w-]+)$/, () => ({ ...STUDY.subject, chapters: [STUDY.chapter] })],
-  ['GET', /^\/study\/chapters\/([\w-]+)\/topics$/, () => [{ id: 'st1', slug: STUDY.topic.slug, name: STUDY.topic.name }]],
-  ['GET', /^\/study\/topics\/([\w-]+)$/, () => ({ ...STUDY.topic, chapter: { ...STUDY.chapter, subject: STUDY.subject }, mcqs: STUDY.topic.mcqs.map(({ id, question, options }) => ({ id, question, options })) })],
-  ['POST', /^\/study\/topics\/([\w-]+)\/submit$/, (_, { answers }) => {
-    const result = STUDY.topic.mcqs.filter((m) => answers?.[m.id] != null).map((m) => ({ mcqId: m.id, correctIndex: m.correctIndex, isCorrect: answers[m.id] === m.correctIndex, explanation: m.explanation }));
+  ['GET', /^\/study\/subjects\/([\w-]+)$/, () => ({ ...STUDY.subject, chapters: STUDY.chapters.map((c) => ({ ...c, topics: c.topics.map(({ id, slug, name }) => ({ id, slug, name })) })) })],
+  ['GET', /^\/study\/topics\/([\w-]+)$/, ([slug]) => {
+    const t = studyTopic(slug);
+    if (!t) throw new ApiError({ status: 404, code: 'not_found', message: 'Lesson not found.' });
+    const { topics: _topics, ...chapter } = STUDY.chapters.find((c) => c.topics.includes(t));
+    return { ...t, chapter: { ...chapter, subject: STUDY.subject }, mcqs: t.mcqs.map(({ id, question, options }) => ({ id, question, options })) };
+  }],
+  ['POST', /^\/study\/topics\/([\w-]+)\/submit$/, ([slug], { answers }) => {
+    const result = studyTopic(slug).mcqs.filter((m) => answers?.[m.id] != null).map((m) => ({ mcqId: m.id, correctIndex: m.correctIndex, isCorrect: answers[m.id] === m.correctIndex, explanation: m.explanation }));
     return { score: result.filter((r) => r.isCorrect).length, answered: result.length, result };
+  }],
+  ['GET', /^\/companies$/, () => Object.values(askedBy()).map(({ slug, name, problems }) => ({ slug, name, count: problems.length })).sort((a, b) => b.count - a.count)],
+  ['GET', /^\/problems\/([\w-]+)\/companies$/, ([id]) => {
+    const { companies, companyMatch } = companyMark(id);
+    return { companies, top: companies, match: companyMatch, related: companies.length ? null : { topic: 'Array', difficulty: 'Easy', companies: D.askingCompanies.slice(0, 3).map(([slug, name]) => ({ slug, name })) } };
   }],
   ['GET', /^\/problems$/, (_, __, q) => {
     const search = (q.get('q') ?? '').toLowerCase();
@@ -88,12 +127,15 @@ const routes = [
         (!topic || p.topic === topic) &&
         !(q.get('hideSolved') === 'true' && p.status === 'solved'),
     );
+    const company = q.get('company') ? askedBy()[q.get('company')] ?? null : undefined;
+    if (company !== undefined) items = items.filter((p) => company?.problems.includes(p.id)).map((p, i) => ({ ...p, askedOften: Math.max(5, 96 - i * 17) }));
+    items = items.map((p) => ({ ...p, ...companyMark(p.id) }));
     const sort = q.get('sort');
     if (sort === 'acceptance') items = [...items].sort((a, b) => b.acceptance - a.acceptance);
     if (sort === 'points') items = [...items].sort((a, b) => b.points - a.points);
     const limit = Number(q.get('limit')) || items.length || 1;
     const page = Number(q.get('page')) || 1;
-    return { items: items.slice((page - 1) * limit, page * limit), total: items.length, page, limit, totalPages: Math.max(1, Math.ceil(items.length / limit)) };
+    return { items: items.slice((page - 1) * limit, page * limit), total: items.length, page, limit, totalPages: Math.max(1, Math.ceil(items.length / limit)), company: company && { slug: company.slug, name: company.name, problemCount: company.problems.length, topics: company.topics } };
   }],
   ['GET', /^\/problems\/([\w-]+)$/, ([id]) => {
     const base = D.problems.find((p) => p.id === id);
@@ -210,7 +252,7 @@ function heatmap() {
 }
 
 /** Reads anyone can make without an account (browsing pages). */
-const PUBLIC_GET = /^\/(topics|practice|sql\/[\w-]+|problems(\/[\w-]+)?|algorithms(\/[\w-]+)?|videos\/[\w-]+|tracks(\/[\w-]+)?|leaderboards|store|topics\/categories|study\/.+|profiles\/(?!me$)[\w-]+)$/;
+const PUBLIC_GET = /^\/(topics|practice|sql\/[\w-]+|problems(\/[\w-]+(\/companies)?)?|companies|algorithms(\/[\w-]+)?|videos\/[\w-]+|tracks(\/[\w-]+)?|leaderboards|store|topics\/categories|study\/.+|profiles\/(?!me$)[\w-]+)$/;
 
 export async function handle(method, url, body = {}) {
   await sleep(120 + Math.random() * 180);

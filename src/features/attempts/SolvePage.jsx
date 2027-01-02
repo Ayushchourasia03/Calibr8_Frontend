@@ -99,7 +99,7 @@ function HintsSoon({ problem }) {
         <li>Find the repeated work, then look for a {problem.topic.name.toLowerCase()} idea that removes it.</li>
       </ol>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="soft" to={`/library/${problem.topic.slug}`}><BookOpen size={14} aria-hidden="true" /> Easier {problem.topic.name} problems</Button>
+        <Button size="sm" variant="soft" to={`/library/${problem.topic.slug}?view=practice`}><BookOpen size={14} aria-hidden="true" /> Easier {problem.topic.name} problems</Button>
         <Button size="sm" variant="ghost" to="/algorithms">Learn the patterns</Button>
       </div>
     </div>
@@ -437,7 +437,7 @@ function SolveWorkspace({ problemId }) {
       <Modal open={!!past} onClose={() => setPast(null)} title={past ? `Your ${past.language} code · ${past.verdict}` : ''} size="lg"
         footer={<><Button variant="ghost" onClick={() => setPast(null)}>Close</Button><Button onClick={() => { loadPast(past); setPast(null); }}>Load into the editor</Button></>}>
         <p className="text-[13px] text-muted">Read only. Loading it replaces what is in the editor now; you can undo that.</p>
-        <CodeView code={past?.code ?? ''} label="Submitted code" className="max-h-[50vh] overflow-auto" />
+        <CodeView code={past?.code ?? ''} lang={past?.language === 'Python3' ? 'python' : undefined} label="Submitted code" className="max-h-[50vh] overflow-auto" />
       </Modal>
       <Modal open={shortcuts} onClose={() => setShortcuts(false)} title="Keyboard shortcuts" size="sm">
         <dl className="grid grid-cols-[max-content_1fr] gap-x-5 gap-y-2 text-sm">
@@ -516,7 +516,7 @@ function ProblemDetails({ p, signedIn, loc }) {
       </div>
       <div>
         <h2 className="mb-2 text-[17px]">Before you start</h2>
-        <Button variant="link" to={`/library/${p.topic.slug}`}><BookOpen size={15} aria-hidden="true" /> More {p.topic.name} problems</Button>
+        <Button variant="link" to={`/library/${p.topic.slug}?view=practice`}><BookOpen size={15} aria-hidden="true" /> More {p.topic.name} problems</Button>
         {p.videoTopic && <><br /><Button variant="link" to={`/videos/${p.videoTopic}`} className="mt-2"><Video size={15} aria-hidden="true" /> Concept video</Button></>}
       </div>
     </div>

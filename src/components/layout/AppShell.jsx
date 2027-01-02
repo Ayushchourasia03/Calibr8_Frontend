@@ -144,10 +144,13 @@ export function AppShell() {
   const scene = !wide && !/^\/sql\/|\/dry-run$/.test(pathname);
   // a new page fades in quickly; opacity only, so nothing shifts under the pointer
   const page = useRef(null);
-  const first = useRef(true);
+  const from = useRef(null);
   useEffect(() => {
-    if (first.current) { first.current = false; return; }
-    if (motion) page.current?.animate?.([{ opacity: 0.25 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+    // lessons of one subject change inside the page: the list beside them stays still
+    const shelf = (p) => p?.match(/^\/(study\/[^/]+|algorithms|library)\/[^/]/)?.[1];
+    const same = from.current === null || (shelf(pathname) && shelf(pathname) === shelf(from.current));
+    from.current = pathname;
+    if (motion && !same) page.current?.animate?.([{ opacity: 0.25 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
   return (

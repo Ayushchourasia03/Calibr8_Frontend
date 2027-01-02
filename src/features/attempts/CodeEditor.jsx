@@ -122,7 +122,7 @@ export function CodeEditor({ value, onChange, language = 'Python3', strict = fal
       acceptSuggestionOnEnter: 'off',
     }),
   };
-  const fallback = <CodeView code={value ?? ''} className="rounded-none border-0" label={`${label} (loading)`} />;
+  const fallback = <CodeView code={value ?? ''} lang={MONACO_LANG[language]} className="rounded-none border-0" label={`${label} (loading)`} />;
   return (
     <Suspense fallback={fallback}>
       <Monaco

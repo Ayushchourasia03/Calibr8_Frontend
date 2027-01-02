@@ -175,14 +175,19 @@ const real = {
   async problems(query = {}) {
     const status = query.status === 'solved' || query.status === 'todo' ? query.status : query.hideSolved === 'true' ? 'todo' : undefined;
     const res = await api.get('/problems', {
-      query: { search: query.q, difficulty: A.toApiDifficulty(query.difficulty), topic: query.topic, status: hasSession() || status !== 'solved' ? status : undefined, sort: query.sort, page: query.page, limit: query.limit },
+      query: { search: query.q, difficulty: A.toApiDifficulty(query.difficulty), topic: query.topic, status: hasSession() || status !== 'solved' ? status : undefined, company: query.company, sort: query.sort, page: query.page, limit: query.limit },
     });
     let items = res.data.map(A.toProblemRow);
     if (query.sort === 'acceptance') items = [...items].sort((a, b) => (b.acceptance ?? -1) - (a.acceptance ?? -1));
     if (query.sort === 'points') items = [...items].sort((a, b) => b.points - a.points);
-    return { items, total: res.total ?? items.length, page: res.page ?? 1, limit: res.limit ?? items.length, totalPages: res.totalPages ?? 1 };
+    return { items, total: res.total ?? items.length, page: res.page ?? 1, limit: res.limit ?? items.length, totalPages: res.totalPages ?? 1, company: res.company };
   },
   problemCompanies: (id) => api.get(`/problems/${encodeURIComponent(id)}/companies`),
+  /** Companies with at least one of our questions, most questions first. */
+  async companies() {
+    const { companies } = await api.get('/companies', { query: { hostedOnly: 'true' } });
+    return companies.map((c) => ({ slug: c.slug, name: c.name, count: c.problemCount ?? c.hostedCount })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  },
   async problem(id) {
     // the detail has no topic or acceptance; the list row does, so look up that one row. By slug, not title:
     // the search also reads tags, and a title like "Binary Search" matches every problem with that tag
@@ -363,7 +368,8 @@ const mock = {
   revision: () => api.get('/revision'),
   problems: (query) => api.get('/problems', { query }),
   problem: (id) => api.get(`/problems/${id}`),
-  problemCompanies: async () => ({ companies: [] }),
+  problemCompanies: (id) => api.get(`/problems/${id}/companies`),
+  companies: () => api.get('/companies'),
   sqlProblem: (id) => api.get(`/sql/${id}`),
   report: (id, payload) => api.post(`/problems/${id}/reports`, payload),
   openAttempt: (problemId, mode) => api.post('/attempts', { problemId, mode }),

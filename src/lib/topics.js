@@ -10,6 +10,9 @@ export function matchesTopic(topic, row) {
   return !!topic.tags?.some((t) => (row.tags ?? []).some((x) => norm(x) === norm(t)) || norm(t) === norm(row.topic));
 }
 
+/** The roadmap topic that covers a topic name of the problem set: "Stack" is part of stack-and-queue. */
+export const roadmapTopicFor = (name) => CODING_TOPICS.find((t) => t.topics?.some((x) => norm(x) === norm(name)))?.slug;
+
 /** Every problem for a topic slug: a roadmap topic, or any other topic the problem bank uses. */
 export function problemsInTopic(slug, rows = []) {
   const topic = CODING_TOPICS.find((t) => t.slug === slug);

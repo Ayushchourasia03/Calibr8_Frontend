@@ -110,6 +110,11 @@ export function toProblemRow(p) {
     status: p.isSolved ? 'solved' : 'todo',
     points: p.points ?? POINTS[lower(p.difficulty)] ?? 10,
     solvedCount: p.solvedCount ?? 0,
+    // who asks it: left out by older servers
+    companies: p.companies,
+    companyCount: p.companyCount ?? 0,
+    companyMatch: p.companyMatch ?? null,
+    askedOften: p.companyFrequency,
   };
 }
 

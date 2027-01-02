@@ -39,6 +39,8 @@ src/
   app/            App, providers, router (all routes), route guards
   api/            client (fetch, error shape, idempotency keys, mock switch), endpoints, adapters, query hooks,
                   schemas (the shapes both the real and mock API must return)
+  content/topics/ the lessons of the coding roadmap: one Markdown file per topic (format: lib/lesson.js), videos.js for their videos
+  content/system-design/ the system design course: one Markdown file per lesson, course.js for their order, parts, videos and the old addresses. Drawings: lib/diagram.js, traffic calculator: lib/estimate.js, reading scale: lib/progress.js
   preview/        content for features the backend does not have yet; pages label it as a preview
   mocks/          sample data + mock handlers, left out of builds unless VITE_USE_MOCKS=true
   config/         every tunable product rule: tiers, scoring, strict-mode limits, video speeds, languages…
@@ -69,7 +71,7 @@ docs/             decisions/ and api-contract.md
 | `/today` | Daily question, concept chain, stretch chain, streak week, tier, revise, weak spots, levels |
 | `/reveal` | Rank reveal after calibration |
 | `/revise` | Revision queue (3/7/21 days), mistake journal, notes, weakness dashboard |
-| `/problems` | Catalog: search, filters, sort, 25 per page, "picked for you" (state is kept in the URL) |
+| `/problems` | Catalog: topics, search, sort, filters, 30 per page, today's problem and the companies beside it (state is kept in the URL). `?company=google` lists the questions reported for one company, most asked first |
 | `/problems/:id` | Statement, mode chooser (locks on open), scoring, attempts, report dialog |
 | `/solve/:id` | Relaxed solve: hints with cost confirmation, notes autosave, Monaco, run / submit, shortcuts |
 | `/solve/:id/strict` | Strict solve (focus layout) with the real guard, see below |
@@ -77,7 +79,9 @@ docs/             decisions/ and api-contract.md
 | `/problems/:id/result` | Verdict, tier ladder, score formula, reflection, complexity quiz, explanation |
 | `/sql/:id` | SQL problem with schema and result set |
 | `/practice` | MCQ, predict the output, spot the bug, fill in the blank, aptitude |
-| `/library`, `/library/:topic` | Areas, topics with health, sample sets, Explorer badge, 30-day challenge, concept chain |
+| `/library` | Areas, topics with health, sample sets, Explorer badge, 30-day challenge, concept chain |
+| `/library/:topic` | Learn: videos, the lesson, a quick check. `?view=practice`: every problem of the topic |
+| `/study/system-design/:lesson` | The system design course: 35 lessons in six parts, with drawings to step through, real stories, questions and a check at the end. `/study/system-design` opens the last one read |
 | `/algorithms`, `/algorithms/:slug` | Index with search and filter; detail with walk-through, thought process, trade-offs |
 | `/videos/:topic` | 1× / 1.25× / 1.5× only, no seeking ahead, pauses on tab hide, 90% coverage, comprehension check |
 | `/tracks`, `/tracks/:id`, `/tracks/:id/assessment` | Readiness ladder, details dialog, simulated assessment with timer |
@@ -128,7 +132,7 @@ The same shapes are checked for both modes: `src/api/schemas.js` runs in develop
 
 ## Security headers
 
-`npm run build` adds a Content Security Policy to `index.html` (see `build/csp.js`). Scripts, styles and fonts come only from our own origin, and requests go only there and to `VITE_API_BASE_URL`.
+`npm run build` adds a Content Security Policy to `index.html` (see `build/csp.js`). Scripts, styles and fonts come only from our own origin, and requests go only there and to `VITE_API_BASE_URL`. The sites that lesson videos come from are added by themselves from `src/content/topics/videos.js`.
 
 A policy in the page cannot stop other sites from framing it, so set these headers on the host:
 

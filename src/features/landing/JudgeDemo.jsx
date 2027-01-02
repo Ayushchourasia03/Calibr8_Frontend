@@ -102,7 +102,7 @@ export function JudgeDemo({ auto: play = true }) {
       </div>
 
       <div className="grid min-h-0 flex-1 sm:grid-cols-[1.1fr_1fr]">
-      <CodeView key={idea.id} code={idea.code} label={`${idea.name} solution in Python`} className="jd-code rounded-none border-0 text-[12px]! max-sm:h-[210px]" />
+      <CodeView key={idea.id} code={idea.code} lang="python" label={`${idea.name} solution in Python`} className="jd-code rounded-none border-0 text-[12px]! max-sm:h-[210px]" />
 
       <div className="flex min-w-0 flex-col justify-center border-line px-5 py-4 max-sm:border-t sm:border-l">
         <ol key={idea.id} className="m-0 grid list-none gap-4 p-0 max-sm:gap-2">

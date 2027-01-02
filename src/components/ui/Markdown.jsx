@@ -1,12 +1,14 @@
 import { Fragment } from 'react';
+import { headingId } from '@/lib/outline';
 import { RichText } from './Misc';
 
 /**
  * Small Markdown renderer for lesson content from the API (no HTML is ever injected):
  * headings, paragraphs, bullet and numbered lists, tables, quotes, rules and fenced code.
  * Inline: `code` and **bold** (see RichText).
+ * `anchors` makes the main sections (##) second-level headings that can be linked to.
  */
-export function Markdown({ text = '' }) {
+export function Markdown({ text = '', anchors }) {
   const lines = text.replace(/\r\n/g, '\n').split('\n');
   const out = [];
   let i = 0;
@@ -28,8 +30,8 @@ export function Markdown({ text = '' }) {
     if (h) {
       const level = h[1].length;
       const cls = ['mt-2 text-[28px] tracking-[-0.03em]', 'mt-7 text-[22px]', 'mt-5 text-lg', 'mt-4 text-base'][level - 1];
-      const Tag = `h${Math.min(6, level + 1)}`;
-      out.push(<Tag key={key()} className={cls}><RichText text={h[2]} /></Tag>);
+      const Tag = `h${Math.min(6, anchors ? level : level + 1)}`;
+      out.push(<Tag key={key()} id={anchors && level === 2 ? headingId(h[2]) : undefined} className={anchors ? `${cls} scroll-mt-10` : cls}><RichText text={h[2]} /></Tag>);
       i++;
       continue;
     }
@@ -37,13 +39,13 @@ export function Markdown({ text = '' }) {
     if (/^\s*\|/.test(line)) {
       const rows = [];
       while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
-      const cells = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      const cells = (r) => r.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim().replaceAll('\\|', '|')); // \| is a bar inside a cell
       const [head, , ...body] = rows;
       out.push(
         <div key={key()} className="my-4 overflow-x-auto">
-          <table className="w-full border-collapse text-[14px]">
-            <thead><tr>{cells(head).map((c, j) => <th key={j} className="border-b border-line-strong px-3 py-2 text-left font-semibold"><RichText text={c} /></th>)}</tr></thead>
-            <tbody>{body.map((r, k) => <tr key={k}>{cells(r).map((c, j) => <td key={j} className="border-b border-line px-3 py-2 align-top"><RichText text={c} /></td>)}</tr>)}</tbody>
+          <table className="w-full border-collapse text-[13px] sm:text-[14px]">
+            <thead><tr>{cells(head).map((c, j) => <th key={j} className="border-b border-line-strong px-1.5 py-2 text-left font-semibold sm:px-3"><RichText text={c} /></th>)}</tr></thead>
+            <tbody>{body.map((r, k) => <tr key={k}>{cells(r).map((c, j) => <td key={j} className="border-b border-line px-1.5 py-2 align-top sm:px-3"><RichText text={c} /></td>)}</tr>)}</tbody>
           </table>
         </div>,
       );

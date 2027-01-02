@@ -98,6 +98,8 @@ export const routes = [
           { path: '/practice', lazy: page(learning, 'PracticePage') },
           { path: '/sql/:problemId', lazy: page(attempts, 'SqlPage') },
           { path: '/study', lazy: page(study, 'StudyHomePage') },
+          { path: '/study/system-design', lazy: page(learning, 'DesignStartPage') },
+          { path: '/study/system-design/:lesson', lazy: page(learning, 'DesignLessonPage') },
           { path: '/study/:subject', lazy: page(study, 'StudySubjectPage') },
           { path: '/study/:subject/:topic', lazy: page(study, 'StudyTopicPage') },
           { path: '/rankings', lazy: page(social, 'RankingsPage') },

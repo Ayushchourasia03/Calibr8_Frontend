@@ -89,6 +89,27 @@ export const lessons = {
   pass: (slug) => save('lesson', slug, true),
 };
 
+/** Roadmap topics whose lesson check was answered fully right. */
+export const topicLessons = {
+  done: (slug) => lessons.passed(`topic-${slug}`),
+  finish: (slug) => lessons.pass(`topic-${slug}`),
+};
+
+/** Lessons of the system design course whose check was answered fully right. */
+export const designLessons = {
+  done: (slug) => lessons.passed(`design-${slug}`),
+  finish: (slug) => lessons.pass(`design-${slug}`),
+  /** Questions of its check answered right so far (indexes), so a half-finished check can go on later. */
+  answers: (slug) => readLocal('lesson', `answers-design-${slug}`) ?? [],
+  answer: (slug, i) => save('lesson', `answers-design-${slug}`, [...new Set([...designLessons.answers(slug), i])].sort()),
+};
+
+/** The lesson last opened in each subject, so a subject opens where reading stopped. Kept on this device. */
+export const lastLesson = {
+  get: (subject) => readLocal('lesson-last', subject),
+  set: (subject, slug) => writeLocal('lesson-last', subject, slug),
+};
+
 /** When this person accepted the strict-mode rules. */
 export const strictConsent = {
   get: () => readLocal('strict-consent', 'at'),

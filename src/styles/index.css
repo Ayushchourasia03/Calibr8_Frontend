@@ -384,6 +384,11 @@
   select option {
     background: var(--card-solid);
   }
+  /* == and // stay two signs, as they are typed */
+  code,
+  pre {
+    font-variant-ligatures: none;
+  }
   :not(pre) > code {
     font-family: var(--font-mono);
     font-size: 0.9em;
@@ -455,6 +460,7 @@
   .code-view {
     counter-reset: ln;
     font: 13.5px/1.7 var(--font-mono);
+    font-variant-ligatures: none;
     color: var(--code-fg);
   }
   .code-view .ln {
@@ -944,6 +950,21 @@
 }
 .accept-check { animation: accept-pop 0.5s 0.1s cubic-bezier(0.2, 0.9, 0.3, 1.5) both; }
 .judge-spin { animation: judge-spin 0.8s linear infinite; }
+/* ---- a row that slides sideways without a scroll bar; the ends fade while there is more ---- */
+@property --slide-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --slide-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.slide-row {
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 48px;
+  scrollbar-width: none;
+  user-select: none;
+  mask-image: linear-gradient(to right, transparent, #000 var(--slide-l), #000 calc(100% - var(--slide-r)), transparent);
+}
+.slide-row::-webkit-scrollbar { display: none; }
+.slide-row[data-slides] { cursor: grab; }
+.slide-row[data-sliding], .slide-row[data-sliding] * { cursor: grabbing !important; }
 /* AI code check: your own work (green) to AI-written (red) */
 .ai-meter { background: linear-gradient(90deg, #1fc77e, #fbbf24 52%, #ff3b5f); }
 .judge-bar > span {
@@ -1013,4 +1034,59 @@
   .table-stack td { padding: 0 !important; border: 0 !important; font-size: 13.5px; }
   .table-stack td:first-child { flex: 1 0 100%; font-size: 15px; }
   .table-stack td:last-child { margin-left: auto; }
+}
+
+/* Topic lessons: the screen of a video that is not recorded yet */
+.lesson-screen {
+  color: #fff;
+  background:
+    radial-gradient(70% 90% at 12% 0%, color-mix(in srgb, var(--stage, #6d7cff) 62%, transparent), transparent 70%),
+    radial-gradient(60% 80% at 100% 100%, color-mix(in srgb, var(--stage, #6d7cff) 34%, transparent), transparent 72%),
+    #111317;
+}
+
+/* Lessons: systems drawn as boxes and arrows, in the one colour of the lesson. The icon says what kind of part it is. */
+.part { --part: var(--ink, var(--fg)); }
+.part-box { fill: var(--card-solid); stroke: var(--line-strong); stroke-width: 1.25; transition: fill 0.2s ease, stroke 0.2s ease; }
+.part-outside .part-box { stroke-dasharray: 4 3; }
+.part-tile { fill: var(--fill-2); }
+.part-icon { color: var(--fg); }
+.part-name { fill: var(--fg); font-size: 12.5px; font-weight: 600; letter-spacing: -0.01em; }
+.part-on .part-box { stroke: var(--part); stroke-width: 2; }
+.part-on .part-tile { fill: var(--part); }
+.part-on .part-icon { color: var(--on-ink); }
+.part-quiet .part-name { fill: var(--muted); }
+.part-quiet .part-icon { color: var(--muted); }
+.wire { fill: none; stroke: color-mix(in srgb, var(--fg) 34%, transparent); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.wire-send { stroke-dasharray: 5 5; }
+.wire-lit { stroke: var(--fg); stroke-width: 2.25; }
+@media (prefers-reduced-motion: no-preference) {
+  .wire-walk { stroke-dasharray: 1; animation: wire-walk 0.34s cubic-bezier(0.77, 0, 0.175, 1) both; }
+}
+@keyframes wire-walk { from { stroke-dashoffset: 1; opacity: 0; } 15% { opacity: 1; } to { stroke-dashoffset: 0; } }
+
+/* System design lessons: one quiet colour at a time, the one of the open chapter. It is for headings, the reading scale and the lit part of a drawing; everything else stays grey. */
+:root { --on-ink: #fff; }
+[data-theme='dark'] { --on-ink: #0a0a0a; }
+.ink-zero { --ink: #1f6b52; }
+.ink-blocks { --ink: #235f88; }
+.ink-hard { --ink: #5a4a92; }
+.ink-interview { --ink: #963a53; }
+.ink-cases-1 { --ink: #9c4a1e; }
+.ink-cases-2 { --ink: #1f6673; }
+[data-theme='dark'] .ink-zero { --ink: #8fcfb4; }
+[data-theme='dark'] .ink-blocks { --ink: #93c0de; }
+[data-theme='dark'] .ink-hard { --ink: #b7a9e2; }
+[data-theme='dark'] .ink-interview { --ink: #e2a0ae; }
+[data-theme='dark'] .ink-cases-1 { --ink: #e0ae8f; }
+[data-theme='dark'] .ink-cases-2 { --ink: #8fc7d1; }
+.lesson-ink { --stage: #6b7079; }
+.lesson-ink :is(.lesson-text h2, .lesson-text h3, #check h2) { color: var(--ink); }
+.lesson-ink .lesson-text section h3 { color: inherit; }
+
+/* The reading scale, and the mark beside the section being read */
+.scale-fill { background: var(--ink); transition: transform 0.18s cubic-bezier(0.23, 1, 0.32, 1); }
+.toc-mark { transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1), height 0.2s cubic-bezier(0.23, 1, 0.32, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .scale-fill, .toc-mark { transition: none; }
 }

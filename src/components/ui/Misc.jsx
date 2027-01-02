@@ -13,24 +13,25 @@ export function Accordion({ summary, children, defaultOpen, className }) {
 }
 
 /** Read-only code with line numbers. `tokens` lines may contain pre-highlighted spans. */
-export function CodeView({ code, current, className, label = 'Code' }) {
+export function CodeView({ code, lang, current, className, label = 'Code' }) {
   const lines = code.replace(/\n$/, '').split('\n');
   return (
     <pre tabIndex={0} aria-label={label} className={cn('code-view m-0 overflow-auto rounded-md border border-line bg-code py-3.5', className)}>
       {lines.map((l, i) => (
-        <span key={i} className={cn('ln', current === i + 1 && 'cur')}>{highlight(l) || ' '}</span>
+        <span key={i} className={cn('ln', current === i + 1 && 'cur')}>{highlight(l, lang) || ' '}</span>
       ))}
     </pre>
   );
 }
 
-/** Tiny highlighter for read-only snippets (Monaco does the editor). Returns React nodes. */
-function highlight(line) {
+/** Tiny highlighter for read-only snippets (Monaco does the editor). Returns React nodes. In Python, // divides. */
+function highlight(line, lang) {
   const out = [];
-  const re = /(#.*$|--.*$)|("[^"]*"|'[^']*')|\b(\d+)\b|\b(def|return|for|in|while|if|else|elif|and|or|not|from|import|class|const|let|function|SELECT|FROM|WHERE|JOIN|ON|GROUP|BY|ORDER|AS|AND)\b|\b([a-z_]\w*)(?=\()/g;
+  const re = /(#(?!include|define).*$|\/\/.*$|(?:^|\s)--\s.*$)|("[^"]*"|'[^']*')|\b(\d+)\b|\b(def|return|for|in|while|if|else|elif|and|or|not|from|import|class|const|let|function|new|public|private|static|void|int|long|char|bool|boolean|double|string|String|auto|using|namespace|struct|break|continue|lambda|True|False|None|true|false|null|nullptr|this|SELECT|FROM|WHERE|JOIN|ON|GROUP|BY|ORDER|AS|AND)\b|\b([a-z_]\w*)(?=\()/g;
   let last = 0;
   let m;
   while ((m = re.exec(line))) {
+    if (lang === 'python' && m[0].startsWith('//')) { re.lastIndex = m.index + 2; continue; }
     if (m.index > last) out.push(line.slice(last, m.index));
     const cls = m[1] ? 'tok-com' : m[2] ? 'tok-str' : m[3] ? 'tok-num' : m[4] ? 'tok-kw' : 'tok-fn';
     out.push(<span key={m.index} className={cls}>{m[0]}</span>);
@@ -42,10 +43,13 @@ function highlight(line) {
 
 /** Renders inline `code` and **bold** inside short strings from the API. */
 export function RichText({ text }) {
-  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
-  return parts.map((p, i) =>
-    p.startsWith('`') ? <code key={i}>{p.slice(1, -1)}</code> : p.startsWith('**') ? <strong key={i}>{p.slice(2, -2)}</strong> : p,
-  );
+  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[A-Za-z][^*`\n]*[^*`\s]\*(?!\w))/g);
+  return parts.map((p, i) => {
+    if (i % 2 === 0) return p;
+    if (p.startsWith('`')) return <code key={i} className={p.length < 24 ? 'whitespace-nowrap' : undefined}>{p.slice(1, -1)}</code>;
+    if (p.startsWith('**')) return <strong key={i}><RichText text={p.slice(2, -2)} /></strong>;
+    return /\w$/.test(parts[i - 1]) ? p : <em key={i}>{p.slice(1, -1)}</em>; // 2*width*height is a product, not emphasis
+  });
 }
 
 export function Breadcrumbs({ items }) {

@@ -1,15 +1,18 @@
-import { useState } from 'react';
-import { Link, useParams } from 'react-router';
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, X } from 'lucide-react';
-import { useStudyChapterTopics, useStudySubject, useStudySubjects, useStudySubmit, useStudyTopic } from '@/api/hooks';
+import { useEffect, useMemo, useReducer, useState } from 'react';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
+import { BookOpen, Check, ChevronsUpDown, X } from 'lucide-react';
+import { useStudyContents, useStudySubjects, useStudySubmit, useStudyTopic, useWarmStudyTopic } from '@/api/hooks';
 import { useSignInGate } from '@/hooks';
-import { lessons } from '@/lib/localData';
+import { DESIGN_ABOUT } from '@/content/system-design';
+import { lastLesson, lessons } from '@/lib/localData';
+import { outline, withoutTitle } from '@/lib/outline';
 import { cn } from '@/lib/utils';
-import { Banner, Button, Card, CardHead, IconBox, Markdown, Modal, PageHeader, Query, Tag } from '@/components/ui';
+import { Outline, Reader } from '@/components/layout/Reader';
+import { Banner, Button, Card, CardHead, EmptyState, Markdown, Modal, PageHeader, Query, Skeleton, Tag } from '@/components/ui';
 
 const ACRONYMS = { er: 'ER', dbms: 'DBMS', oop: 'OOP', oops: 'OOPs', sql: 'SQL', acid: 'ACID', nosql: 'NoSQL', postgresql: 'PostgreSQL', os: 'OS', cpu: 'CPU', io: 'I/O', tcp: 'TCP', udp: 'UDP', ip: 'IP', http: 'HTTP', https: 'HTTPS', dns: 'DNS', osi: 'OSI', lan: 'LAN', wan: 'WAN', api: 'API', apis: 'APIs', cap: 'CAP', uml: 'UML', solid: 'SOLID', cn: 'CN' };
 /** The API title-cases slugs ("Er Model", "Transactions And Acid"); restore acronyms and small words. */
-const tidy = (name = '') => name.replace(/[A-Za-z]+/g, (w, at) => ACRONYMS[w.toLowerCase()] ?? (at > 0 && /^(And|Of|The|In|To|For|With|Vs)$/.test(w) ? w.toLowerCase() : w));
+const tidy = (name = '') => name.replace(/[A-Za-z]+/g, (w, at) => ACRONYMS[w.toLowerCase()] ?? (at > 0 && /^(And|At|By|For|From|In|Of|On|The|To|Vs|With)$/.test(w) ? w.toLowerCase() : w));
 
 /** CS fundamentals study material (backend /api/study). */
 export function StudyHomePage() {
@@ -35,59 +38,33 @@ export function SubjectCard({ s }) {
         <span className="grid size-12 place-items-center rounded-[14px] bg-fill-2 text-2xl" aria-hidden="true">{s.icon || '📘'}</span>
       </div>
       <h3 className="mt-1 mb-0 text-[17px]">{s.name}</h3>
-      <p className="m-0 text-[13px] text-muted">{s.description}</p>
+      <p className="m-0 text-[13px] text-muted">{s.slug === 'system-design' ? DESIGN_ABOUT : s.description}</p>
     </Card>
   );
 }
 
-function Chapter({ subject, c, number, open, onToggle }) {
-  const topics = useStudyChapterTopics(c.id, open);
-  return (
-    <Card pad="none">
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full cursor-pointer items-center gap-3 px-5 py-4 text-left">
-        <span className="font-mono text-[13px] font-bold text-subtle">{String(number).padStart(2, '0')}</span>
-        <b className="grow">{tidy(c.name)}</b>
-        <Tag>{c._count?.topics ?? 0} {c._count?.topics === 1 ? 'lesson' : 'lessons'}</Tag>
-        <ChevronRight size={16} className={cn('shrink-0 transition-transform', open && 'rotate-90')} aria-hidden="true" />
-      </button>
-      {open && (
-        <ul className="m-0 list-none border-t border-line p-0">
-          {topics.isPending && <li className="px-5 py-3 text-[13px] text-muted">Loading…</li>}
-          {topics.data?.map((t) => (
-            <li key={t.id} className="border-b border-line last:border-b-0">
-              <Link to={`/study/${subject}/${t.slug}`} className="flex items-center gap-3 px-5 py-3 text-fg no-underline hover:bg-fill">
-                {lessons.passed(t.slug) ? <Check size={15} className="text-success" aria-hidden="true" /> : <BookOpen size={15} className="text-accent-text" aria-hidden="true" />}
-                <span className="grow">{tidy(t.name)}{lessons.passed(t.slug) && <span className="ml-2 text-[12px] font-semibold text-success">Check passed</span>}</span>
-                <ChevronRight size={15} className="text-subtle" aria-hidden="true" />
-              </Link>
-            </li>
-          ))}
-          {topics.data?.length === 0 && <li className="px-5 py-3 text-[13px] text-muted">No lessons published yet.</li>}
-        </ul>
-      )}
-    </Card>
-  );
-}
-
+/** A subject opens as its lessons: where this person stopped reading, or the first one. */
 export function StudySubjectPage() {
   const { subject } = useParams();
-  const q = useStudySubject(subject);
-  const [open, setOpen] = useState(null);
+  const q = useStudyContents(subject);
   return (
     <Query q={q}>
-      {(s) => (
-        <>
-          <PageHeader crumbs={[['Library', '/library'], ['CS fundamentals', '/study'], [s.name]]} title={s.name} lead={s.description} />
-          <div className="grid gap-3">
-            {s.chapters.map((c, i) => <Chapter key={c.id} subject={subject} c={c} number={i + 1} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)} />)}
-          </div>
-        </>
-      )}
+      {(s) => {
+        const all = s.chapters.flatMap((c) => c.topics);
+        const last = lastLesson.get(subject);
+        const open = all.find((t) => t.slug === last) ?? all[0];
+        return open ? <Navigate replace to={`/study/${subject}/${open.slug}`} /> : (
+          <>
+            <PageHeader crumbs={[['Library', '/library'], ['CS fundamentals', '/study'], [s.name]]} title={s.name} lead={s.description} />
+            <EmptyState icon={BookOpen} title="No lessons published yet">They will appear here as they are written.</EmptyState>
+          </>
+        );
+      }}
     </Query>
   );
 }
 
-function Quiz({ topic }) {
+function Quiz({ topic, onPass }) {
   const submit = useStudySubmit();
   const gate = useSignInGate();
   const [answers, setAnswers] = useState({});
@@ -97,10 +74,10 @@ function Quiz({ topic }) {
   const [asking, setAsking] = useState(false);
   const check = gate(() => {
     setAsking(false);
-    submit.mutate({ slug: topic.slug, answers }, { onSuccess: (r) => { if (r.score === topic.mcqs.length) lessons.pass(topic.slug); } });
+    submit.mutate({ slug: topic.slug, answers }, { onSuccess: (r) => { if (r.score === topic.mcqs.length) { lessons.pass(topic.slug); onPass(); } } });
   });
   return (
-    <Card aria-labelledby="quiz-t">
+    <Card id="check" className="scroll-mt-10">
       <CardHead title="Check yourself" sub={`${topic.mcqs.length} ${topic.mcqs.length === 1 ? 'question' : 'questions'} on this lesson.`}>
         {submit.data && <Tag tone={submit.data.score === submit.data.answered ? 'ok' : 'warn'}>{submit.data.score} / {submit.data.answered} correct</Tag>}
       </CardHead>
@@ -142,42 +119,95 @@ function Quiz({ topic }) {
   );
 }
 
-/** The lessons on either side of this one in its chapter. */
-function Neighbours({ subject, topic }) {
-  const list = useStudyChapterTopics(topic.chapter?.id).data ?? [];
-  const at = list.findIndex((x) => x.slug === topic.slug);
-  const [prev, next] = at < 0 ? [] : [list[at - 1], list[at + 1]];
+/** The subject being read, and the way to the others. */
+export function SubjectPicker({ subject, name }) {
+  const navigate = useNavigate();
+  const subjects = useStudySubjects().data ?? [];
   return (
-    <nav aria-label="Lessons in this chapter" className="flex flex-wrap justify-between gap-2">
-      {prev ? <Button variant="ghost" to={`/study/${subject}/${prev.slug}`}><ArrowLeft size={15} aria-hidden="true" /> {prev.name}</Button> : <span />}
-      {next ? <Button variant="soft" to={`/study/${subject}/${next.slug}`}>{next.name} <ArrowRight size={15} aria-hidden="true" /></Button> : <Button variant="soft" to={`/study/${subject}`}>Choose the next chapter <ArrowRight size={15} aria-hidden="true" /></Button>}
-    </nav>
+    <label className="relative flex h-9 items-center gap-2 rounded-[10px] border border-line bg-fill px-3 text-[14px] font-semibold transition-colors focus-within:border-accent hover:border-line-strong">
+      <span className="sr-only">Subject</span>
+      <span aria-hidden="true">{subjects.find((s) => s.slug === subject)?.icon ?? '📘'}</span>
+      <span aria-hidden="true" className="min-w-0 grow truncate">{name}</span>
+      <ChevronsUpDown size={14} aria-hidden="true" className="shrink-0 text-subtle" />
+      <select value={subject} onChange={(e) => navigate(`/study/${e.target.value}`)} className="absolute inset-0 w-full cursor-pointer opacity-0">
+        {!subjects.some((s) => s.slug === subject) && <option value={subject}>{name}</option>}
+        {subjects.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
+      </select>
+    </label>
+  );
+}
+
+function Progress({ passed, total }) {
+  return (
+    <div>
+      <p className="m-0 flex justify-between text-[12.5px] text-muted"><span>{total} {total === 1 ? 'lesson' : 'lessons'}</span><span className="tabular-nums">{passed} {passed === 1 ? 'check' : 'checks'} passed</span></p>
+      <div aria-hidden="true" className="mt-1.5 h-1.5 overflow-hidden rounded-pill bg-fill-2"><span className="block h-full rounded-pill bg-fg" style={{ width: `${total ? (passed / total) * 100 : 0}%` }} /></div>
+    </div>
+  );
+}
+
+function Lesson({ t, name, chapter, onPass }) {
+  const { hash } = useLocation();
+  const body = useMemo(() => withoutTitle(t.content), [t.content]);
+  const parts = useMemo(() => [...outline(body), ...(t.mcqs?.length ? [{ id: 'check', label: 'Check yourself' }] : [])], [body, t.mcqs]);
+  // a link to one section arrives before the lesson does
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <>
+      <PageHeader className="mb-5" crumbs={[['Library', '/library'], ['CS fundamentals', '/study'], [name]]} title={tidy(t.name)} lead={chapter} />
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 @min-[900px]:grid-cols-[minmax(0,1fr)_224px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Card><div className="mx-auto max-w-[820px] [&>:first-child]:mt-0"><Markdown anchors text={body} /></div></Card>
+          {t.mcqs?.length > 0 && <Quiz topic={t} onPass={onPass} />}
+        </div>
+        {parts.length > 1 && <aside className="sticky top-[94px] hidden @min-[900px]:block"><Outline items={parts} /></aside>}
+      </div>
+    </>
   );
 }
 
 export function StudyTopicPage() {
   const { subject, topic } = useParams();
+  const contents = useStudyContents(subject);
   const q = useStudyTopic(topic);
+  const warm = useWarmStudyTopic();
+  const [ticks, tick] = useReducer((n) => n + 1, 0); // a passed check is stored outside React
+  const chapters = contents.data?.chapters;
+  const groups = useMemo(() => (chapters ?? []).map((c, i) => {
+    const items = c.topics.map((t) => ({ slug: t.slug, to: `/study/${subject}/${t.slug}`, label: tidy(t.name), done: lessons.passed(t.slug) }));
+    // most chapters are one lesson: the chapter itself is the link
+    return items.length === 1 ? { id: c.id, number: i + 1, items: [{ ...items[0], label: tidy(c.name) }] } : { id: c.id, number: i + 1, title: tidy(c.name), items };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }).filter((g) => g.items.length), [chapters, subject, ticks]);
+  const all = groups.flatMap((g) => g.items);
+  const next = all[all.findIndex((t) => t.slug === topic) + 1]?.slug;
+  const ready = q.isSuccess;
+  useEffect(() => {
+    if (!ready) return;
+    lastLesson.set(subject, topic);
+    warm(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, subject, topic, next]);
+  const name = contents.data?.name ?? q.data?.chapter?.subject?.name ?? 'Lessons';
+  const group = groups.find((g) => g.items.some((t) => t.slug === topic));
+  const chapter = group && `Chapter ${group.number}: ${group.title ?? group.items[0].label}`;
+
   return (
-    <Query q={q}>
-      {(t) => (
-        <>
-          <PageHeader crumbs={[['Library', '/library'], ['CS fundamentals', '/study'], [t.chapter?.subject?.name ?? subject, `/study/${subject}`], [tidy(t.name)]]} title={tidy(t.name)} />
-          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-            <div className="flex min-w-0 flex-col gap-4">
-              <Card className="[&_h2:first-child]:mt-0"><Markdown text={t.content} /></Card>
-              {t.mcqs?.length > 0 && <Quiz key={t.slug} topic={t} />}
-              <Neighbours subject={subject} topic={t} />
-            </div>
-            <aside className="flex flex-col gap-4 lg:sticky lg:top-[94px]">
-              <Card>
-                <div className="flex items-center gap-3"><IconBox><BookOpen size={18} aria-hidden="true" /></IconBox><div><b>{t.chapter?.subject?.name}</b><p className="m-0 text-[13px] text-muted">{tidy(t.chapter?.name)}</p></div></div>
-                <Button variant="ghost" block className="mt-4" to={`/study/${subject}`}>All chapters</Button>
-              </Card>
-            </aside>
-          </div>
-        </>
-      )}
-    </Query>
+    <Reader
+      title={name}
+      groups={groups}
+      current={topic}
+      top={<SubjectPicker subject={subject} name={name} />}
+      status={contents.isError
+        ? <p className="m-0 text-[13px] text-muted">The list of lessons did not load. <button type="button" onClick={() => contents.refetch()} className="cursor-pointer font-semibold text-accent-text underline underline-offset-4">Try again</button></p>
+        : contents.isPending ? <Skeleton className="h-8" /> : <Progress passed={all.filter((t) => t.done).length} total={all.length} />}
+      onAim={(t) => warm(t.slug)}
+      end={{ to: '/study', label: 'Choose another subject' }}
+    >
+      <Query q={q}>{(t) => <Lesson key={t.slug} t={t} name={name} chapter={chapter} onPass={tick} />}</Query>
+    </Reader>
   );
 }

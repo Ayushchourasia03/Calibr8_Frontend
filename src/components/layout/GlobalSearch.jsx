@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { Search } from 'lucide-react';
 import { useAlgorithms, useProblems } from '@/api/hooks';
 import { CODING_TOPICS } from '@/config';
+import { DESIGN_LESSONS } from '@/content/system-design';
 import { useHotkey, useMediaQuery } from '@/hooks';
 import { cn } from '@/lib/utils';
 import { IconButton, Kbd, Modal } from '@/components/ui';
@@ -35,10 +36,12 @@ function SearchField({ inputRef, autoFocus, onDone, hint, inline }) {
     const t = term.toLowerCase();
     const hit = (s) => s.toLowerCase().includes(t);
     const topics = CODING_TOPICS.filter((x) => hit(x.name)).slice(0, 3);
+    const designs = DESIGN_LESSONS.filter((l) => hit(l.name) || hit('System design')).slice(0, 3);
     const algos = Object.values(algorithms ?? {}).flat().filter(([, name]) => hit(name)).slice(0, 3);
     return [
       ...(problems.data?.items ?? []).slice(0, 5).map((p) => ({ group: 'Problems', label: p.title, to: `/problems/${p.id}`, note: p.topic })),
       ...topics.map((x) => ({ group: 'Topics', label: x.name, to: `/library/${x.slug}` })),
+      ...designs.map((l) => ({ group: 'System design', label: l.name, to: `/study/system-design/${l.slug}` })),
       ...algos.map(([slug, name]) => ({ group: 'Algorithms', label: name, to: `/algorithms/${slug}` })),
       { group: 'All', label: `See every problem for “${term}”`, to: `/problems?q=${encodeURIComponent(term)}` },
     ];

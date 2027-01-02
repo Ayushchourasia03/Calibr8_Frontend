@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, BookOpen, Brain, Calculator, ChevronRight, Puzzle, Search } from 'lucide-react';
+import { ArrowRight, BookOpen, Brain, Calculator, Check, ChevronRight, Puzzle, Search } from 'lucide-react';
 import { useAllProblems, useStudySubjects } from '@/api/hooks';
 import { CODING_TOPICS, TOPIC_STAGES } from '@/config';
+import { DESIGN_ABOUT, DESIGN_LESSONS, DESIGN_PARTS } from '@/content/system-design';
+import { designLessons, lastLesson, topicLessons } from '@/lib/localData';
 import { problemsInTopic } from '@/lib/topics';
 import { cn } from '@/lib/utils';
 import { Button, Icon, Skeleton } from '@/components/ui';
@@ -25,7 +27,7 @@ const PATTERNS = [
   ['monotonic-stack', 'Monotonic stack', 'Next greater element'],
 ];
 
-const SECTIONS = [['roadmap', 'Coding roadmap'], ['fundamentals', 'CS fundamentals'], ['aptitude', 'Aptitude and verbal'], ['algorithms', 'Algorithms']];
+const SECTIONS = [['roadmap', 'Coding roadmap'], ['system-design', 'System design'], ['fundamentals', 'CS fundamentals'], ['aptitude', 'Aptitude and verbal'], ['algorithms', 'Algorithms']];
 
 const has = (q, ...fields) => !q || fields.some((f) => f?.toLowerCase().includes(q));
 
@@ -52,7 +54,7 @@ function TopicRow({ t, stats, loaded }) {
         <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[color-mix(in_srgb,var(--stage)_16%,transparent)] text-[var(--stage)]"><Icon name={t.icon} size={17} /></span>
         <span className="min-w-0 grow">
           <span className="flex items-baseline justify-between gap-2">
-            <b className="min-w-0 text-[14px] leading-tight">{t.name}</b>
+            <b className="min-w-0 text-[14px] leading-tight">{t.name}{topicLessons.done(t.slug) && <Check size={13} strokeWidth={3} role="img" aria-label="Lesson done" className="ml-1 inline text-success" />}</b>
             {total > 0 && <span className="shrink-0 text-[11.5px] text-subtle tabular-nums">{solved}/{total}</span>}
           </span>
           {total > 0 ? (
@@ -74,7 +76,7 @@ function Roadmap({ q, stats }) {
   if (!stages.length) return null;
   return (
     <section aria-labelledby="roadmap" id="sec-roadmap" className="scroll-mt-[150px]">
-      <SectionTitle id="roadmap" title="Coding roadmap" note="Four stages, in the order worth learning. Each topic has lessons and judged problems.">
+      <SectionTitle id="roadmap" title="Coding roadmap" note="Four stages, in the order worth learning. Each topic starts with videos and a full lesson, then judged problems.">
         <Link to="/problems" className="inline-flex items-center gap-1 text-[13px] font-semibold no-underline">All problems <ArrowRight size={14} aria-hidden="true" /></Link>
       </SectionTitle>
       <ol className="m-0 grid list-none gap-4 p-0 md:grid-cols-2 xl:grid-cols-4">
@@ -105,11 +107,64 @@ function Roadmap({ q, stats }) {
   );
 }
 
+/* ---------------- system design ---------------- */
+
+const design = (slug) => `/study/system-design/${slug}`;
+const designMatches = (q) => DESIGN_LESSONS.filter((l) => has(q, l.name, l.blurb, 'system design'));
+
+function SystemDesign({ q }) {
+  const found = q ? designMatches(q) : [];
+  if (q && !found.length) return null;
+  const last = DESIGN_LESSONS.find((l) => l.slug === lastLesson.get('system-design'));
+  return (
+    <section aria-labelledby="system-design" id="sec-system-design" className="scroll-mt-[150px]">
+      <SectionTitle id="system-design" title="System design" note={`${DESIGN_ABOUT} No earlier knowledge needed.`}>
+        {!q && <Button to={design((last ?? DESIGN_LESSONS[0]).slug)}>{last ? `Continue: ${last.name}` : 'Start the course'} <ArrowRight size={16} aria-hidden="true" /></Button>}
+      </SectionTitle>
+      {q ? (
+        <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-4">
+          {found.slice(0, 12).map((l) => (
+            <li key={l.slug}>
+              <Link to={design(l.slug)} className="block h-full rounded-xl border border-line bg-card p-4 text-fg no-underline shadow-card transition-colors card-glass hover:border-line-strong">
+                <b className="block text-[15px] leading-snug">{l.name}</b>
+                <span className="mt-1 block text-[12.5px] leading-snug text-muted">{l.blurb}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ol className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3">
+          {DESIGN_PARTS.map((p, i) => {
+            const done = p.lessons.filter((l) => designLessons.done(l.slug)).length;
+            const next = p.lessons.find((l) => !designLessons.done(l.slug)) ?? p.lessons[0];
+            return (
+              <li key={p.id} style={{ '--stage': p.color }}>
+                <Link to={design(next.slug)} className="group flex h-full items-center gap-4 rounded-xl border border-line bg-card p-4 text-fg no-underline shadow-card transition-colors card-glass hover:border-line-strong">
+                  <span className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-[color-mix(in_srgb,var(--stage)_16%,transparent)] text-[color-mix(in_srgb,var(--stage)_72%,var(--fg))]"><Icon name={p.icon} size={21} /></span>
+                  <span className="min-w-0 grow">
+                    <b className="block text-[15.5px] leading-snug">{i + 1}. {p.name}</b>
+                    <span className="block text-[12.5px] leading-snug text-muted">{p.note}</span>
+                    <span className="mt-2 flex items-center gap-2.5">
+                      <span aria-hidden="true" className="h-1 grow overflow-hidden rounded-pill bg-fill-2"><span className="block h-full rounded-pill bg-[var(--stage)]" style={{ width: `${(done / p.lessons.length) * 100}%` }} /></span>
+                      <span className="shrink-0 text-[12px] text-subtle tabular-nums">{done}/{p.lessons.length} lessons</span>
+                    </span>
+                  </span>
+                  <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-subtle group-hover:text-accent-text" />
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
+}
+
 /* ---------------- shelves ---------------- */
 
 function Fundamentals({ q }) {
   const subjects = useStudySubjects();
-  const list = (subjects.data ?? []).filter((s) => has(q, s.name, s.description));
+  const list = (subjects.data ?? []).filter((s) => s.slug !== 'system-design' && has(q, s.name, s.description)); // that one has its own section
   if (q && !list.length) return null;
   const empty = !subjects.isPending && !list.length;
   return (
@@ -121,8 +176,8 @@ function Fundamentals({ q }) {
           {subjects.isError && <Button size="sm" variant="ghost" onClick={() => subjects.refetch()}>Try again</Button>}
         </div>
       )}
-      <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {subjects.isPending && Array.from({ length: 5 }, (_, i) => <li key={i}><Skeleton className="h-[148px] rounded-xl" /></li>)}
+      <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-4">
+        {subjects.isPending && Array.from({ length: 4 }, (_, i) => <li key={i}><Skeleton className="h-[148px] rounded-xl" /></li>)}
         {list.map((s) => (
           <li key={s.slug}>
             <Link to={`/study/${s.slug}`} className="group flex h-full flex-col rounded-xl border border-line bg-card p-4 text-fg no-underline shadow-card transition-colors card-glass hover:border-line-strong">
@@ -205,6 +260,7 @@ export function LibraryPage() {
   const subjects = useStudySubjects().data ?? [];
   const nothing = q
     && !CODING_TOPICS.some((t) => has(q, t.name, t.blurb))
+    && !designMatches(q).length
     && !subjects.some((s) => has(q, s.name, s.description))
     && !APTITUDE.some(([, n, d, tags]) => has(q, n, d, ...tags))
     && !PATTERNS.some(([, n, d]) => has(q, n, d));
@@ -214,7 +270,7 @@ export function LibraryPage() {
       <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
           <h1 className="m-0 text-[clamp(30px,4vw,40px)] tracking-[-0.035em]">Library</h1>
-          <p className="m-0 mt-1 max-w-[580px] text-[15px] text-muted">Everything worth learning for placements: coding topics, CS fundamentals, aptitude and algorithms.</p>
+          <p className="m-0 mt-1 max-w-[580px] text-[15px] text-muted">Everything worth learning for placements: coding topics, system design, CS fundamentals, aptitude and algorithms.</p>
         </div>
         <label className="relative w-full sm:w-[320px]">
           <span className="sr-only">Search the library</span>
@@ -245,6 +301,7 @@ export function LibraryPage() {
       ) : (
         <div className={cn('flex flex-col gap-12', q && 'gap-8')}>
           <Roadmap q={q} stats={stats} />
+          <SystemDesign q={q} />
           <Fundamentals q={q} />
           <div className="grid items-stretch gap-x-6 gap-y-12 lg:grid-cols-2">
             <Aptitude q={q} />

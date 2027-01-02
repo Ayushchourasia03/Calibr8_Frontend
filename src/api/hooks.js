@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { endpoints as E } from './endpoints';
 import { drafts } from '@/lib/localData';
@@ -48,21 +49,38 @@ export const useTopics = () => useQuery({ queryKey: qk.topics, queryFn: E.topics
 export const useDaily = () => useQuery({ queryKey: qk.daily, queryFn: E.daily });
 export const useRevision = (opts) => useQuery({ queryKey: qk.revision, queryFn: E.revision, ...opts });
 export const useProblems = (q, opts) => useQuery({ queryKey: qk.problems(q), queryFn: () => E.problems(q), placeholderData: (prev) => prev, ...opts });
-/** The whole problem list for these filters, fetched in batches as the reader scrolls. */
-export const useProblemList = (q) => useInfiniteQuery({
-  queryKey: [...qk.problems(q), 'list'],
-  queryFn: ({ pageParam }) => E.problems({ ...q, page: pageParam, limit: 100 }),
-  initialPageParam: 1,
-  getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
-  placeholderData: (prev) => prev,
-});
+export const PROBLEMS_PER_PAGE = 30;
+/** One page of the problem list for these filters. `warm(n)` fetches another page ahead of time, so opening it is instant. */
+export function useProblemPage(filters, page) {
+  const qc = useQueryClient();
+  const ask = (n) => ({ ...filters, page: n, limit: PROBLEMS_PER_PAGE });
+  const q = useProblems(ask(page));
+  const pages = q.data?.totalPages ?? 1;
+  const warm = (n) => { if (n >= 1 && n <= pages) void qc.prefetchQuery({ queryKey: qk.problems(ask(n)), queryFn: () => E.problems(ask(n)) }); };
+  const ready = q.isSuccess && !q.isPlaceholderData;
+  useEffect(() => {
+    if (ready) warm(page + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, page, pages, JSON.stringify(filters)]);
+  return { ...q, pages, warm };
+}
+/** A random problem out of everything that matches the filters, not just the page on screen. Unsolved ones come first. */
+export async function randomProblem(filters) {
+  const at = (q, page) => E.problems({ ...q, page, limit: 1 });
+  for (const q of filters.status ? [filters] : [{ ...filters, status: 'todo' }, filters]) {
+    const { items, total } = await at(q, 1);
+    if (total > 1) return (await at(q, 1 + Math.floor(Math.random() * total))).items[0] ?? items[0];
+    if (total) return items[0];
+  }
+  return undefined;
+}
 const LEVELS = ['easy', 'medium', 'hard'];
 /** { easy: { total, solved }, … } from page totals, so the Problems page never downloads the whole list. */
-export function useProblemCounts() {
+export function useProblemCounts(company) {
   const { data: me } = useMe();
-  const count = (q) => E.problems({ ...q, page: 1, limit: 1 }).then((r) => r.total);
+  const count = (q) => E.problems({ ...q, company, page: 1, limit: 1 }).then((r) => r.total);
   return useQuery({
-    queryKey: [...qk.problems('counts'), me?.id ?? 'guest'],
+    queryKey: [...qk.problems('counts'), me?.id ?? 'guest', company ?? ''],
     queryFn: async () => Object.fromEntries(await Promise.all(LEVELS.map(async (difficulty) => {
       const [total, solved] = await Promise.all([count({ difficulty }), me ? count({ difficulty, status: 'solved' }) : 0]);
       return [difficulty, { total, solved }];
@@ -71,17 +89,11 @@ export function useProblemCounts() {
     staleTime: 5 * 60_000,
   });
 }
-/** The first few unsolved problems, easiest first. */
-export const useUpNext = (n = 4) => useQuery({
-  queryKey: [...qk.problems('up-next'), n],
-  queryFn: async () => {
-    const rows = [];
-    for (const difficulty of LEVELS) {
-      if (rows.length < n) rows.push(...(await E.problems({ difficulty, status: 'todo', page: 1, limit: n })).items);
-    }
-    return rows.slice(0, n);
-  },
-  staleTime: 5 * 60_000,
+/** The question this company asks most that is not solved yet, or null when all of them are. */
+export const useNextAsked = (company) => useQuery({
+  queryKey: [...qk.problems('next-asked'), company],
+  queryFn: () => E.problems({ company, status: 'todo', page: 1, limit: 1 }).then((r) => r.items[0] ?? null),
+  staleTime: 60_000,
 });
 /**
  * The whole problem list. Only for pages that match problems by tag across the bank (Library, Prep Hub, lessons);
@@ -90,6 +102,7 @@ export const useUpNext = (n = 4) => useQuery({
 export const useAllProblems = () => useQuery({ queryKey: qk.problems({}), queryFn: () => E.problems({}), staleTime: 5 * 60_000 });
 export const useProblem = (id) => useQuery({ queryKey: qk.problem(id), queryFn: () => E.problem(id), enabled: !!id });
 export const useProblemCompanies = (id) => useQuery({ queryKey: ['problem-companies', id], queryFn: () => E.problemCompanies(id), enabled: !!id, staleTime: 5 * 60_000 });
+export const useAskedCompanies = () => useQuery({ queryKey: ['companies'], queryFn: E.companies, staleTime: 10 * 60_000 });
 export const useSqlProblem = (id) => useQuery({ queryKey: qk.sql(id), queryFn: () => E.sqlProblem(id), enabled: !!id });
 export const usePractice = () => useQuery({ queryKey: qk.practice, queryFn: E.practice });
 export const useAlgorithms = () => useQuery({ queryKey: qk.algorithms, queryFn: E.algorithms, staleTime: Infinity });
@@ -135,9 +148,23 @@ export const useActiveTheme = (userId) => useQuery({ queryKey: ['active-theme', 
 export const useCategories = () => useQuery({ queryKey: ['categories'], queryFn: E.categories, staleTime: 5 * 60_000 });
 export const useCategoryProblems = (slug) => useQuery({ queryKey: ['category', slug], queryFn: () => E.categoryProblems(slug), enabled: !!slug });
 export const useStudySubjects = () => useQuery({ queryKey: ['study'], queryFn: E.studySubjects, staleTime: 5 * 60_000 });
-export const useStudySubject = (slug) => useQuery({ queryKey: ['study', slug], queryFn: () => E.studySubject(slug), enabled: !!slug });
-export const useStudyChapterTopics = (id, enabled = true) => useQuery({ queryKey: ['study-chapter', id], queryFn: () => E.studyChapterTopics(id), enabled: !!id && enabled });
-export const useStudyTopic = (slug) => useQuery({ queryKey: ['study-topic', slug], queryFn: () => E.studyTopic(slug), enabled: !!slug });
+/** A subject with every chapter and its lessons. Older servers leave the lessons out: then each chapter is asked for its own. */
+export const useStudyContents = (slug) => useQuery({
+  queryKey: ['study', slug],
+  queryFn: async () => {
+    const s = await E.studySubject(slug);
+    return { ...s, chapters: await Promise.all(s.chapters.map(async (c) => ({ ...c, topics: c.topics ?? await E.studyChapterTopics(c.id) }))) };
+  },
+  enabled: !!slug,
+  staleTime: 5 * 60_000,
+});
+const studyTopic = (slug) => ({ queryKey: ['study-topic', slug], queryFn: () => E.studyTopic(slug), staleTime: 5 * 60_000 });
+export const useStudyTopic = (slug) => useQuery({ ...studyTopic(slug), enabled: !!slug });
+/** Fetches a lesson ahead of time, so opening it is instant. */
+export function useWarmStudyTopic() {
+  const qc = useQueryClient();
+  return (slug) => { if (slug) void qc.prefetchQuery(studyTopic(slug)); };
+}
 export const useStudySubmit = () => useMutation({ mutationFn: ({ slug, answers }) => E.studySubmit(slug, answers) });
 
 // ---- writes ----
@@ -314,12 +341,35 @@ export const useDryRun = () => useMutation({ mutationFn: ({ attemptId, input }) 
 export const useVideoCheck = () => useMutation({ mutationFn: ({ topic, answers }) => E.videoCheck(topic, answers) });
 export const useSubmitAssessment = () => useMutation({ mutationFn: ({ trackId, answers }) => E.submitAssessment(trackId, answers) });
 export function usePurchase() {
+  const qc = useQueryClient();
   const inv = useInvalidate();
-  return useMutation({ mutationFn: (itemId) => E.purchase(itemId), onSuccess: () => inv(qk.me, qk.store) });
+  return useMutation({
+    mutationFn: (itemId) => E.purchase(itemId),
+    onSuccess: (res, itemId) => {
+      // the answer already says what changed; the rest (coin history, balance) catches up behind it
+      qc.setQueryData(qk.store, (s) => s && { ...s, coins: res?.coins ?? s.coins, themes: s.themes.map((t) => (t.id === itemId ? { ...t, owned: true } : t)) });
+      inv(qk.me, qk.store);
+    },
+  });
 }
+/** Marks a theme as the one that is on, everywhere the page remembers it. */
+export function useShowApplied() {
+  const qc = useQueryClient();
+  return (slug) => {
+    qc.cancelQueries({ queryKey: qk.store }); // an answer from before this choice must not undo it
+    qc.setQueryData(qk.store, (s) => s && { ...s, themes: s.themes.map((t) => ({ ...t, applied: t.id === slug })) });
+    qc.setQueriesData({ queryKey: ['active-theme'] }, (d) => d && { ...d, activeTheme: slug });
+  };
+}
+/** Saves the chosen theme to the account. Saves wait for each other, so the last choice wins. */
 export function useApplyTheme() {
-  const inv = useInvalidate();
-  return useMutation({ mutationFn: (slug) => E.applyTheme(slug), onSuccess: () => inv(qk.store, ['active-theme']) });
+  const qc = useQueryClient();
+  return useMutation({
+    mutationKey: ['apply-theme'],
+    scope: { id: 'apply-theme' },
+    mutationFn: (slug) => E.applyTheme(slug),
+    onSettled: () => { if (qc.isMutating({ mutationKey: ['apply-theme'] }) <= 1) qc.invalidateQueries({ queryKey: qk.store }); },
+  });
 }
 export const useCreateOrder = () => useMutation({ mutationFn: ({ packId, method }) => E.createOrder(packId, method) });
 export const useVerifyCollege = () => useMutation({ mutationFn: (email) => E.verifyCollege(email) });
