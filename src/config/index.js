@@ -90,6 +90,9 @@ export const STRICT = {
   unlockCoins: 250,
   consentFrom: '2027-01-02', // agreed before this day: asked again, because code and explanations now go to an AI service
   graceFirstReturn: true, // Spec open decision 4: one grace event per session if back quickly
+  // TESTING ONLY: VITE_STRICT_ALLOW_PASTE=true lets any text be pasted (and the
+  // right-click menu open) in strict mode. Pastes are still counted. Never set it in production.
+  allowOutsidePaste: import.meta.env.VITE_STRICT_ALLOW_PASTE === 'true',
 };
 
 export const VIDEO = {

@@ -69,7 +69,7 @@ export function guardReducer(s, a) {
       return { ...s, internalClipboard: a.text ?? '' };
 
     case 'PASTE': {
-      const allowed = !!a.text && a.text === s.internalClipboard;
+      const allowed = pasteAllowed(s, a.text);
       return allowed
         ? { ...s, counts: { ...s.counts, pasteAllowed: s.counts.pasteAllowed + 1 } }
         : { ...s, counts: { ...s.counts, pasteBlocked: s.counts.pasteBlocked + 1 }, notice: 'paste-blocked' };
@@ -109,4 +109,4 @@ export function awayFor(s, now) {
 export const canReturn = (s, { visible, focused, fullscreen }) => visible && focused && (fullscreen || s.fullscreenWaived);
 
 /** Can this paste go through? Pure helper used by the DOM layer before preventDefault. */
-export const pasteAllowed = (s, text) => !!text && text === s.internalClipboard;
+export const pasteAllowed = (s, text) => !!s.rules?.allowOutsidePaste || (!!text && text === s.internalClipboard);

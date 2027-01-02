@@ -211,6 +211,7 @@ export const store = {
     { id: 'storybook', name: 'Storybook Kingdom', coins: 700 },
     { id: 'arcade', name: 'Arcade', coins: 800 },
     { id: 'racer', name: 'Racer', coins: 800 },
+    { id: 'golden', name: 'Golden Hour', coins: 700 },
   ],
   editorLooks: [
     { id: 'midnight', name: 'Midnight', coins: 300, colors: ['#030712', '#dbe5f7', '#c792ea', '#f78c6c'] },

@@ -63,6 +63,7 @@ export function useStrictGuard({ attemptId, editorRoot, accommodation = false, e
       dispatch({ type: 'PASTE', text });
     };
     const onDrop = (e) => {
+      if (STRICT.allowOutsidePaste) return dispatch({ type: 'PASTE', text: '' });
       e.preventDefault();
       e.stopPropagation();
       dispatch({ type: 'PASTE', text: '' });
@@ -73,7 +74,7 @@ export function useStrictGuard({ attemptId, editorRoot, accommodation = false, e
       // Monaco keeps its own selection; the editor mount also reports copies (see onEditorMount)
       if (text) dispatch({ type: 'COPY', text });
     };
-    const onContext = (e) => inEditor(e) && e.preventDefault();
+    const onContext = (e) => !STRICT.allowOutsidePaste && inEditor(e) && e.preventDefault();
     const onKey = (e) => inEditor(e) && typing.current.record(performance.now(), e.key === 'Backspace' || e.key === 'Delete');
     document.addEventListener('paste', onPaste, true);
     document.addEventListener('drop', onDrop, true);

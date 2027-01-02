@@ -309,9 +309,12 @@ export function toRankingRow(r) {
 }
 
 // ---------- activity heatmap (52 weeks × 7 days, 0..4) ----------
-export function toHeatmap(activity = {}) {
+export function toHeatmap(activity = {}, now = new Date()) {
   const cells = [];
-  const end = new Date();
+  // The backend keys days by India date. Step through calendar days starting
+  // from today's India date (as a UTC midnight, so no time zone shifts it);
+  // UTC days would miss today's solves from 00:00 to 05:30 India time.
+  const end = new Date(`${istDate(now)}T00:00:00Z`);
   const start = new Date(end);
   start.setUTCDate(end.getUTCDate() - (52 * 7 - 1));
   for (let i = 0; i < 52 * 7; i++) {
@@ -324,7 +327,7 @@ export function toHeatmap(activity = {}) {
 }
 
 // ---------- coins ----------
-const TX_LABEL = { DAILY_LOGIN: 'Daily login', DAILY_PROBLEM: 'Daily problem solved', THEME_PURCHASE: 'Theme purchase' };
+const TX_LABEL = { SIGNUP_BONUS: 'Welcome coins', DAILY_LOGIN: 'Daily login', DAILY_PROBLEM: 'Daily problem solved', THEME_PURCHASE: 'Theme purchase' };
 export function toLedgerRow(t) {
   return [new Date(t.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }), TX_LABEL[t.type] ?? t.type, t.amount, t.balanceAfter];
 }

@@ -114,16 +114,29 @@ async function pull() {
   if (changed.length) announce(changed);
 }
 
+// The account is at its storage limit (409 DATA_LIMIT_REACHED): until then,
+// only deletions are sent, so the account can free space; new content waits
+// in the outbox instead of blocking every other change.
+const FULL_RETRY_MS = 5 * 60_000;
+let fullUntil = 0;
+const isDeletion = (item) => item.value === null || item.value === undefined;
+
 async function send(batch) {
   try {
     await api.put('/users/me/data', { items: batch.map(({ name: _name, ...item }) => item) });
   } catch (err) {
+    if (err.status === 409 && err.code === 'DATA_LIMIT_REACHED') {
+      if (batch.length > 1) for (const item of batch) await send([item]);
+      else fullUntil = Date.now() + FULL_RETRY_MS; // keep it in the outbox for later
+      return;
+    }
     if (err.status !== 400 && err.status !== 413) throw err;
     // one item is refused (too long, for example): send the others, and keep that one on this device
     if (batch.length > 1) for (const item of batch) await send([item]);
     else unmark(batch[0].name, batch[0].changedAt);
     return;
   }
+  if (batch.some(isDeletion)) fullUntil = 0; // space was freed: try the rest again
   for (const item of batch) {
     unmark(item.name, item.changedAt);
     if (item.kind === 'prep') storage.set(prepBaseKey(), item.value ?? []);
@@ -135,9 +148,14 @@ async function push() {
   let batch = [];
   let size = 0;
   const batches = [batch];
-  for (const [name, changedAt] of Object.entries(outbox())) {
+  const items = Object.entries(outbox()).map(([name, changedAt]) => {
     const [kind, key] = split(name);
-    const item = { name, kind, key, value: readLocal(kind, key), changedAt };
+    return { name, kind, key, value: readLocal(kind, key), changedAt };
+  });
+  // Deletions first: they never need space and can free it for the rest.
+  const full = Date.now() < fullUntil;
+  const ordered = [...items.filter(isDeletion), ...(full ? [] : items.filter((i) => !isDeletion(i)))];
+  for (const item of ordered) {
     const length = JSON.stringify(item.value).length;
     if (batch.length && (batch.length === MAX_ITEMS || size + length > MAX_CHARS)) {
       batches.push((batch = []));
