@@ -1,0 +1,81 @@
+/* ==========================================================================
+   Monochrome, the free look everyone starts with: matte graphite and paper.
+   Soft gradients with a fine grain (no shine), held by dark edges.
+   Only applies when no store theme is on, so the store themes keep their own values.
+   ========================================================================== */
+html:not([data-skin])[data-theme='light'] {
+  --bg: #dadbdf;
+  --bg-glow-1: rgba(255, 255, 255, 0.75);
+  --bg-glow-2: rgba(24, 25, 32, 0.13);
+  --panel: #eff0f2;
+  --panel-lit: #fafafb;
+  --panel-edge: rgba(14, 15, 20, 0.85);
+  --topbar: rgba(250, 250, 251, 0.95);
+  --card: #fbfbfc;
+  --card-2: #f0f0f3;
+  --card-solid: #fbfbfc;
+  --sheet: linear-gradient(180deg, #ffffff, #eeeff2);
+  --fg: #101114;
+  --muted: #494b52;
+  --subtle: #595b63;
+  --accent: #17181c;
+  --accent-2: #3d3f46;
+  --accent-3: #6c6e77;
+  --accent-text: #101114;
+  --line: rgba(16, 17, 24, 0.24);
+  --line-strong: rgba(16, 17, 24, 0.5);
+  --fill: rgba(16, 17, 24, 0.05);
+  --fill-2: rgba(16, 17, 24, 0.1);
+  --code: #f8f8fa;
+  --grad: linear-gradient(180deg, #33353b, #1b1c20);
+  --grad-soft: linear-gradient(155deg, #fafafb 0%, #ebecef 50%, #dadce0 100%);
+  --heading-grad: linear-gradient(180deg, #17181c 30%, #4a4c55);
+  --matte: linear-gradient(180deg, transparent 30%, rgba(24, 25, 32, 0.03));
+  --grain: 0.055;
+  --shadow-card-v: 0 1px 0 rgba(16, 17, 24, 0.1), 0 16px 26px -22px rgba(16, 17, 24, 0.5);
+  --shadow-glow-v: 0 1px 0 rgba(16, 17, 24, 0.2), 0 24px 36px -28px rgba(16, 17, 24, 0.6);
+  --shadow-seg-v: 0 2px 5px -3px rgba(16, 17, 24, 0.4);
+  --shadow-btn-v: inset 0 0 0 1px #0d0e10, inset 0 2px 0 -1px rgba(255, 255, 255, 0.1), 0 8px 16px -11px rgba(16, 17, 24, 0.7);
+}
+html:not([data-skin])[data-theme='dark'] {
+  --bg: #0b0c0e;
+  --bg-glow-1: rgba(190, 196, 212, 0.1);
+  --bg-glow-2: rgba(190, 196, 212, 0.04);
+  --panel: #101113;
+  --panel-lit: #191a1e;
+  --panel-edge: rgba(255, 255, 255, 0.26);
+  --topbar: rgba(27, 28, 32, 0.94);
+  --card: #1e1f24;
+  --card-2: #26272d;
+  --card-solid: #1e1f24;
+  --sheet: linear-gradient(180deg, #212227, #151619);
+  --fg: #f2f2f4;
+  --muted: #a9abb3;
+  --subtle: #8f919a;
+  --line: rgba(226, 230, 242, 0.1);
+  --line-strong: rgba(226, 230, 242, 0.2);
+  --fill: rgba(226, 230, 242, 0.055);
+  --fill-2: rgba(226, 230, 242, 0.11);
+  --code: #0d0e10;
+  --grad: linear-gradient(180deg, #ececef, #cfd0d6);
+  --grad-soft: linear-gradient(155deg, #34363d 0%, #212227 50%, #141518 100%);
+  --heading-grad: linear-gradient(180deg, #ffffff 30%, #b4b6bf);
+  --matte: linear-gradient(180deg, transparent 30%, rgba(0, 0, 0, 0.2));
+  --grain: 0.075;
+  --shadow-card-v: 0 0 0 1px #050506, inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 28px -20px #000000;
+  --shadow-glow-v: 0 0 0 1px #050506, inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 24px 40px -24px #000000;
+  --shadow-seg-v: 0 0 0 1px #08090a, inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow-btn-v: 0 0 0 1px #050506, 0 9px 18px -11px #000000;
+}
+
+/* surfaces: a gentle top light on every card, never a shine */
+html:not([data-skin]) .bg-card:not(.bg-grad-soft, .bg-grad) { background-image: var(--matte, none); }
+/* the page sheet: lit from its top corner, falling to a deeper tone */
+html:not([data-skin]) .app-panel { background: radial-gradient(1200px 620px at 18% -6%, var(--panel-lit), transparent 72%), var(--panel); }
+
+/* grain: what makes the finish matte. One small still tile behind the cards */
+html:not([data-skin]) :is(body, .app-panel)::after {
+  content: ''; display: block; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: var(--grain); animation: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+}
+html:not([data-skin]) body::after { position: fixed; }

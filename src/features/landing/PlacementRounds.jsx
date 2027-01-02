@@ -62,7 +62,7 @@ function SearchSteps() {
     <div>
       <div role="img" aria-label={`Looking for 28 in a sorted list. ${note}`} className="flex h-32 max-w-[620px] items-end gap-2 max-md:gap-1.5">
         {BARS.map((v, k) => (
-          <span key={v} className={cn('grid flex-1 items-end justify-items-center rounded-t-sm pb-2 font-mono text-[13px] font-bold transition-[background-color,opacity,color] duration-300 max-md:text-[11px]', k < lo || k > hi ? 'bg-fill-2 text-subtle opacity-35' : k !== mid ? 'bg-fill-2 text-muted' : found ? 'bg-success text-bg' : 'bg-accent text-on-accent')} style={{ height: 30 + v * 2.3 }}>{v}</span>
+          <span key={v} className={cn('grid flex-1 items-end justify-items-center rounded-t-sm pb-2 font-mono text-[13px] font-bold transition-[background-color,opacity,color] duration-300 max-md:text-[11px]', k < lo || k > hi ? 'bg-fill-2 text-subtle opacity-35' : k !== mid ? 'bg-fill-2 text-muted' : found ? 'bg-(image:--cool) text-white' : 'bg-(image:--mid) text-white')} style={{ height: 30 + v * 2.3 }}>{v}</span>
         ))}
       </div>
       <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -110,10 +110,10 @@ export function PlacementRounds() {
   return (
     <div ref={root}>
       <ol className="pr-list relative m-0 list-none p-0 pl-14 max-md:pl-10">
-        <span aria-hidden="true" className="absolute top-2 bottom-0 left-[17px] w-0.5 bg-line-strong max-md:left-[13px]"><i className="pr-fill block size-full origin-top bg-fg" /></span>
+        <span aria-hidden="true" className="absolute top-2 bottom-0 left-[17px] w-0.5 bg-line-strong max-md:left-[13px]"><i className="pr-fill block size-full origin-top bg-[linear-gradient(180deg,var(--k0),var(--k1),var(--k2),var(--k3))]" /></span>
         {ROUNDS.map(({ title, text, to, cta, Demo }, i) => (
           <li key={title} className="pr-round group/r relative pb-14 last:pb-2 max-md:pb-11">
-            <span aria-hidden="true" className="absolute top-0.5 -left-14 grid size-9 place-items-center rounded-full border-2 border-line-strong bg-bg text-[15px] font-bold text-muted transition-colors duration-200 group-data-on/r:border-fg group-data-on/r:bg-fg group-data-on/r:text-bg max-md:-left-10 max-md:size-7 max-md:text-[13px]">{i + 1}</span>
+            <span aria-hidden="true" className="absolute top-0.5 -left-14 grid size-9 place-items-center rounded-full border-2 border-line-strong bg-bg text-[15px] font-bold text-muted transition-colors duration-200 group-data-on/r:border-(--c) group-data-on/r:bg-(--c) group-data-on/r:text-white max-md:-left-10 max-md:size-7 max-md:text-[13px]" style={{ '--c': `color-mix(in oklab, var(--k${i}) 72%, #10131c)` }}>{i + 1}</span>
             <div className="grid gap-x-16 gap-y-5 lg:grid-cols-[0.8fr_1.2fr]">
               <div>
                 <h3 className="m-0 text-[22px] leading-tight font-semibold tracking-[-0.025em]">{title}</h3>

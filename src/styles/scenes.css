@@ -92,7 +92,7 @@ html[data-motion='off'] body::after { animation: none !important; }
 .sc-streaks i:nth-child(2) { top: 41%; animation-duration: 2.6s; animation-delay: -1.2s; background: linear-gradient(90deg, transparent, var(--accent-3)); }
 .sc-streaks i:nth-child(3) { top: 63%; animation-duration: 4.2s; animation-delay: -2.4s; }
 .sc-streaks i:nth-child(4) { top: 78%; animation-duration: 3s; animation-delay: -0.6s; background: linear-gradient(90deg, transparent, var(--accent-3)); }
-@keyframes sc-streak { from { transform: translateX(-460px); opacity: 0.7; } to { transform: translateX(100vw); opacity: 0.7; } }
+@keyframes sc-streak { from { transform: translateX(-460px); opacity: 0.7; } to { transform: translateX(var(--stage-w, 100vw)); opacity: 0.7; } }
 
 /* The track at the foot of the page. It has its own room, so the cars never cover the end of a page. */
 .race { position: sticky; bottom: 0; z-index: 5; height: 74px; margin-top: -24px; overflow: hidden; pointer-events: none; }
@@ -102,8 +102,8 @@ html[data-motion='off'] body::after { animation: none !important; }
 .race-run { position: absolute; bottom: 5px; left: 0; will-change: transform; animation: race-pass 9s linear infinite both; }
 .race-run--chase { bottom: 13px; z-index: -1; animation-name: race-chase; }
 /* Into view hard, a touch of brakes mid-page, then flat out */
-@keyframes race-pass { 0% { transform: translateX(-320px); animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1); } 20% { transform: translateX(44vw); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); } 38%, 100% { transform: translateX(calc(100vw + 340px)); } }
-@keyframes race-chase { 0%, 9% { transform: translateX(-320px); animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1); } 29% { transform: translateX(36vw); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); } 46%, 100% { transform: translateX(calc(100vw + 340px)); } }
+@keyframes race-pass { 0% { transform: translateX(-320px); animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1); } 20% { transform: translateX(calc(var(--stage-w, 100vw) * 0.44)); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); } 38%, 100% { transform: translateX(calc(var(--stage-w, 100vw) + 340px)); } }
+@keyframes race-chase { 0%, 9% { transform: translateX(-320px); animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1); } 29% { transform: translateX(calc(var(--stage-w, 100vw) * 0.36)); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); } 46%, 100% { transform: translateX(calc(var(--stage-w, 100vw) + 340px)); } }
 .race-body { animation: race-shake 0.16s linear infinite alternate; }
 .race-body svg { display: block; }
 @keyframes race-shake { to { transform: translateY(-0.8px); } }
@@ -151,7 +151,8 @@ html[data-motion='off'] .race-wind { display: none; }
 @keyframes sc-pow { 0%, 84%, 100% { transform: rotate(4deg); } 89% { transform: rotate(-3deg) scale(1.1); } 94% { transform: rotate(6deg) scale(0.98); } }
 
 /* ---------- Storybook ---------- */
-html[data-theme='dark'][data-skin='storybook'] { --tale-ink: #1e3226; }
+html[data-theme='dark'][data-skin='storybook'],
+.skin-box[data-theme='dark'][data-skin='storybook'] { --tale-ink: #1e3226; }
 .sc-orb { top: 9%; right: 11%; width: 190px; height: 190px; border-radius: 50%; opacity: 0.5; background: radial-gradient(circle at 38% 34%, #fff6d8, var(--accent-2) 75%); box-shadow: 0 0 110px 34px color-mix(in srgb, var(--accent-2) 40%, transparent); }
 .scene[data-scene='storybook'] .sc-floor { height: 50%; opacity: 0.34; }
 [data-theme='dark'] .scene[data-scene='storybook'] .sc-floor { opacity: 1; }

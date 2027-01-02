@@ -74,9 +74,9 @@ export function Particles({ kind, still, skin }) {
     const K = KINDS[kind];
     let w = 0; let h = 0; let list = []; let raf = 0; let last = 0; let t = 2200; let ink = {};
     const colours = () => {
-      const css = getComputedStyle(document.documentElement);
+      const css = getComputedStyle(canvas);
       const v = (n) => css.getPropertyValue(n).trim() || '#888';
-      ink = { fg: v('--fg'), a: v('--accent'), b: v('--accent-2'), d: v('--accent-3'), light: document.documentElement.dataset.theme === 'light' };
+      ink = { fg: v('--fg'), a: v('--accent'), b: v('--accent-2'), d: v('--accent-3'), light: canvas.closest('[data-theme]')?.dataset.theme === 'light' };
     };
     const draw = (dt) => {
       c.clearRect(0, 0, w, h);
@@ -86,9 +86,8 @@ export function Particles({ kind, still, skin }) {
       c.globalAlpha = 1;
     };
     const size = () => {
-      const box = canvas.getBoundingClientRect();
-      if (Math.round(box.width) === w && Math.round(box.height) === h) return;
-      w = Math.round(box.width); h = Math.round(box.height);
+      if (canvas.offsetWidth === w && canvas.offsetHeight === h) return;
+      w = canvas.offsetWidth; h = canvas.offsetHeight;
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = w * dpr; canvas.height = h * dpr;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -108,7 +107,8 @@ export function Particles({ kind, still, skin }) {
     colours(); size(); play();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(size);
     ro?.observe(canvas);
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-skin'] });
+    const themed = canvas.closest('[data-theme]') ?? document.documentElement; // the page, or the store's demo box
+    theme.observe(themed, { attributes: true, attributeFilter: ['data-theme', 'data-skin'] });
     document.addEventListener('visibilitychange', play);
     return () => { cancelAnimationFrame(raf); ro?.disconnect(); theme.disconnect(); document.removeEventListener('visibilitychange', play); };
   }, [kind, still, skin]);

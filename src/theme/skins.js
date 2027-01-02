@@ -7,7 +7,7 @@ export const THEMES = [
   {
     id: 'default',
     name: 'Monochrome',
-    note: 'Graphite and white, with the Calibr8 dial turning quietly behind.',
+    note: 'Matte graphite and paper with dark edges, and the Calibr8 dial behind.',
     preview: ['#0b0b0b', 'linear-gradient(180deg,#fafafa,#cfcfcf)', '#1b1b1b', 8, 'Inter'],
   },
   {

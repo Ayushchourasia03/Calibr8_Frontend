@@ -7,6 +7,8 @@ import '@/styles/fonts.css';
 import '@/styles/index.css';
 import '@/styles/skins.css';
 import '@/styles/scenes.css';
+import '@/styles/mono.css';
+import '@/styles/demo.css';
 
 config({ jitless: true }); // zod would otherwise try eval, which the content security policy blocks
 

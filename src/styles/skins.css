@@ -8,14 +8,16 @@
    ========================================================================== */
 
 /* Shared helpers ---------------------------------------------------------- */
-html[data-skin] {
+html[data-skin],
+.skin-box[data-skin] {
   --noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
 /* ==========================================================================
    FROST — icy mint on deep slate. Rounded, frosted glass, slow snowfall.
    ========================================================================== */
-html[data-skin='frost'] {
+html[data-skin='frost'],
+.skin-box[data-skin='frost'] {
   --font-sans-v: 'Manrope', 'Inter', system-ui, sans-serif;
   --font-display-v: 'Sora', 'Manrope', system-ui, sans-serif;
   --heading-weight: 600;
@@ -28,7 +30,8 @@ html[data-skin='frost'] {
   --fx-size: 260px 260px, 410px 410px, 560px 560px;
   --fx-anim: fx-snow 28s linear infinite;
 }
-html[data-theme='dark'][data-skin='frost'] {
+html[data-theme='dark'][data-skin='frost'],
+.skin-box[data-theme='dark'][data-skin='frost'] {
   --bg: #061015;
   --bg-glow-1: rgba(45, 212, 191, 0.16);
   --bg-glow-2: rgba(56, 189, 248, 0.12);
@@ -75,7 +78,8 @@ html[data-theme='dark'][data-skin='frost'] {
     radial-gradient(2.2px 2.2px at 210px 140px, rgba(224, 255, 250, 0.7) 98%, transparent),
     radial-gradient(3px 3px at 330px 420px, rgba(224, 255, 250, 0.45) 98%, transparent);
 }
-html[data-theme='light'][data-skin='frost'] {
+html[data-theme='light'][data-skin='frost'],
+.skin-box[data-theme='light'][data-skin='frost'] {
   --bg: #eef8f8;
   --bg-glow-1: rgba(45, 212, 191, 0.2);
   --bg-glow-2: rgba(56, 189, 248, 0.14);
@@ -128,7 +132,8 @@ html[data-theme='light'][data-skin='frost'] {
    ARCADE — retro cabinet. Pixel display type, square corners, hard drop
    shadows, CRT scanlines and a slow scan bar.
    ========================================================================== */
-html[data-skin='arcade'] {
+html[data-skin='arcade'],
+.skin-box[data-skin='arcade'] {
   --font-sans-v: 'Chakra Petch', 'Inter', system-ui, sans-serif;
   --font-display-v: 'Silkscreen', 'Chakra Petch', monospace;
   --heading-weight: 400;
@@ -145,7 +150,8 @@ html[data-skin='arcade'] {
   --fx-size: 100% 300%;
   --fx-anim: fx-scan 9s linear infinite;
 }
-html[data-theme='dark'][data-skin='arcade'] {
+html[data-theme='dark'][data-skin='arcade'],
+.skin-box[data-theme='dark'][data-skin='arcade'] {
   --bg: #090a06;
   --bg-glow-1: rgba(132, 204, 22, 0.14);
   --bg-glow-2: rgba(251, 191, 36, 0.08);
@@ -190,7 +196,8 @@ html[data-theme='dark'][data-skin='arcade'] {
   --heat-3: rgba(163, 230, 53, 0.8);
   --heat-4: #d9f99d;
 }
-html[data-theme='light'][data-skin='arcade'] {
+html[data-theme='light'][data-skin='arcade'],
+.skin-box[data-theme='light'][data-skin='arcade'] {
   --bg: #f4f5ea;
   --bg-glow-1: rgba(132, 204, 22, 0.16);
   --bg-glow-2: rgba(251, 191, 36, 0.12);
@@ -246,7 +253,8 @@ html[data-theme='light'][data-skin='arcade'] {
    RACER — carbon fibre, racing red and silver. Tight corners, italic speed
    in the headings, carbon weave and streaking speed lines.
    ========================================================================== */
-html[data-skin='racer'] {
+html[data-skin='racer'],
+.skin-box[data-skin='racer'] {
   --font-sans-v: 'Titillium Web', 'Inter', system-ui, sans-serif;
   --font-display-v: 'Russo One', 'Titillium Web', system-ui, sans-serif;
   --heading-weight: 400;
@@ -261,7 +269,8 @@ html[data-skin='racer'] {
   --fx-size: 900px 1px;
   --fx-anim: fx-speed 2.8s linear infinite;
 }
-html[data-theme='dark'][data-skin='racer'] {
+html[data-theme='dark'][data-skin='racer'],
+.skin-box[data-theme='dark'][data-skin='racer'] {
   --bg: #0b0c0e;
   --bg-glow-1: rgba(224, 48, 61, 0.16);
   --bg-glow-2: rgba(192, 198, 207, 0.06);
@@ -311,7 +320,8 @@ html[data-theme='dark'][data-skin='racer'] {
     linear-gradient(90deg, transparent 0 55%, rgba(229, 231, 235, 0.12) 64%, transparent 65%) 0 46% / 900px 1px no-repeat,
     linear-gradient(90deg, transparent 0 20%, rgba(224, 48, 61, 0.16) 29%, transparent 30%) 0 77% / 900px 1px no-repeat;
 }
-html[data-theme='light'][data-skin='racer'] {
+html[data-theme='light'][data-skin='racer'],
+.skin-box[data-theme='light'][data-skin='racer'] {
   --bg: #f3f4f6;
   --bg-glow-1: rgba(200, 30, 43, 0.1);
   --bg-glow-2: rgba(17, 24, 39, 0.05);
@@ -369,7 +379,8 @@ html[data-theme='light'][data-skin='racer'] {
    PEARL — soft iridescence. A refined serif display, generous rounding,
    pillowy shadows and a slow shimmer of pink, lilac and aqua.
    ========================================================================== */
-html[data-skin='pearl'] {
+html[data-skin='pearl'],
+.skin-box[data-skin='pearl'] {
   --font-sans-v: 'DM Sans', 'Inter', system-ui, sans-serif;
   --font-display-v: 'Fraunces', Georgia, serif;
   --heading-weight: 560;
@@ -382,7 +393,8 @@ html[data-skin='pearl'] {
   --fx-size: 220% 220%;
   --fx-anim: fx-sheen 26s ease-in-out infinite alternate;
 }
-html[data-theme='light'][data-skin='pearl'] {
+html[data-theme='light'][data-skin='pearl'],
+.skin-box[data-theme='light'][data-skin='pearl'] {
   --bg: #f7f4f6;
   --bg-glow-1: rgba(244, 172, 210, 0.3);
   --bg-glow-2: rgba(166, 220, 236, 0.28);
@@ -431,7 +443,8 @@ html[data-theme='light'][data-skin='pearl'] {
     radial-gradient(35% 35% at 80% 30%, rgba(166, 220, 236, 0.35), transparent 70%),
     radial-gradient(40% 40% at 55% 80%, rgba(206, 180, 255, 0.3), transparent 70%);
 }
-html[data-theme='dark'][data-skin='pearl'] {
+html[data-theme='dark'][data-skin='pearl'],
+.skin-box[data-theme='dark'][data-skin='pearl'] {
   --bg: #120e17;
   --bg-glow-1: rgba(199, 125, 255, 0.18);
   --bg-glow-2: rgba(124, 200, 220, 0.12);
@@ -487,7 +500,8 @@ html[data-theme='dark'][data-skin='pearl'] {
    EDITORIAL — a printed broadsheet. Serif type, square corners, hairline
    rules instead of shadows, newsprint grain. Still, quiet, readable.
    ========================================================================== */
-html[data-skin='editorial'] {
+html[data-skin='editorial'],
+.skin-box[data-skin='editorial'] {
   --font-sans-v: 'Newsreader', Georgia, serif;
   --font-display-v: 'Playfair Display', Georgia, serif;
   --font-features: 'kern', 'liga', 'onum';
@@ -503,7 +517,8 @@ html[data-skin='editorial'] {
   --shadow-card-v: none;
   --shadow-glow-v: none;
 }
-html[data-theme='light'][data-skin='editorial'] {
+html[data-theme='light'][data-skin='editorial'],
+.skin-box[data-theme='light'][data-skin='editorial'] {
   --bg: #f4efe4;
   --bg-glow-1: transparent;
   --bg-glow-2: transparent;
@@ -549,7 +564,8 @@ html[data-theme='light'][data-skin='editorial'] {
   --pattern-opacity: 0.18;
   --pattern-blend: multiply;
 }
-html[data-theme='dark'][data-skin='editorial'] {
+html[data-theme='dark'][data-skin='editorial'],
+.skin-box[data-theme='dark'][data-skin='editorial'] {
   --bg: #15130f;
   --bg-glow-1: transparent;
   --bg-glow-2: transparent;
@@ -599,7 +615,8 @@ html[data-theme='dark'][data-skin='editorial'] {
    ORBIT — deep space. Geometric grotesk, cyan and violet, a slowly drifting
    field of stars behind frosted panels.
    ========================================================================== */
-html[data-skin='orbit'] {
+html[data-skin='orbit'],
+.skin-box[data-skin='orbit'] {
   --font-sans-v: 'Space Grotesk', 'Inter', system-ui, sans-serif;
   --font-display-v: 'Space Grotesk', 'Inter', system-ui, sans-serif;
   --font-mono-v: 'Space Mono', 'JetBrains Mono', monospace;
@@ -614,7 +631,8 @@ html[data-skin='orbit'] {
   --fx-size: 300px 300px, 470px 470px;
   --fx-anim: fx-drift 60s linear infinite;
 }
-html[data-theme='dark'][data-skin='orbit'] {
+html[data-theme='dark'][data-skin='orbit'],
+.skin-box[data-theme='dark'][data-skin='orbit'] {
   --bg: #03030c;
   --bg-glow-1: rgba(53, 230, 255, 0.14);
   --bg-glow-2: rgba(139, 92, 246, 0.16);
@@ -663,7 +681,8 @@ html[data-theme='dark'][data-skin='orbit'] {
     radial-gradient(1.4px 1.4px at 90px 120px, rgba(124, 240, 255, 0.9) 98%, transparent),
     radial-gradient(1.8px 1.8px at 380px 60px, rgba(196, 181, 253, 0.85) 98%, transparent);
 }
-html[data-theme='light'][data-skin='orbit'] {
+html[data-theme='light'][data-skin='orbit'],
+.skin-box[data-theme='light'][data-skin='orbit'] {
   --bg: #eef0fb;
   --bg-glow-1: rgba(53, 200, 255, 0.18);
   --bg-glow-2: rgba(139, 92, 246, 0.14);
@@ -718,7 +737,8 @@ html[data-theme='light'][data-skin='orbit'] {
    SAKURA MANGA — soft rounded type, blossom pink and plum ink, halftone
    screen tone and petals drifting down.
    ========================================================================== */
-html[data-skin='anime'] {
+html[data-skin='anime'],
+.skin-box[data-skin='anime'] {
   --font-sans-v: 'M PLUS Rounded 1c', 'Nunito', system-ui, sans-serif;
   --font-display-v: 'Zen Maru Gothic', 'M PLUS Rounded 1c', system-ui, sans-serif;
   --heading-weight: 700;
@@ -732,7 +752,8 @@ html[data-skin='anime'] {
   --fx-size: 300px 300px, 460px 460px, 620px 620px;
   --fx-anim: fx-petals 22s linear infinite;
 }
-html[data-theme='light'][data-skin='anime'] {
+html[data-theme='light'][data-skin='anime'],
+.skin-box[data-theme='light'][data-skin='anime'] {
   --bg: #fff5f7;
   --bg-glow-1: rgba(255, 143, 177, 0.24);
   --bg-glow-2: rgba(186, 104, 200, 0.12);
@@ -780,7 +801,8 @@ html[data-theme='light'][data-skin='anime'] {
     radial-gradient(6px 3.5px at 250px 180px, rgba(255, 183, 206, 0.7) 98%, transparent),
     radial-gradient(8px 5px at 400px 420px, rgba(255, 160, 190, 0.55) 98%, transparent);
 }
-html[data-theme='dark'][data-skin='anime'] {
+html[data-theme='dark'][data-skin='anime'],
+.skin-box[data-theme='dark'][data-skin='anime'] {
   --bg: #170b16;
   --bg-glow-1: rgba(255, 111, 158, 0.2);
   --bg-glow-2: rgba(142, 68, 173, 0.16);
@@ -836,7 +858,8 @@ html[data-theme='dark'][data-skin='anime'] {
    HERO COMIC — bold comic book. Shouty display type, thick ink outlines,
    offset print shadows and a halftone dot screen. Static: it is a page.
    ========================================================================== */
-html[data-skin='comic'] {
+html[data-skin='comic'],
+.skin-box[data-skin='comic'] {
   --font-sans-v: 'Comic Neue', 'Nunito', system-ui, sans-serif;
   --font-display-v: 'Bangers', 'Impact', system-ui, sans-serif;
   --heading-weight: 400;
@@ -850,10 +873,14 @@ html[data-skin='comic'] {
   --glass-blur: 0px;
   --pattern-size: 14px 14px;
 }
-html[data-skin='comic'] :is(.border) { border-width: 2px; }
-html[data-skin='comic'] :is(.border-b) { border-bottom-width: 2px; }
-html[data-skin='comic'] :is(.border-t) { border-top-width: 2px; }
-html[data-theme='light'][data-skin='comic'] {
+html[data-skin='comic'] :is(.border),
+.skin-box[data-skin='comic'] :is(.border) { border-width: 2px; }
+html[data-skin='comic'] :is(.border-b),
+.skin-box[data-skin='comic'] :is(.border-b) { border-bottom-width: 2px; }
+html[data-skin='comic'] :is(.border-t),
+.skin-box[data-skin='comic'] :is(.border-t) { border-top-width: 2px; }
+html[data-theme='light'][data-skin='comic'],
+.skin-box[data-theme='light'][data-skin='comic'] {
   --bg: #fff8e1;
   --bg-glow-1: rgba(255, 214, 0, 0.22);
   --bg-glow-2: rgba(0, 113, 206, 0.1);
@@ -899,7 +926,8 @@ html[data-theme='light'][data-skin='comic'] {
   --heat-4: #e5232b;
   --pattern: radial-gradient(circle at 7px 7px, rgba(0, 113, 206, 0.12) 2.2px, transparent 2.6px);
 }
-html[data-theme='dark'][data-skin='comic'] {
+html[data-theme='dark'][data-skin='comic'],
+.skin-box[data-theme='dark'][data-skin='comic'] {
   --bg: #12101f;
   --bg-glow-1: rgba(255, 214, 0, 0.12);
   --bg-glow-2: rgba(229, 35, 43, 0.12);
@@ -950,7 +978,8 @@ html[data-theme='dark'][data-skin='comic'] {
    STORYBOOK KINGDOM — an illuminated manuscript. Engraved capitals, warm
    book serif, parchment, gilt edges and golden motes rising slowly.
    ========================================================================== */
-html[data-skin='storybook'] {
+html[data-skin='storybook'],
+.skin-box[data-skin='storybook'] {
   --font-sans-v: 'Lora', Georgia, serif;
   --font-display-v: 'Cinzel', 'Lora', Georgia, serif;
   --heading-weight: 700;
@@ -966,7 +995,8 @@ html[data-skin='storybook'] {
   --fx-size: 280px 280px, 430px 430px;
   --fx-anim: fx-motes 34s linear infinite;
 }
-html[data-theme='light'][data-skin='storybook'] {
+html[data-theme='light'][data-skin='storybook'],
+.skin-box[data-theme='light'][data-skin='storybook'] {
   --bg: #f1e6cc;
   --bg-glow-1: rgba(201, 146, 46, 0.24);
   --bg-glow-2: rgba(47, 90, 64, 0.1);
@@ -1017,7 +1047,8 @@ html[data-theme='light'][data-skin='storybook'] {
     radial-gradient(2px 2px at 60px 80px, rgba(201, 146, 46, 0.7) 98%, transparent),
     radial-gradient(2.6px 2.6px at 300px 260px, rgba(201, 146, 46, 0.5) 98%, transparent);
 }
-html[data-theme='dark'][data-skin='storybook'] {
+html[data-theme='dark'][data-skin='storybook'],
+.skin-box[data-theme='dark'][data-skin='storybook'] {
   --bg: #0f1410;
   --bg-glow-1: rgba(201, 146, 46, 0.18);
   --bg-glow-2: rgba(47, 107, 79, 0.16);

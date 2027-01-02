@@ -1,22 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import { ArrowRight, Check, CircleHelp, Clock, Copy, Eye, Flame, Lightbulb, Maximize, Minus, NotebookPen, Pause, Play, ShieldCheck, Sparkles, Waypoints, X } from 'lucide-react';
+import { ArrowRight, CircleHelp, Clock, Copy, Eye, Flame, Lightbulb, Maximize, NotebookPen, Pause, PenLine, Play, ScanSearch, ShieldCheck, Sparkles, Waypoints } from 'lucide-react';
 import { Button, Icon } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { ConceptVideo } from './ConceptVideo';
 import { DailyDeal } from './DailyDeal';
 import { IntroReveal, IntroSplash, useIntroDone } from './IntroSplash';
 import { PainMarquee, RankStairs, useInViewOnce } from './LandingParts';
-import { Dial } from './Dial';
 import { ProductTour } from './ProductTour';
-import { QuestionFan } from './QuestionFan';
+import { Blades, ColorDial } from './ColorDial';
 import { CompanyWall, PlacementRounds } from './PlacementRounds';
 import { TierRace } from './TierRace';
+import '@/styles/landing.css';
 
 /*
  * Landing page. The intro plays first (once per tab), then the hero demo starts.
- * One big scroll moment (TierRace), one quiet one (the rounds rail), and small loops where they
- * explain something. Sections do not fade in: content is simply there. Reduced motion is respected.
+ * Every section scrolls normally; small movements only where they explain something. Sections do not fade in: content is simply there. Reduced motion is respected.
  */
 
 const WRAP = 'mx-auto w-full max-w-[1280px] px-6 max-md:px-5';
@@ -41,38 +40,39 @@ function Section({ id, title, lead, children, className }) {
 function Hero({ paused }) {
   const ready = useIntroDone();
   return (
-    <section aria-labelledby="hero-t" className={cn(WRAP, 'pt-12 pb-10 max-md:pt-8')}>
-      <IntroReveal className="mb-8 grid items-center gap-x-14 gap-y-5 lg:grid-cols-[1.05fr_1fr] max-md:mb-7">
-        <h1 id="hero-t" className="m-0 w-fit text-[clamp(31px,3.7vw,50px)] leading-[1.06] font-semibold tracking-[-0.042em] text-balance">Get better quietly, one question a day.</h1>
-        <div>
-          <p className="mt-0 mb-4 max-w-[560px] text-[16px] leading-relaxed text-pretty text-muted">Calibr8 gets students ready for campus placements. It picks a question at your level each day, checks how fast your code really is, and prepares you for every other round too.</p>
-          <div className="flex flex-wrap gap-2.5">
-            <Button to="/auth?mode=signup" className="group active:scale-[0.97]">Start free <ArrowRight size={16} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" /></Button>
-            <Button variant="ghost" to="/problems" className="active:scale-[0.97]">Browse problems</Button>
+    <section aria-labelledby="hero-t" className={cn(WRAP, 'relative pt-14 pb-12 max-md:pt-9')}>
+      <div className="grid gap-x-10 lg:min-h-[390px] lg:grid-cols-[minmax(0,1fr)_minmax(0,0.98fr)]">
+        <IntroReveal className="self-center pb-9 max-lg:pb-0">
+          <h1 id="hero-t" className="m-0 text-[clamp(36px,4.5vw,60px)] leading-[1.04] font-semibold tracking-[-0.045em]">
+            The right question, every&nbsp;day, until placement&nbsp;day.
+          </h1>
+          <p className="mt-5 mb-6 max-w-[500px] text-[17px] leading-relaxed text-pretty text-muted max-md:text-[16px]">Calibr8 finds the question you are just ready for, shows how fast your code really is, and prepares you for every round after it.</p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button size="lg" to="/auth?mode=signup" className="group max-sm:px-5">Start free <ArrowRight size={18} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" /></Button>
+            <Button size="lg" variant="ghost" to="/problems" className="max-sm:px-5">Browse problems</Button>
           </div>
+          <p className="mt-3.5 mb-0 text-[13.5px] text-muted">Your first question in under a minute.</p>
+        </IntroReveal>
+        <div className="relative max-lg:mt-8 max-lg:h-[330px] max-sm:mt-5 max-sm:h-[224px]">
+          <ColorDial play={ready} paused={paused} className="absolute! bottom-0 left-1/2 -translate-x-1/2 origin-bottom max-xl:scale-[0.86] max-sm:-translate-x-[55%] max-sm:scale-[0.52]" />
         </div>
-      </IntroReveal>
-      <IntroReveal delay={420}>
-        <div className="relative isolate pt-[62px]">
-          <QuestionFan play={ready} />
-          <ProductTour play={ready && !paused} />
-        </div>
-      </IntroReveal>
+      </div>
+      <IntroReveal delay={420} className="relative z-10"><ProductTour play={ready && !paused} /></IntroReveal>
     </section>
   );
 }
 
-/** The page ends where the intro began: the dial comes to rest, and the first question is waiting. */
+/** The page ends with the dial opening once more, over the one thing left to do. */
 function Closing() {
   const ref = useRef(null);
-  const on = useInViewOnce(ref, '0px 0px -20% 0px');
+  const on = useInViewOnce(ref, '0px 0px -25% 0px');
   return (
-    <section ref={ref} aria-labelledby="start-t" className={cn(WRAP, 'pt-8 text-center')}>
-      <div className="mx-auto w-fit">
-        <Dial on={on} className="mx-auto mb-6 block w-[200px]" />
+    <section aria-labelledby="start-t" className={cn(WRAP, 'pt-8')}>
+      <div ref={ref} data-theme="dark" className="relative isolate h-[560px] overflow-hidden rounded-xl bg-[#0d0e12] px-6 pt-14 text-center text-fg shadow-pop max-sm:h-[490px] max-sm:pt-10 dark:border dark:border-line-strong">
+        <div aria-hidden="true" className="absolute bottom-0 left-1/2 -z-10 h-[300px] w-[900px] origin-bottom -translate-x-1/2 translate-y-[74px] scale-[1.16] max-sm:translate-y-[30px] max-sm:scale-[0.55]"><Blades play={on} /></div>
         <h2 id="start-t" className="m-0 text-[clamp(28px,3.4vw,44px)] leading-[1.1] font-semibold tracking-[-0.04em] text-balance">Your first question is ready.</h2>
-        <p className="mx-auto mt-3 mb-6 max-w-[440px] text-[16px] leading-relaxed text-balance text-muted">Pick a topic and a level. We find the question that is just hard enough.</p>
-        <Link to="/auth?mode=signup" className="group inline-flex h-12 items-center gap-2 rounded-pill bg-grad px-7 text-[16px] font-semibold text-on-accent no-underline shadow-btn transition-[scale,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.97]">Start free <ArrowRight size={18} aria-hidden="true" className="transition-transform group-hover:translate-x-1" /></Link>
+        <p className="mx-auto mt-3 mb-6 max-w-[400px] text-[16px] leading-relaxed text-balance text-muted">Pick a topic and a level. We find the question that is just hard enough.</p>
+        <Button size="lg" to="/auth?mode=signup" className="group">Start free <ArrowRight size={18} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" /></Button>
       </div>
     </section>
   );
@@ -95,7 +95,7 @@ export function LandingPage() {
         <div className="flex items-center border-y border-line bg-bg/70 pr-6 max-md:pr-3">
         <div aria-hidden="true" className="ticker-wrap min-w-0 flex-1 overflow-hidden py-3 text-[14px] [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]">
           <div className="flex w-max animate-ticker font-semibold text-muted">
-            {[...TICKER, ...TICKER].map(([i, t], k) => <span key={k} className="inline-flex items-center gap-2.5 pr-11 whitespace-nowrap"><Icon name={i} size={16} />{t}</span>)}
+            {[...TICKER, ...TICKER].map(([i, t], k) => <span key={k} className="inline-flex items-center gap-2.5 pr-11 whitespace-nowrap"><Icon name={i} size={16} style={{ color: `var(--k${k % 5})` }} />{t}</span>)}
           </div>
         </div>
           <button type="button" onClick={() => setPaused((p) => !p)} className="ml-3 inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-pill px-3.5 text-[13px] font-medium text-muted transition-colors hover:bg-fill-2 hover:text-fg motion-reduce:hidden">
@@ -112,24 +112,24 @@ export function LandingPage() {
       <Section id="modes" title="Learn in relaxed. Prove it in strict." lead="You pick the mode before the question opens, and it stays locked. Relaxed is where you learn. Strict is where you find out what you can do on your own.">
         <div className="grid items-stretch gap-6 lg:grid-cols-[1fr_1.12fr]">
           <div className="h-full">
-            <div className="relative h-full overflow-hidden rounded-lg border border-sky-400/40 bg-card p-7 shadow-card glass">
+            <div className="relative flex h-full flex-col overflow-hidden rounded-lg border border-sky-400/40 bg-card p-7 shadow-card glass">
               <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(420px_160px_at_20%_0%,rgba(56,189,248,.22),transparent_70%)]" />
-              <div className="relative">
+              <div className="relative flex flex-1 flex-col">
                 <div className="mb-4 flex items-start justify-between gap-3">
                   <div>
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-[0.12em] text-sky-700 uppercase dark:text-sky-300"><Lightbulb size={14} aria-hidden="true" />Relaxed mode</span>
-                    <h3 className="mt-1 text-[clamp(21px,2.1vw,27px)] leading-tight font-semibold tracking-[-0.03em]">Hints on.<br /><span className="bg-[linear-gradient(90deg,#38bdf8,#2dd4bf)] bg-clip-text text-transparent">Learn freely.</span></h3>
+                    <h3 className="mt-1 text-[clamp(21px,2.1vw,27px)] leading-tight font-semibold tracking-[-0.03em]">Hints on.<br /><span className="bg-[linear-gradient(90deg,#0284c7,#0d9488)] dark:bg-[linear-gradient(90deg,#38bdf8,#2dd4bf)] bg-clip-text text-transparent">Learn freely.</span></h3>
                   </div>
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-pill border border-sky-400/50 bg-sky-400/10 px-3 py-1 text-xs font-bold text-sky-700 dark:text-sky-300"><Sparkles size={13} aria-hidden="true" />1× points</span>
                 </div>
                 <ul className="m-0 list-none p-0">
-                  {[[Lightbulb, 'Hint ladder: nudge, idea, approach.'], [Play, 'Visualize code: watch it run line by line.'], [Eye, 'See the first failing test case.'], [NotebookPen, 'Personal notes on every problem.']].map(([I, x]) => (
+                  {[[Lightbulb, 'Hint ladder: nudge, idea, approach.'], [Play, 'Visualize code, and see the first failing test.'], [Copy, 'Paste and switch tabs as you like.'], [PenLine, 'Practise explaining your approach, with AI feedback.'], [NotebookPen, 'Personal notes on every problem.']].map(([I, x]) => (
                     <li key={x} className="flex items-start gap-2.5 border-b border-line py-2.5 last:border-b-0"><I size={18} className="mt-0.5 shrink-0 text-sky-500 dark:text-sky-300" aria-hidden="true" />{x}</li>
                   ))}
                 </ul>
-                <div className="mt-5 flex flex-wrap items-center gap-3 rounded-md border border-line bg-fill px-4 py-3">
+                <div className="mt-auto flex flex-wrap items-center gap-3 rounded-md border border-sky-400/35 bg-sky-400/10 px-4 py-3">
                   <span className="inline-flex items-center gap-1.5 rounded-pill border border-line-strong px-2.5 py-1 text-xs font-semibold text-muted">Practice solve</span>
-                  <span className="text-[13px] text-muted">Standard score. Each hint costs a little of it.</span>
+                  <span className="text-[13px] text-muted">Standard score, no verified mark. Each hint costs a little.</span>
                 </div>
               </div>
             </div>
@@ -148,7 +148,7 @@ export function LandingPage() {
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-pill bg-[linear-gradient(135deg,#ff4d6d,#f59e0b)] px-3 py-1 text-xs font-bold text-white shadow-[0_8px_24px_-8px_rgba(255,77,109,.8)]"><Flame size={13} aria-hidden="true" />1.5× points</span>
                   </div>
                   <ul className="m-0 list-none p-0">
-                    {[[Maximize, 'Fullscreen only. No hints, no visualizer.'], [Copy, 'Paste only from inside the editor itself.'], [Clock, 'Leave for more than 15 seconds twice and it locks.'], [ShieldCheck, 'Clean solves earn the verified mark on your profile.']].map(([I, x]) => (
+                    {[[Maximize, 'Fullscreen only. No hints, no visualizer.'], [Copy, 'Paste only from inside the editor itself.'], [Clock, 'Leave for more than 15 seconds twice and it locks.'], [ScanSearch, 'You explain your approach. AI checks if the code is yours.'], [ShieldCheck, 'Clean solves earn the verified mark on your profile.']].map(([I, x]) => (
                       <li key={x} className="flex items-start gap-2.5 border-b border-white/10 py-2.5 last:border-b-0"><I size={18} className="mt-0.5 shrink-0 text-[#ff8fa3]" aria-hidden="true" />{x}</li>
                     ))}
                   </ul>
@@ -160,40 +160,6 @@ export function LandingPage() {
               </div>
             </div>
           </div>
-        </div>
-
-        <div className="mt-6 overflow-hidden rounded-lg border border-line bg-card glass">
-          <table className="w-full border-collapse text-[14px]">
-            <caption className="sr-only">Relaxed and strict mode compared</caption>
-            <thead>
-              <tr className="border-b border-line text-left text-xs tracking-[0.08em] uppercase">
-                <th scope="col" className="px-5 py-3 font-bold text-muted">At a glance</th>
-                <th scope="col" className="w-[30%] px-5 py-3 font-bold text-sky-700 dark:text-sky-300"><span className="inline-flex items-center gap-1.5"><Lightbulb size={14} aria-hidden="true" />Relaxed</span></th>
-                <th scope="col" className="w-[30%] px-5 py-3 font-bold text-[#c81e3a] dark:text-[#ff8fa3]"><span className="inline-flex items-center gap-1.5"><ShieldCheck size={14} aria-hidden="true" />Strict</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                ['Hints and code visualizer', [true, 'Yes'], [false, 'None']],
-                ['Paste from outside', [true, 'Allowed'], [false, 'Blocked']],
-                ['Leaving the tab', [true, 'Fine'], [false, 'Locks after two leaves']],
-                ['Points', [null, '1×'], [true, '1.5×']],
-                ['Verified mark on profile', [false, 'No'], [true, 'Yes']],
-              ].map(([label, r, s]) => (
-                <tr key={label} className="border-b border-line last:border-b-0">
-                  <th scope="row" className="px-5 py-2.5 text-left font-medium text-muted">{label}</th>
-                  {[r, s].map(([ok, txt], k) => (
-                    <td key={k} className="px-5 py-2.5">
-                      <span className="inline-flex items-center gap-2">
-                        {ok === true ? <Check size={16} className="text-success" aria-hidden="true" /> : ok === false ? <X size={16} className="text-subtle" aria-hidden="true" /> : <Minus size={16} className="text-subtle" aria-hidden="true" />}
-                        <span className={cn(k === 1 && ok && 'font-semibold')}>{txt}</span>
-                      </span>
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
         <p className="mt-5 w-fit text-[13px] text-subtle">Honest note: a browser cannot physically stop tab switching. Calibr8 detects it and reacts, and signals are combined into a fair, reversible risk score.</p>
       </Section>
@@ -216,8 +182,8 @@ export function LandingPage() {
                 [CircleHelp, 'Question', 'Which question rules out the most?'],
                 [Lightbulb, 'Insight', 'The idea that makes it fast.'],
                 [Waypoints, 'Apply', 'Where else the same idea works.'],
-              ].map(([I, t, d]) => (
-                <li key={t} className="grid grid-cols-[24px_96px_1fr] items-center gap-3 border-b border-line py-2.5 text-[15px]"><I size={19} aria-hidden="true" /><b>{t}</b><span className="text-muted">{d}</span></li>
+              ].map(([I, t, d], i) => (
+                <li key={t} className="grid grid-cols-[24px_96px_1fr] items-center gap-3 border-b border-line py-2.5 text-[15px]"><I size={19} aria-hidden="true" style={{ color: `var(--k${i})` }} /><b>{t}</b><span className="text-muted">{d}</span></li>
               ))}
             </ol>
             <p className="mt-4 text-[13px] text-subtle">Short and visual, at 1×, 1.25× or 1.5×. A quick check at the end earns the completion tag.</p>

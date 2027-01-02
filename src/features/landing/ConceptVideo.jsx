@@ -251,9 +251,6 @@ export function ConceptVideo({ paused = false }) {
     <figure ref={frame} className="m-0">
       <div className={cn('cv-stage group relative aspect-video overflow-hidden max-sm:aspect-[4/3.6] rounded-xl border border-line-strong bg-[#05080f] text-white shadow-glow', !playing && 'cv-paused')}>
         <div aria-hidden="true" className="cv-bg absolute inset-0" />
-        <span className="absolute top-3 left-3 z-2 inline-flex items-center gap-1.5 rounded-pill bg-black/45 px-2.5 py-1 text-[11px] font-semibold tracking-wide backdrop-blur">
-          <Sparkles size={12} aria-hidden="true" />AI-generated sample
-        </span>
         <span className="absolute top-3 right-3 z-2 rounded-pill bg-black/45 px-2.5 py-1 font-mono text-[11px] text-white/70 backdrop-blur">{s.chapter}</span>
 
         <div key={started ? idx : 'poster'} className="absolute inset-0 flex items-center justify-center px-[6%] pt-10 pb-24">

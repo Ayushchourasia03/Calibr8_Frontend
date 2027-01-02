@@ -8,6 +8,7 @@ import { cn, fmt } from '@/lib/utils';
 import { Avatar, Banner, Button, Card, Coin, IconBox, Modal, PageHeader, Query, Stat, Table, Tabs, Tag, useToast } from '@/components/ui';
 import { useSignInGate } from '@/hooks';
 import { signInPath } from '@/lib/auth';
+import { BuyDialog } from './BuyDialog';
 import { THEME_IDS, loadThemeFonts, themeById } from '@/theme/skins';
 
 /** Recorded from the real app with sample data: public/themes/<id>.webm, with a still of the same name. */
@@ -255,20 +256,7 @@ export function StorePage() {
                 </>
               )}
             </Modal>
-            <Modal open={!!buying} onClose={() => setBuying(null)} title={buying && `Buy ${buying.name}?`}
-              footer={buying && <><Button variant="ghost" onClick={() => setBuying(null)}>Cancel</Button>{buying.inr && <Button variant="ghost" to={`/store/checkout?item=${buying.id}`}>Pay ₹{buying.inr}</Button>}<Button disabled={s.coins < buying.coins} loading={purchase.isPending} onClick={confirmBuy}>Buy with coins</Button></>}>
-              {buying && (
-                <>
-                  {buying.kind === 'theme' && <ThemePreview id={buying.id} color={buying.previewColor} className="mb-4 max-w-xs" />}
-                  <dl className="grid grid-cols-[max-content_1fr] gap-x-5 gap-y-2 text-sm">
-                    <dt className="text-muted">Price</dt><dd className="m-0 font-semibold"><Coin /> {fmt(buying.coins)}</dd>
-                    <dt className="text-muted">Balance after</dt><dd className={cn('m-0 font-semibold', s.coins < buying.coins && 'text-danger')}>{s.coins >= buying.coins ? fmt(s.coins - buying.coins) : `Not enough coins (you have ${fmt(s.coins)})`}</dd>
-                  </dl>
-                  {purchase.isError && <Banner tone="danger" className="mt-3">{purchase.error.message}</Banner>}
-                  {s.coins < buying.coins && <p className="mt-3 text-[13px] text-muted">You need {fmt(buying.coins - s.coins)} more coins. <Link to="/today">Earn them with today’s question</Link>{buying.inr ? `, or buy it for ₹${buying.inr} instead` : ''}.</p>}
-                </>
-              )}
-            </Modal>
+            <BuyDialog item={buying} coins={s.coins} purchase={purchase} onClose={() => setBuying(null)} onBuy={confirmBuy} />
           </>
         )}
       </Query>

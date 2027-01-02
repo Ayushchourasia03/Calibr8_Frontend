@@ -288,6 +288,7 @@ export function RankStairs() {
                 style={{ '--h': `${96 + i * 34}px` }}
               >
                 <span aria-hidden="true" className={`tier-gem-${r.name.toLowerCase()} absolute inset-x-0 top-0 h-1 bg-[image:var(--tier-c)]`} />
+                <span aria-hidden="true" className={`tier-gem-${r.name.toLowerCase()} absolute inset-0 bg-[image:var(--tier-c)] opacity-20 [mask-image:linear-gradient(#000,transparent_85%)]`} />
                 <div className="flex items-center gap-3 lg:hidden">
                   <Gem name={r.name} className="size-6 shrink-0" />
                   <b className="text-[15px]">{r.name}</b>

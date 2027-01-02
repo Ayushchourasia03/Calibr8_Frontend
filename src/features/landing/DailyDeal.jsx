@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { LEVEL_LABEL } from '@/config';
-import { Tag } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { useInViewOnce } from './LandingParts';
+import { TopicArt } from './TopicArt';
 
 /* Same day, three students, three different questions. Deals a new set as the days pass. */
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday'];
@@ -39,12 +39,16 @@ export function DailyDeal({ paused = false }) {
           return (
             <li key={s.who}>
               <p className="mb-3 w-fit text-[14px] font-medium text-muted">{s.who}</p>
-              <div key={day} className="deal-card relative flex min-h-[176px] flex-col overflow-hidden rounded-xl border border-line-strong bg-card-solid p-5 shadow-pop" style={{ '--i': i }}>
-                <div className="flex items-center justify-between"><Tag tone={s.level}>{LEVEL_LABEL[s.level]}</Tag><span className="text-[13px] text-muted">{topic}</span></div>
-                <b className="mt-auto text-[20px] leading-tight tracking-[-0.02em]">{title}</b>
-                <div className="mt-4 text-[13.5px] text-muted">
+              <div key={day} className="deal-card overflow-hidden rounded-xl border border-line-strong bg-card-solid shadow-pop" style={{ '--i': i }}>
+                <div className={cn('relative flex h-[168px] items-end justify-center pb-4', `art-${s.level}`)}>
+                  <span className="absolute top-3.5 left-3.5 rounded-pill bg-white px-2.5 py-1 text-[12px] leading-none font-semibold text-[#15161b]">{LEVEL_LABEL[s.level]}</span>
+                  <TopicArt topic={topic} className="h-[112px]" />
+                </div>
+                <div className="p-5 text-[13.5px] text-muted">
+                  <b className="block text-[20px] leading-tight tracking-[-0.02em] text-fg">{title}</b>
+                  <span className="mt-1 mb-4 block">{topic}</span>
                   <span className="flex justify-between">Chance of solving it<b className="text-fg tabular-nums">about 70%</b></span>
-                  <span aria-hidden="true" className="mt-2 block h-1.5 overflow-hidden rounded-pill bg-fill-2"><i className="deal-fill block h-full w-[70%] origin-left rounded-pill bg-success" /></span>
+                  <span aria-hidden="true" className="mt-2 block h-1.5 overflow-hidden rounded-pill bg-fill-2"><i className="deal-fill block h-full w-[70%] origin-left rounded-pill" style={{ background: `var(--${{ easy: 'cool', medium: 'mid', hard: 'hot' }[s.level]})` }} /></span>
                 </div>
               </div>
             </li>
